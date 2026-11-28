@@ -1107,7 +1107,7 @@
       }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" />
     <style id="flameylook">
       /* Flamey's look for the whole studio (v8.57): the colours of his icon, hand lettering for titles and tabs,
          thicker outlines, flat offset shadows and slightly wobbly corners instead of smooth glossy app styling.
@@ -1148,6 +1148,14 @@
       input, select, textarea { border-width: 2px; border-radius: 9px 11px 8px 10px; }
       canvas { border-width: 3px; border-color: var(--jl-navy); border-radius: 8px 10px 7px 9px; }
       .lbl { line-height: 1.4; }
+      /* the fun font everywhere (Flamey's choice), sized up to read like the plain font (font-size-adjust),
+         except on the Fonts page, where everything stays plain so the font previews are easy to compare */
+      body, body *:not(.fpv) { font-family: var(--jl-hand) !important; }
+      body { font-size-adjust: 0.5; font-weight: 700; }
+      h1, #mtitle, #welcome b, #welcome .wgo, .tab, .ph, #studiover, #menu .grid .blk { font-size-adjust: none; }
+      .v-fonts, .v-fonts *:not(.fpv) { font-family: system-ui, "Segoe UI", sans-serif !important; font-size-adjust: none; font-weight: normal; }
+      .v-fonts .ph { font-family: var(--jl-hand) !important; font-weight: 700; }
+      textarea#ptxt, .mono, code, pre { font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size-adjust: none; }
     </style>
   </head>
   <body>
@@ -1198,7 +1206,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 8.57</div>
+      <div id="studiover">Version 8.58</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -3122,13 +3130,14 @@
         round: '"Trebuchet MS","Arial Rounded MT Bold",sans-serif',
         fancy: '"Brush Script MT","Comic Sans MS",cursive',
         impact: 'Impact,"Arial Black",sans-serif',
+        gaegu: '"Gaegu","Comic Sans MS",cursive',
       };
       /* a font is one of the built-in names above, or any name: an imported font file, or a font already on this device */
       const txtFam = (ff) => TXF[ff] || (ff ? '"' + String(ff).replace(/"/g, "") + '",' + TXF.sans : TXF.sans);
       const txtFont = (t) =>
         (t.it ? "italic " : "") + (t.b === false ? "" : "bold ") + (t.fs || 28) * (t.k || 1) + "px " + txtFam(t.ff);
       /* the six original fonts, named as the font itself; the two "Device" ones are whatever your device uses for its own text */
-      const FBUILT = [["sans", "Device Font"], ["serif", "Georgia"], ["mono", "Device Typewriter"], ["round", "Trebuchet MS"], ["fancy", "Brush Script MT"], ["impact", "Impact"]];
+      const FBUILT = [["sans", "Device Font"], ["serif", "Georgia"], ["mono", "Device Typewriter"], ["round", "Trebuchet MS"], ["fancy", "Brush Script MT"], ["impact", "Impact"], ["gaegu", "Gaegu (the studio's own font)"]];
       /* well-known fonts: every one this device really has is listed in Fonts and in Edit text */
       const FSUG = ["Arial", "Helvetica", "Times New Roman", "Courier New", "Verdana", "Georgia", "Trebuchet MS", "Comic Sans MS", "Impact", "Palatino", "Tahoma", "Futura", "Avenir", "Optima", "Gill Sans", "Papyrus", "Chalkduster", "Marker Felt", "Bradley Hand", "Snell Roundhand", "American Typewriter", "Baskerville", "Didot", "Copperplate"];
       let FSUGOK = null;
