@@ -109,16 +109,23 @@
         display: grid;
         gap: 12px;
       }
-      #studiover { margin: 22px 0 4px; text-align: center; font: 600 12px system-ui, sans-serif; color: #8a8f99; letter-spacing: 0.3px; }
+      #studiover { margin: 22px 0 4px; text-align: center; font: 700 17px "Gaegu", "Comic Sans MS", system-ui, sans-serif; color: #66ffe3; opacity: 0.75; }
       /* the welcome card on the main menu (✕ hides it for good) */
-      #welcome { position: relative; margin: 0 0 16px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, #6a4bd1, #4c97ff); color: #fff; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
-      #welcome b { display: block; font-size: 20px; margin: 0 28px 6px 0; }
-      #welcome p { margin: 0 0 12px; line-height: 1.45; }
-      #welcome .wrow { display: flex; flex-wrap: wrap; gap: 8px; }
-      #welcome .wgo { flex: 1 1 140px; padding: 11px 14px; border: 0; border-radius: 10px; background: #fff; color: #4b33b5; font: 700 15px system-ui, sans-serif; cursor: pointer; }
-      #welcome .wgo.alt { background: rgba(255, 255, 255, 0.18); color: #fff; }
-      #welcome small { display: block; margin-top: 10px; opacity: 0.85; }
-      #welcome kbd { padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.2); font: 700 12px system-ui, sans-serif; }
+      /* Joel's look for the main menu: the colours of his icon (turquoise, cream, navy), a hand-drawn feel
+         (wobbly corners, flat offset shadows instead of glossy ones) and a hand-lettered title */
+      #mhead { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+      #mlogo { width: 58px; height: 58px; flex: none; border-radius: 14px 18px 12px 16px; border: 3px solid #392b6d; transform: rotate(-4deg); box-shadow: 3px 4px 0 #66ffe3; background: #66ffe3; }
+      #mlogo:not([src]) { display: none; }
+      #mtitle { margin: 0; font: 700 34px/1 "Gaegu", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif; color: #66ffe3; letter-spacing: 0.2px; text-shadow: 2px 2px 0 #392b6d; }
+      #welcome { position: relative; margin: 0 0 18px; padding: 14px 18px 16px; border: 3px solid #392b6d; border-radius: 18px 26px 16px 22px / 22px 16px 26px 18px; background: #ffffeb; color: #392b6d; box-shadow: 5px 6px 0 #66ffe3; transform: rotate(-0.6deg); }
+      #welcome b { display: block; font: 700 27px/1.05 "Gaegu", "Comic Sans MS", system-ui, sans-serif; margin: 0 34px 6px 0; }
+      #welcome p { margin: 0 0 12px; line-height: 1.45; font-weight: 600; }
+      #welcome .wrow { display: flex; flex-wrap: wrap; gap: 10px; }
+      #welcome .wgo { flex: 1 1 140px; padding: 10px 14px; border: 3px solid #392b6d; border-radius: 12px 16px 10px 14px; background: #4da6ff; color: #fff; font: 700 21px/1 "Gaegu", "Comic Sans MS", system-ui, sans-serif; cursor: pointer; box-shadow: 3px 3px 0 #392b6d; }
+      #welcome .wgo:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #392b6d; }
+      #welcome .wgo.alt { background: #66ffe3; color: #392b6d; border-radius: 16px 10px 14px 12px; }
+      #welcome small { display: block; margin-top: 10px; font-weight: 600; opacity: 0.8; }
+      #welcome kbd { padding: 0 6px; border: 2px solid #392b6d; border-radius: 6px; background: #fff; font: 700 12px system-ui, sans-serif; }
       /* Watch video fullscreen: the video fills the screen on black, the buttons float at the bottom and hide when the mouse rests */
       .v-watch:fullscreen, .v-watch.wfake { background: #000; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; }
       .v-watch.wfake { position: fixed; inset: 0; z-index: 2147483000; }
@@ -127,7 +134,7 @@
       .v-watch:fullscreen > .vlen, .v-watch.wfake > .vlen { position: fixed; top: 12px; left: 16px; width: max-content; margin: 0; color: #fff; background: rgba(20, 20, 24, 0.6); padding: 4px 10px; border-radius: 10px; transition: opacity 0.35s; }
       .v-watch.wfidle:fullscreen, .v-watch.wfidle.wfake { cursor: none; }
       .v-watch.wfidle:fullscreen > .row, .v-watch.wfidle:fullscreen > .vlen, .v-watch.wfidle.wfake > .row, .v-watch.wfidle.wfake > .vlen { opacity: 0; pointer-events: none; }
-      #wclose { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 14px; cursor: pointer; }
+      #wclose { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; border: 2px solid #392b6d; border-radius: 50%; background: #fff; color: #392b6d; font-size: 14px; font-weight: 700; cursor: pointer; }
       @media (hover: none) { #welcome .wkeys { display: none; } }
       .blk {
         border: 0;
@@ -499,6 +506,17 @@
       .blk.mc {
         background: #e8409a;
       }
+      /* main menu buttons in Joel's look: same colours, navy outline, flat offset shadow, wobbly corners, hand lettering */
+      #menu .grid .blk { border: 3px solid #392b6d; box-shadow: 4px 5px 0 #392b6d; font-family: "Gaegu", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif; font-size: 29px; line-height: 1; letter-spacing: -0.3px; text-shadow: 2px 2px 0 rgba(57, 43, 109, 0.45); }
+      #menu .grid .blk:nth-child(3n + 1) { border-radius: 14px 20px 12px 18px / 18px 12px 20px 14px; }
+      #menu .grid .blk:nth-child(3n + 2) { border-radius: 20px 12px 18px 14px / 12px 18px 14px 20px; }
+      #menu .grid .blk:nth-child(3n) { border-radius: 12px 18px 20px 12px / 20px 14px 12px 18px; }
+      #menu .grid .blk:active { transform: translate(3px, 3px); box-shadow: 1px 2px 0 #392b6d; }
+      #menu.sz-s .grid .blk { font-size: 23px; }
+      #menu.sz-l .grid .blk { font-size: 34px; }
+      #menu .grid.cols3 .blk { font-size: 21px; }
+      #mtitle { letter-spacing: -0.8px; }
+      #welcome b, #welcome .wgo { letter-spacing: -0.5px; }
       #menu .grid.cols2 {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -1088,20 +1106,22 @@
         flex: 1 1 100%;
       }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" />
   </head>
   <body>
     <div id="menu">
-      <h1 id="mtitle">Flamey’s Official Animation Studio</h1>
+      <div id="mhead"><img id="mlogo" alt="" /><h1 id="mtitle">Flamey’s Official Animation Studio</h1></div>
       <div id="pnshow" class="lbl" hidden></div>
       <div id="welcome" hidden>
         <button id="wclose" title="Hide this">✕</button>
-        <b>Welcome! 👋</b>
-        <p>Draw, animate, add sound and make videos for YouTube, all in your browser. Your work saves by itself.</p>
+        <b>Welcome to my studio!</b>
+        <p>Make cartoons, stickman fights and whole videos here. Your stuff saves by itself.</p>
         <div class="wrow">
-          <button class="wgo" data-go="edit">✎ Start animating</button
-          ><button class="wgo alt" data-go="instructions">📖 How it works</button>
+          <button class="wgo" data-go="edit">Start animating</button
+          ><button class="wgo alt" data-go="instructions">How it works</button>
         </div>
-        <small class="wkeys">Tip: press <kbd>?</kbd> for keyboard shortcuts.</small>
+        <small class="wkeys">Press <kbd>?</kbd> to see the keyboard shortcuts.</small>
       </div>
       <div class="grid">
         <button class="blk g" data-go="watch">▶&nbsp; Watch video</button>
@@ -1137,7 +1157,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 8.37</div>
+      <div id="studiover">Version 8.47</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -8296,6 +8316,10 @@
         }
       }
       document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+      {
+        const ic = document.querySelector('link[rel="apple-touch-icon"]');
+        if (ic) $("mlogo").src = ic.href;
+      }
       /* the welcome card: shows until ✕ is tapped */
       try {
         $("welcome").hidden = localStorage.getItem("oss_welcome_off") === "1";
