@@ -1108,6 +1108,47 @@
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" />
+    <style id="flameylook">
+      /* Flamey's look for the whole studio (v8.57): the colours of his icon, hand lettering for titles and tabs,
+         thicker outlines, flat offset shadows and slightly wobbly corners instead of smooth glossy app styling.
+         Kept in its own block after the rest so it is easy to find and change. */
+      :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+        --ws: #1a1830;
+        --pn: #23203d;
+        --pn2: #2e2a50;
+        --ln: #4b4482;
+        --fg: #f1efff;
+        --p: #4da6ff;
+        --b: #4da6ff;
+        --jl-navy: #392b6d;
+        --jl-teal: #66ffe3;
+        --jl-cream: #ffffeb;
+        --jl-hand: "Gaegu", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+      }
+      body { background: var(--ws); }
+      /* Settings keeps its light look, now cream like the welcome card */
+      body.inv { --ws: #ffffeb; --pn: #fffff6; --pn2: #eef9f4; --ln: #392b6d; --fg: #241a4a; }
+      h1, #settings h2 { font-family: var(--jl-hand); letter-spacing: -0.4px; color: var(--jl-teal); text-shadow: 2px 2px 0 var(--jl-navy); }
+      body.inv #settings h2 { color: var(--jl-navy); text-shadow: 2px 2px 0 var(--jl-teal); }
+      .bar { background: var(--jl-navy); border-bottom: 3px solid #241a4a; }
+      .tab { font: 700 20px/1 var(--jl-hand); letter-spacing: -0.3px; color: #fff; background: rgba(255, 255, 255, 0.12); border-radius: 12px 15px 0 0 / 14px 11px 0 0; padding: 9px 13px 8px; }
+      .tab:nth-child(even) { border-radius: 15px 11px 0 0 / 11px 15px 0 0; }
+      .tab.on { background: var(--ws); color: var(--jl-teal); }
+      body.inv .tab.on { color: var(--jl-navy); }
+      .pn { border: 2px solid var(--ln); border-radius: 12px 16px 11px 15px / 15px 11px 16px 12px; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.35); }
+      .pn:nth-of-type(even) { border-radius: 16px 11px 15px 12px / 11px 16px 12px 15px; }
+      body.inv .pn { box-shadow: 3px 4px 0 var(--jl-teal); }
+      .ph { font: 700 21px/1.05 var(--jl-hand); letter-spacing: -0.3px; text-transform: none; opacity: 1; color: var(--jl-teal); margin-bottom: 8px; }
+      body.inv .ph { color: var(--jl-navy); }
+      button, a.golink, .up { border: 2px solid rgba(0, 0, 0, 0.45); border-radius: 10px 13px 9px 12px / 12px 9px 13px 10px; box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.4); font-weight: 600; }
+      button:active:not(:disabled), a.golink:active, .up:active { transform: translate(2px, 2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
+      body.inv button, body.inv .up { border-color: var(--jl-navy); box-shadow: 2px 3px 0 var(--jl-navy); }
+      button.on, button.g, button.r { border-color: rgba(0, 0, 0, 0.45); font-weight: 700; }
+      button.g { background: #3fcf8e; }
+      input, select, textarea { border-width: 2px; border-radius: 9px 11px 8px 10px; }
+      canvas { border-width: 3px; border-color: var(--jl-navy); border-radius: 8px 10px 7px 9px; }
+      .lbl { line-height: 1.4; }
+    </style>
   </head>
   <body>
     <div id="menu">
@@ -1157,7 +1198,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 8.47</div>
+      <div id="studiover">Version 8.57</div>
     </div>
 
     <div id="bar" class="bar" hidden>
