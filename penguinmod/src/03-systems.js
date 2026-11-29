@@ -335,6 +335,7 @@
   });
   runtime.on("BEFORE_EXECUTE", () => {
     glitchClear();
+    HB_HIT.clear();
     if (!ST.playing) return;
     ST.frame++;
     if (ST.frame > 1) ptStep();

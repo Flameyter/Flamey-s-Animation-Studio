@@ -27,6 +27,7 @@ This rebuilds `flameys-animation-studio.js`. The word list for `seperate` is cop
 - **Store data:** stores width, height, fps, frame now, sprites, costumes, sounds and clones.
 - **Particles, hitboxes, files and Flamey variables** are saved inside the project, not in the browser.
 - **Hitboxes** are drawn on the stage, but not in packaged projects. This is the same idea as the studio, which leaves them out of downloaded videos.
+- **Sprites touching hitboxes** (new in PenguinMod, the studio has no sprites): `<sprite [myself ▾] touching hitbox [▾] ?>` in Hitbox. It is pixel-exact like Scratch's own `touching`, a named sprite counts its clones too, and a hidden sprite touches nothing. A hitbox is drawn red while a sprite (or a particle) touches it.
 - **List blocks** (`list`, `all files of kind`, `lines of file`, `all sounds`) give JSON text like `["a","b"]`.
 - **Left out:** the Settings blocks for the studio's own screens (`set slot order`, `slot order`, `remove … order option`, `go to settings`, `delete all settings`, `clear whole project`), and `set tweening for frame`. `current width` and `current height` are kept.
 - **Control blocks** (`try`, the loops, `break loop`, `continue loop`, `fast`, `wait till`) become real JavaScript when PenguinMod compiles the script. Then they work exactly like the studio's.
