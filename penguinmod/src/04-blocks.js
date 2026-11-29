@@ -274,6 +274,16 @@
     HBG[id] = [pieces.join(" | ")];
     return pieces.join(" | ") + (P.live ? " ~live" : "");
   });
+  /* sprite () touching hitbox () ?: a sprite (or any of its clones) touching a hitbox, pixel-exact */
+  B("hbsprite", "hitbox", "bool", "sprite %1 touching hitbox %2 ?", [["menu", "_myself_", () => [["_myself_", "myself"]].concat(spriteMenu())], ["menu", "", hbList, () => (hbList().length ? "no selected hitbox" : "no hitboxes yet")]], (v, util) => {
+    const id = str(v[1]);
+    if (!HB[id]) return false;
+    const t = v[0] === "_myself_" || v[0] === "" ? null : runtime.getSpriteTargetByName(str(v[0])),
+      who = t ? t.sprite.clones : v[0] === "_myself_" || v[0] === "" ? [util.target] : [];
+    const hit = who.some((q) => hbSpriteTouch(id, q));
+    if (hit) HB_HIT.add(id);
+    return hit;
+  });
 
   /* Files */
   B("flall", "files", "list", "all files of kind %1", [["menu", "all", [["all", "all"], ["sound", "sounds"], ["picture", "pictures"], ["text", "text"]]]], (v) => asList(FILES.filter((f) => v[0] === "all" || f.kind === v[0]).map((f) => f.n)));

@@ -473,6 +473,45 @@
     if (!hb || hb.state !== "hitbox") return false;
     return hbNow(hb).some((q) => hbInside(q, x, y) || hbEdgeDist(q, x, y) <= (r || 0));
   }
+  /* is a sprite touching this hitbox? Pixel-exact, like Scratch's own touching: the stage points that are inside
+     both the hitbox and the sprite's box are checked against the sprite's drawn pixels. A hidden sprite touches nothing. */
+  const HB_HIT = new Set(); /* hitboxes a sprite was found touching on this frame (drawn red) */
+  function hbSpriteTouch(id, target) {
+    const hb = HB[id],
+      r = Scratch.renderer;
+    if (!hb || hb.state !== "hitbox" || !r || !target || !target.visible || target.drawableID == null) return false;
+    const d = r._allDrawables && r._allDrawables[target.drawableID];
+    if (!d) return false;
+    let b;
+    try {
+      b = r.getBounds(target.drawableID);
+    } catch (e) {
+      return false;
+    }
+    if (!b) return false;
+    d.updateCPURenderAttributes();
+    const v = [0, 0, 0];
+    /* the hitbox in block coordinates (0,0 in the middle, y up), like the sprite */
+    for (const q of hbNow(hb).map((s) => s.map((p) => [p[0] - CW() / 2, CH() / 2 - p[1]]))) {
+      const xs = q.map((p) => p[0]),
+        ys = q.map((p) => p[1]),
+        x0 = Math.max(b.left, Math.min(...xs)),
+        x1 = Math.min(b.right, Math.max(...xs)),
+        y0 = Math.max(b.bottom, Math.min(...ys)),
+        y1 = Math.min(b.top, Math.max(...ys));
+      if (x0 > x1 || y0 > y1) continue;
+      /* one point per stage pixel; a very big overlap is checked a bit more coarsely so it stays fast */
+      const step = Math.max(1, Math.sqrt(((x1 - x0 + 1) * (y1 - y0 + 1)) / 40000));
+      for (let y = y0; y <= y1; y += step)
+        for (let x = x0; x <= x1; x += step) {
+          if (!hbInside(q, x, y)) continue;
+          v[0] = x;
+          v[1] = y;
+          if (d.isTouching(v)) return true;
+        }
+    }
+    return false;
+  }
   function hbMake(id, pts, state) {
     id = str(id).trim() || "hitbox " + ++HB_N;
     HB[id] = { pts, state, vis: HB[id] ? HB[id].vis : false };
@@ -480,7 +519,7 @@
     menusChanged();
     return id;
   }
-  /* every hitbox (not drafts or saved ones) is drawn faintly on the stage: green, red while a particle touches it.
+  /* every hitbox (not drafts or saved ones) is drawn faintly on the stage: green, red while a particle or a sprite touches it.
      They are not drawn in a packaged project (like the studio leaves them out of downloaded videos). */
   function hbDraw(x) {
     if (runtime.isPackaged) return false;
@@ -492,7 +531,7 @@
     x.textAlign = "left";
     x.textBaseline = "alphabetic";
     for (const id of ids) {
-      const hit = Object.keys(PTS).some((pid) => {
+      const hit = HB_HIT.has(id) || Object.keys(PTS).some((pid) => {
           const s = PTS[pid],
             p = PT.find((q) => q.id === pid);
           return s.shown && p && hbTouch(id, s.x, s.y, Math.max(1, ptN(p, "size", 10)) * (s.k || 1));
