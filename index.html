@@ -1209,7 +1209,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.36</div>
+      <div id="studiover">Version 9.37</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -9559,6 +9559,13 @@
           }
           return;
         }
+        /* nothing picked: delete the last thing drawn, so you don't have to pick it first (Joel asked) */
+        if (!SEL.length) {
+          if (EM === "bm" || !SH.length) return;
+          SH.pop();
+          push();
+          return;
+        }
         SH = SH.filter((s) => !SEL.includes(s.id));
         SEL = [];
         push();
@@ -9568,7 +9575,6 @@
         if (view !== "assets" || (e.key !== "Delete" && e.key !== "Backspace") || e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
         if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-        if (!SEL.length) return;
         e.preventDefault();
         $("edel").onclick();
       });
