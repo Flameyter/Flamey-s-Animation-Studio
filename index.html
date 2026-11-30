@@ -1209,7 +1209,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.35</div>
+      <div id="studiover">Version 9.36</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -9954,7 +9954,48 @@
       $("bpb").onclick = () => {
         $("bpt").hidden = !$("bpt").hidden;
       };
+      /* Changing Fill, Outline or the width box while shapes are picked (Select tool) recolours those shapes right away,
+         like Scratch (Joel asked). Only the setting that changed is applied; one undo step per change (sliders are
+         grouped, 400 ms). */
+      let EP_LF = null,
+        EP_LO = null,
+        EP_T = 0;
+      function ePaintSel(what) {
+        if (EM === "bm" || ET !== "select" || !SEL.length) return false;
+        const sl = selS();
+        let n = 0;
+        sl.forEach((sh) => {
+          const fillable = sh.t === "rect" || sh.t === "ell" || sh.t === "text" || (sh.t === "poly" && sh.closed),
+            brush = sh.t === "path" && sh.pts && sh.pts.length > 2,
+            outl = sh.t === "rect" || sh.t === "ell" || sh.t === "poly" || (sh.t === "path" && !brush);
+          if (what === "fill") {
+            if (fillable) (sh.fc = fillPaint()), n++;
+            else if (brush) (sh.oc = fillPaint() || "#000"), n++;
+          } else if (what === "out" && outl) {
+            sh.oc = outPaint();
+            if (sh.t === "path" && !sh.oc) sh.oc = "#000";
+            n++;
+          } else if (what === "ow" && (outl || brush)) {
+            sh.ow = brush ? Math.max(2, OW() * 2) : sh.t === "path" ? Math.max(1, OW()) : OW();
+            n++;
+          }
+        });
+        if (n) {
+          clearTimeout(EP_T);
+          EP_T = setTimeout(push, 400);
+        }
+        return !!n;
+      }
+      $("ow").addEventListener("input", () => ePaintSel("ow"));
       function swUpd() {
+        const f = JSON.stringify(fillPaint()),
+          o = JSON.stringify(outPaint());
+        if (EP_LF !== null) {
+          if (f !== EP_LF) ePaintSel("fill");
+          if (o !== EP_LO) ePaintSel("out");
+        }
+        EP_LF = f;
+        EP_LO = o;
         [
           ["fsw", FILL],
           ["osw", OUT],
