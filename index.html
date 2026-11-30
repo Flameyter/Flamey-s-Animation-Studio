@@ -1209,7 +1209,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.34</div>
+      <div id="studiover">Version 9.35</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -9244,6 +9244,13 @@
           if (s.er) return;
           SH.push(s);
           SEL = [];
+          /* a new square, circle, line or text is picked right away with the Select tool, so it can be moved,
+             resized, turned, recoloured or deleted straight after drawing it (Flamey asked) */
+          if (["rect", "ell", "line", "text"].includes(ET)) {
+            const b = document.querySelector('[data-et="select"]');
+            if (b) b.click();
+            SEL = [s.id];
+          }
         }
         push();
       }
@@ -9556,6 +9563,15 @@
         SEL = [];
         push();
       };
+      /* Delete or Backspace removes what is picked in Make assets (or the picked point while reshaping) */
+      document.addEventListener("keydown", (e) => {
+        if (view !== "assets" || (e.key !== "Delete" && e.key !== "Backspace") || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (!SEL.length) return;
+        e.preventDefault();
+        $("edel").onclick();
+      });
       $("ecopy").onclick = () => {
         CLIP = clS(selS());
       };
