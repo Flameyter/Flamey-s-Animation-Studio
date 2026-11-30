@@ -1214,7 +1214,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.39</div>
+      <div id="studiover">Version 9.40</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -1671,6 +1671,11 @@
             <button class="tb" id="ecopy"><i>⧉</i>Copy</button><button class="tb" id="epaste"><i>⎘</i>Paste</button
             ><button class="tb" id="edel"><i>🗑</i>Delete</button><button class="tb" id="efh"><i>⇋</i>Flip H</button
             ><button class="tb" id="efv"><i>⇅</i>Flip V</button>
+          </div>
+          <div class="row">
+            <button class="tb" id="ecen" title="Put what is picked (or everything) in the middle"><i>⊕</i>Center</button
+            ><button class="tb" id="ecenx" title="Middle from left to right"><i>↔</i>Center across</button
+            ><button class="tb" id="eceny" title="Middle from top to bottom"><i>↕</i>Center up/down</button>
           </div>
         </div>
         <div class="pn">
@@ -9627,6 +9632,42 @@
         sl.forEach((s) => mp(s, (q) => (h ? [2 * cx - q[0], q[1]] : [q[0], 2 * cy - q[1]]), 1));
         push();
       }
+      /* centre in the middle of the drawing (Flamey asked): vector = the picked shapes, or everything when nothing is
+         picked (the middle is 0,0); bitmap = the drawn pixels */
+      function eCenter(ax, ay) {
+        if (EM === "bm") {
+          if (!BM) return;
+          const w = BM.width, h = BM.height, d = BM.getContext("2d").getImageData(0, 0, w, h).data;
+          let x0 = w, y0 = h, x1 = -1, y1 = -1;
+          for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++)
+              if (d[(y * w + x) * 4 + 3]) {
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+              }
+          if (x1 < 0) return;
+          const dx = ax ? Math.round(w / 2 - (x0 + x1 + 1) / 2) : 0, dy = ay ? Math.round(h / 2 - (y0 + y1 + 1) / 2) : 0;
+          if (!dx && !dy) return;
+          const c = mk2(w, h);
+          c.getContext("2d").drawImage(BM, dx, dy);
+          BM.getContext("2d").clearRect(0, 0, w, h);
+          BM.getContext("2d").drawImage(c, 0, 0);
+          push();
+          return;
+        }
+        const sl = SEL.length ? selS() : SH;
+        if (!sl.length) return;
+        const b = ubb(sl),
+          dx = ax ? -(b[0] + b[2]) / 2 : 0,
+          dy = ay ? -(b[1] + b[3]) / 2 : 0;
+        sl.forEach((s) => mp(s, (q) => [q[0] + dx, q[1] + dy], 1));
+        push();
+      }
+      $("ecen").onclick = () => eCenter(1, 1);
+      $("ecenx").onclick = () => eCenter(1, 0);
+      $("eceny").onclick = () => eCenter(0, 1);
       $("efh").onclick = () => flip(1);
       $("efv").onclick = () => flip(0);
       /* Resize the selection with the Size, Width and Height sliders. Each is a percentage of the size the selection
