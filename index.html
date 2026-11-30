@@ -1112,6 +1112,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,400;1,700&family=Caveat:wght@400;700&family=Comfortaa:wght@400;700&family=Gaegu:wght@400;700&display=swap" />
     <style id="joellook">
+      .rglkrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px; }
+      .rglkrow > span { margin-right: 4px; }
+      .rglkrow button { padding: 2px; width: 40px; height: 40px; }
+      .rglkrow button img { max-width: 100%; max-height: 100%; display: block; margin: auto; }
+      .rglkrow button.on { outline: 3px solid #66ffe3; }
       /* Joel's look for the whole studio (v8.57): the colours of his icon, hand lettering for titles and tabs,
          thicker outlines, flat offset shadows and slightly wobbly corners instead of smooth glossy app styling.
          Kept in its own block after the rest so it is easy to find and change. */
@@ -1209,7 +1214,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.37</div>
+      <div id="studiover">Version 9.38</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -2396,6 +2401,7 @@
         <div class="rgpt">
           <button id="rgpbig">＋ Bigger</button><button id="rgpsml">－ Smaller</button><button id="rgptl">⟲ Turn</button><button id="rgptr">⟳ Turn</button><button id="rgpup">⬆ Front</button><button id="rgpdn">⬇ Back</button><button id="rgpstick">⤢ Fit to bone</button><button id="rgplook">＋ Look</button><button id="rgplookx">🗑 Look</button>
         </div>
+        <div id="rglooks" hidden></div>
         <div class="pn rgsh s-pic">
           <div class="ph" id="rgpictitle">Add a piece</div>
           <div class="lbl">Shapes · pick a colour first</div>
@@ -18098,7 +18104,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             const e = t * t * (3 - 2 * t),
               a = {};
             for (const k in { ...p.a, ...q.a }) a[k] = (p.a[k] || 0) + ((q.a[k] || 0) - (p.a[k] || 0)) * e;
-            return { a, rot: (p.rot || 0) + ((q.rot || 0) - (p.rot || 0)) * e, dx: (p.dx || 0) + ((q.dx || 0) - (p.dx || 0)) * e, dy: (p.dy || 0) + ((q.dy || 0) - (p.dy || 0)) * e, eyes: t < 0.5 ? p.eyes : q.eyes, mouth: t < 0.5 ? p.mouth : q.mouth, view: p.view };
+            return { a, rot: (p.rot || 0) + ((q.rot || 0) - (p.rot || 0)) * e, dx: (p.dx || 0) + ((q.dx || 0) - (p.dx || 0)) * e, dy: (p.dy || 0) + ((q.dy || 0) - (p.dy || 0)) * e, eyes: t < 0.5 ? p.eyes : q.eyes, mouth: t < 0.5 ? p.mouth : q.mouth, view: p.view, l: t < 0.5 ? p.l : q.l };
           },
           pairs = loop ? n : n - 1;
         for (let i = 0; i < pairs; i++) for (let s = 0; s <= steps; s++) out.push(s === 0 ? list[i] : lerp(list[i], list[(i + 1) % n], s / (steps + 1)));
@@ -18117,7 +18123,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function rgMake(poses, steps, hold, loop, dist, label, o) {
         o = o || {};
         const rig = o.rig || rg(),
-          seq = rgSeq(poses.map(rgFull), steps, loop),
+          lk = o.l || (rig.pose && rig.pose.l),
+          seq = rgSeq(poses.map((q) => (q.l || !lk ? rgFull(q) : { ...rgFull(q), l: { ...lk } })), steps, loop),
           list = [];
         seq.forEach((p) => {
           for (let h = 0; h < hold; h++) list.push(p);
@@ -18861,6 +18868,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         $("rgbdot").textContent = rgBoneMode && rgDotMode ? "✓ DONE" : "● DOT";
         $("rgbdel").disabled = rgMode === "pieces" ? !pc : !free;
         ["rgpbig", "rgpsml", "rgptl", "rgptr", "rgpup", "rgpdn", "rgpstick", "rgplook", "rgplookx"].forEach((id) => ($(id).disabled = !pc));
+        rgLooksUi();
         $("rgtip").textContent =
           rgMode === "pieces"
             ? "Pieces are skin. Tap a bone's blue dot to pick it, then tap ＋ ADD PIECE and the skin lands on that bone. Or drag a piece onto a bone: it sticks and moves with it."
@@ -19037,6 +19045,20 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         rgBonesUi();
         rgm("“" + e.name + "” now has " + e.looks.length + " looks. Tap it to switch to the next one.");
       }
+      function rgLooksUi() {
+        const box = $("rglooks"), rig = rg(), e = rgMode === "pieces" && rgPiece();
+        box.innerHTML = "";
+        if (e && e.looks && e.looks.length > 1)
+          box.appendChild(
+            rgLookRow(e, ((rig.pose.l && rig.pose.l[e.id]) || 0) % e.looks.length, (n) => {
+              rig.pose.l = { ...(rig.pose.l || {}) };
+              rig.pose.l[e.id] = n;
+              dirty = true;
+              rgLooksUi();
+            }),
+          );
+        box.hidden = !box.children.length;
+      }
       function rgCycleLook(rig, e) {
         if (!e.looks || e.looks.length < 2) return false;
         rig.pose.l = rig.pose.l || {};
@@ -19044,6 +19066,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         rig.pose.l[e.id] = nx;
         dirty = true;
         rgm("“" + e.name + "”: look " + (nx + 1) + " of " + e.looks.length + ".");
+        rgLooksUi();
         return true;
       }
       $("rgplook").onclick = () => {
@@ -19542,20 +19565,38 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           chMsg("Couldn’t replace it: " + ((e && e.message) || e) + " (tell Claude this message)");
         }
       }
+      /* every piece with more than one look gets its own row of little pictures: tap one to give just that piece
+         that look on this frame (Joel: "switch a piece's look individually, by itself") */
+      function rgLookRow(e, cur, pick) {
+        const row = document.createElement("div"), nm = document.createElement("span");
+        row.className = "rglkrow";
+        nm.textContent = e.name;
+        row.appendChild(nm);
+        e.looks.forEach((L, n) => {
+          const b = document.createElement("button"), im = document.createElement("img");
+          im.src = L.u || (L.u = L.cv.toDataURL());
+          b.appendChild(im);
+          b.title = e.name + " · look " + (n + 1);
+          b.classList.toggle("on", n === cur);
+          b.onclick = () => pick(n);
+          row.appendChild(b);
+        });
+        return row;
+      }
       function chLooksUi(it, rig) {
         const box = $("chlooks");
         box.innerHTML = "";
         (rig.extra || []).filter((e) => e.art && e.looks && e.looks.length > 1).forEach((e) => {
-          const cur = (((it.pose && it.pose.l) || {})[e.id] || 0) % e.looks.length, b = document.createElement("button");
-          b.textContent = "🔁 " + e.name + " · look " + (cur + 1) + " of " + e.looks.length;
-          b.onclick = () => {
-            it.pose = rgCopy(rgFull(it.pose));
-            it.pose.l = { ...(it.pose.l || {}) };
-            it.pose.l[e.id] = (cur + 1) % e.looks.length;
-            dirty = true;
-            chLooksUi(it, rig);
-          };
-          box.appendChild(b);
+          const cur = (((it.pose && it.pose.l) || {})[e.id] || 0) % e.looks.length;
+          box.appendChild(
+            rgLookRow(e, cur, (n) => {
+              it.pose = rgCopy(rgFull(it.pose));
+              it.pose.l = { ...(it.pose.l || {}) };
+              it.pose.l[e.id] = n;
+              dirty = true;
+              chLooksUi(it, rig);
+            }),
+          );
         });
         box.hidden = !box.children.length;
       }
@@ -19902,7 +19943,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             if (!it) return;
             const pr = RGP[b.dataset.chp],
               p0 = pr.poses[0];
-            it.pose = { rot: 0, dx: 0, dy: 0, ...rgCopy(p0), a: { ...PA(), ...p0.a }, view: pr.view, eyes: p0.eyes || it.pose.eyes, mouth: p0.mouth || it.pose.mouth };
+            it.pose = { rot: 0, dx: 0, dy: 0, ...rgCopy(p0), a: { ...PA(), ...p0.a }, view: pr.view, eyes: p0.eyes || it.pose.eyes, mouth: p0.mouth || it.pose.mouth, l: it.pose.l ? { ...it.pose.l } : undefined };
             dirty = true;
           }),
       );
@@ -19919,7 +19960,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               dist = Math.round(Math.max(40, Math.min(CW - 40, it.x + want)) - it.x),
               items = F().items;
             items.splice(items.indexOf(it), 1);
-            const n = rgMake(pr.poses.map((p) => ({ ...p, view: pr.view, eyes: p.eyes || it.pose.eyes, mouth: p.mouth || it.pose.mouth })), 2, 1, k === "walk" || k === "run" || k === "wave" || k === "cheer", dist, pr.n, { rig, x: it.x, y: it.y, sc: it.sc, r: it.r, flip: it.flip });
+            const n = rgMake(pr.poses.map((p) => ({ ...p, view: pr.view, eyes: p.eyes || it.pose.eyes, mouth: p.mouth || it.pose.mouth })), 2, 1, k === "walk" || k === "run" || k === "wave" || k === "cheer", dist, pr.n, { rig, x: it.x, y: it.y, sc: it.sc, r: it.r, flip: it.flip, l: it.pose.l });
             ui();
             $("chsay").textContent = pr.n + ": made " + n + " frames from frame " + (cur + 1) + ". Pick it again on any frame to pose it by hand.";
           }),
