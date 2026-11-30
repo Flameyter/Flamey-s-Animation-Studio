@@ -1214,7 +1214,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.42</div>
+      <div id="studiover">Version 9.43</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -4568,7 +4568,7 @@
           marks: MARK.map((m) => ({ f: m.f, n: m.n })),
           fonts: FONTS.map((f) => ({ n: f.n, u: f.u || null })),
           audio: AUD.map((a) => ({ n: a.n, u: a.u, start: a.start, end: a.end == null ? null : a.end, vol: a.vol })),
-          assets: assets.map((a) => ({ n: a.n, w: a.w, h: a.h, cv: a.u || (a.u = a.cv.toDataURL()), svg: a.svg })),
+          assets: assets.map((a) => ({ n: a.n, w: a.w, h: a.h, cv: a.u || (a.u = a.cv.toDataURL()), svg: a.svg, vsh: a.vsh })),
           layers: LAY.map((L) => ({
             id: L.id,
             n: L.n,
@@ -4614,7 +4614,7 @@
           true,
         );
         const na = [];
-        for (const a of p.assets || []) na.push({ n: a.n, w: a.w, h: a.h, cv: await img2cv(a.cv), svg: typeof a.svg === "string" && /<svg/i.test(a.svg) ? a.svg : undefined });
+        for (const a of p.assets || []) na.push({ n: a.n, w: a.w, h: a.h, cv: await img2cv(a.cv), svg: typeof a.svg === "string" && /<svg/i.test(a.svg) ? a.svg : undefined, vsh: a.vsh && Array.isArray(a.vsh.sh) ? a.vsh : undefined });
         const nl = [];
         for (const L of src) {
           const nf = [];
@@ -9983,7 +9983,15 @@
           bh = t.cv.height,
           s = Math.min(0.5, 520 / Math.max(bw, bh)),
           nm = $("ename").value.trim() || "Asset " + cn++;
-        assets.push({ n: nm, cv: t.cv, w: bw * s, h: bh * s, looks: crops.length > 1 ? crops : undefined });
+        /* a drawing made only of shapes keeps its shapes (a.vsh), so Edit video, Watch video and exports draw it again
+           sharp at whatever size it is shown, instead of blowing up the saved picture (Joel saw blurry see-through edges) */
+        let vsh;
+        if (LK.length === 1 && !LK[0].bm && LK[0].sh.length && LK[0].sh.every((q) => q.t !== "img")) {
+          try {
+            vsh = { sh: JSON.parse(JSON.stringify(LK[0].sh)), x: ax / 2 - 320, y: ay / 2 - 240, w: (bx - ax) / 2, h: (by - ay) / 2 };
+          } catch (e) {}
+        }
+        assets.push({ n: nm, cv: t.cv, w: bw * s, h: bh * s, looks: crops.length > 1 ? crops : undefined, vsh });
         F().items.push({ a: assets.length - 1, x: 320, y: 180, sc: 1, r: 0 });
         addBp(nm, t.cv);
         lib();
@@ -19777,7 +19785,31 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         });
         return a._vp;
       }
+      /* a Make assets drawing kept as shapes: drawn again at the size it is shown */
+      function vshFor(a, px) {
+        if (a._vs && a._vs.px >= px) return a._vs.cv;
+        const V = a.vsh, k = px / Math.max(V.w, V.h), c = mk2(Math.max(1, Math.round(V.w * k)), Math.max(1, Math.round(V.h * k)));
+        try {
+          const x = c.getContext("2d");
+          x.scale(k, k);
+          x.translate(-V.x, -V.y);
+          V.sh.forEach((q) => drawShape(x, q));
+        } catch (e) {
+          a.vsh = undefined;
+          return null;
+        }
+        a._vs = { px, cv: c };
+        return c;
+      }
       function vecFor(a, w, h, x) {
+        if (a && a.vsh && !a.svg && !(a.looks && a.looks.length > 1)) {
+          let m = 1;
+          try {
+            const t = x.getTransform();
+            m = Math.hypot(t.a, t.b) || 1;
+          } catch (e) {}
+          return vshFor(a, vecPx(w, h, m));
+        }
         if (!a || !a.svg) return null;
         let m = 1;
         try {
