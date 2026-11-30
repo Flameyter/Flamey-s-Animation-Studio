@@ -1214,7 +1214,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.40</div>
+      <div id="studiover">Version 9.41</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -8740,13 +8740,17 @@
           a = n[i],
           b = g(i + 1),
           pa = g(i - 1),
-          nb = g(i + 2);
-        return [
-          a,
-          b,
-          a.sm ? [a.x + (b.x - pa.x) * K, a.y + (b.y - pa.y) * K] : [a.x, a.y],
-          b.sm ? [b.x - (nb.x - a.x) * K, b.y - (nb.y - a.y) * K] : [b.x, b.y],
-        ];
+          nb = g(i + 2),
+          /* a handle is never longer than 0.4 of its own side, so pulling one point far away (circle → egg)
+             can't make the short sides next to it curl backwards (Flamey saw that) */
+          ab = Math.hypot(b.x - a.x, b.y - a.y),
+          h = (dx, dy) => {
+            const l = Math.hypot(dx, dy) * K, m = Math.min(l, ab * 0.4), k = l ? (m / l) * K : 0;
+            return [dx * k, dy * k];
+          },
+          h1 = h(b.x - pa.x, b.y - pa.y),
+          h2 = h(nb.x - a.x, nb.y - a.y);
+        return [a, b, a.sm ? [a.x + h1[0], a.y + h1[1]] : [a.x, a.y], b.sm ? [b.x - h2[0], b.y - h2[1]] : [b.x, b.y]];
       }
       function polyPath(x, s) {
         const n = s.n;
