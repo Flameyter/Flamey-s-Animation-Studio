@@ -443,6 +443,9 @@
         padding: 6px;
         font-size: 11px;
       }
+      .card { position: relative; }
+      .cardx { position: absolute; top: -6px; right: -6px; font-size: 13px; line-height: 1; padding: 3px; border-radius: 50%; background: #392b6d; border: 2px solid #ff6b6b; cursor: pointer; opacity: 0.85; }
+      .cardx:hover { opacity: 1; background: #ff6b6b; }
       .card img {
         width: 56px;
         height: 56px;
@@ -1214,7 +1217,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.44</div>
+      <div id="studiover">Version 9.45</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -4067,6 +4070,15 @@
             sel = F().items.length - 1;
             ui();
           };
+          const x = document.createElement("span");
+          x.className = "cardx";
+          x.textContent = "🗑";
+          x.title = "Delete this asset everywhere";
+          x.onclick = (e) => {
+            e.stopPropagation();
+            asDelete(i);
+          };
+          b.appendChild(x);
           L.appendChild(b);
         });
         const n = document.createElement("button");
@@ -4074,6 +4086,37 @@
         n.textContent = "+ New asset";
         n.onclick = () => go("assets");
         L.appendChild(n);
+      }
+      /* delete an asset entirely (Joel asked): out of the list and off every frame of the video, intro, outro and
+         deleted intros/outros; the assets after it move down one, so every frame's numbers are fixed up */
+      function asDelete(i) {
+        const a = assets[i];
+        if (!a) return;
+        const tls = [{ LAY }];
+        if (typeof IO !== "undefined" && IO) {
+          if (IO.stash) tls.push(IO.stash);
+          ["intro", "outro"].forEach((k) => IO[k] && IO[k] !== IO.stash && tls.push(IO[k]));
+          (IO.del || []).forEach((d) => tls.push(d));
+        }
+        const frs = [];
+        tls.forEach((t) => (t.LAY || []).forEach((Ly) => (Ly.k || []).forEach((f) => f && f.items && frs.push(f))));
+        if (FCLIP && FCLIP.lay) Object.values(FCLIP.lay).forEach((l) => (l || []).forEach((f) => f && f.items && frs.push(f)));
+        const uses = new Set(frs.filter((f) => f.items.some((it) => it.a === i))).size;
+        if (!confirm("Delete “" + a.n + "” for good?" + (uses ? " It is on " + uses + " frame" + (uses === 1 ? "" : "s") + " and will be taken off " + (uses === 1 ? "it" : "them") + "." : "") + " This can't be undone.")) return;
+        new Set(frs).forEach((f) => {
+          f.items = f.items.filter((it) => it.a !== i);
+          f.items.forEach((it) => {
+            if (it.a > i) it.a--;
+          });
+        });
+        assets.splice(i, 1);
+        HU = [];
+        HR = [];
+        pre = null;
+        sel = -1;
+        dirty = true;
+        lib();
+        ui();
       }
       $("idel").onclick = () => {
         if (sel >= 0) {

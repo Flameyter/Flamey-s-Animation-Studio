@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Joel's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 9.44"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 9.45"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -66,6 +66,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Rig piece looks (v9.38, Joel: switch a piece's look individually): each piece's look is `pose.l[pieceId]`. A row of little pictures per piece (`rgLookRow`) picks a look directly: in Rigs for the picked piece (`#rglooks`, `rgLooksUi`), in Edit video for every piece of the picked character on that frame (`chLooksUi`). Pose buttons, walk/run (`rgMake`, `o.l`) and in-betweens (`rgSeq`) keep the looks instead of resetting them all.
 - Centre assets (v9.39, Joel asked): Edit video › Properties has ⊕ Center, ↔ Center across, ↕ Center up/down for the picked asset (`itCenter`, uses `itBox` so a character's visible box is centred; `CW`/`CH` = stage). v9.40: the same three in Make assets under Flip (`eCenter`): vector = picked shapes or everything around 0,0 (`ubb`, `mp`); bitmap = the drawn pixels moved to the middle of `BM`.
 - ⬚ See outside (v9.44, Joel: an asset that went off the video couldn't be grabbed): button `#edout` next to Onion in Edit video (localStorage `oss_edout`, `EDOUT`, `edPad` = 30% of the stage on each side). The Edit video canvas then shows the space around the stage (stage outlined, outside dimmed); `pos` and `hbPointAt` subtract the padding, so picking, dragging and drawing work as before.
+- Delete an asset entirely (v9.45, Joel asked): a 🗑 in the corner of each asset card in Edit video's list (`.cardx`, `asDelete`): asks first (says how many frames use it), takes it off every frame of the video, intro, outro, deleted intros/outros and the frame clipboard, moves later assets' numbers down (`it.a--`) and clears undo (old undo steps hold old numbers).
 - If saving the project to the browser fails, the corner sign turns red: "Not saved ✗ · use Export project or Zipper" (`doSave`).
 - Speed check (v6.68): one frame with all 22 effects ≈ 28 ms, Edit video 60 fps, 1000 frames: changing frame ≈ 30 ms, saving ≈ 5 ms. Projects save to IndexedDB, not localStorage.
 - No physics or ragdoll blocks (Joel does that himself): the old `make () able to handle physics` block and the planned `if bounce, play sound` were dropped.
