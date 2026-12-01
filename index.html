@@ -444,6 +444,8 @@
         font-size: 11px;
       }
       .card { position: relative; }
+      .emenu { position: fixed; z-index: 9999; display: flex; flex-direction: column; gap: 2px; padding: 5px; background: #2a2150; border: 2px solid #66ffe3; border-radius: 10px 6px 11px 7px; box-shadow: 3px 3px 0 #000; }
+      .emenu button { text-align: left; padding: 5px 12px; min-width: 130px; }
       .cardx { position: absolute; top: -6px; right: -6px; font-size: 13px; line-height: 1; padding: 3px; border-radius: 50%; background: #392b6d; border: 2px solid #ff6b6b; cursor: pointer; opacity: 0.85; }
       .cardx:hover { opacity: 1; background: #ff6b6b; }
       .card img {
@@ -1217,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.51</div>
+      <div id="studiover">Version 9.52</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -9358,6 +9360,17 @@
         if (BM) eg.drawImage(BM, -320, -240);
         SH.forEach((s) => drawShape(eg, s));
         if (EP) drawShape(eg, EP.er ? { ...EP, oc: "#f55", ow: EP.ow / 2 } : EP);
+        if (ED && ED.m === "box") {
+          eg.save();
+          eg.setLineDash([5 / EZ, 4 / EZ]);
+          eg.strokeStyle = "#4c97ff";
+          eg.fillStyle = "rgba(76,151,255,0.12)";
+          eg.lineWidth = 1.5 / EZ;
+          const x0 = ED.b0[0], y0 = ED.b0[1], w = ED.b1[0] - x0, h = ED.b1[1] - y0;
+          eg.fillRect(x0, y0, w, h);
+          eg.strokeRect(x0, y0, w, h);
+          eg.restore();
+        }
         const sl = selS();
         if (sl.length && EM === "vec") {
           const b = ubb(sl);
@@ -9463,6 +9476,8 @@
         ];
       }
       ec.addEventListener("pointerdown", (e) => {
+        if (e.button === 2) return; /* right click opens the menu instead (eMenu) */
+        eMenuClose();
         ec.setPointerCapture(e.pointerId);
         const p = ew(e),
           ow = OW();
@@ -9516,12 +9531,22 @@
             }
           }
           const h = hit(p);
-          if (h) {
+          /* Shift / Ctrl + tap adds a shape to what is picked (or takes it off); a drag on empty space draws a
+             box that picks everything it touches. Then Group works (Flamey couldn't group: only one shape could be
+             picked). */
+          if (h && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+            const ids = h.g ? SH.filter((z) => z.g === h.g).map((z) => z.id) : [h.id];
+            SEL = SEL.includes(h.id) ? SEL.filter((i) => !ids.includes(i)) : [...SEL, ...ids];
+            ED = null;
+          } else if (h) {
             if (!SEL.includes(h.id)) pick(h);
             ED.m = "move";
           } else {
-            SEL = [];
-            ED = null;
+            if (!(e.shiftKey || e.ctrlKey || e.metaKey)) SEL = [];
+            ED.m = "box";
+            ED.b0 = p;
+            ED.b1 = p;
+            ED.keep = SEL.slice();
           }
         } else if (ET === "reshape") {
           let s = selS()[0];
@@ -9616,6 +9641,10 @@
         if (!ED) return;
         const p = ew(e),
           m = ED.m;
+        if (m === "box") {
+          ED.b1 = p;
+          return;
+        }
         if (m === "move") {
           const dx = p[0] - ED.last[0],
             dy = p[1] - ED.last[1];
@@ -9679,6 +9708,23 @@
       });
       ["pointerup", "pointercancel"].forEach((v) =>
         ec.addEventListener(v, () => {
+          if (ED && ED.m === "box") {
+            const x0 = Math.min(ED.b0[0], ED.b1[0]), x1 = Math.max(ED.b0[0], ED.b1[0]),
+              y0 = Math.min(ED.b0[1], ED.b1[1]), y1 = Math.max(ED.b0[1], ED.b1[1]);
+            if (x1 - x0 > 2 || y1 - y0 > 2) {
+              const ids = new Set(ED.keep);
+              SH.forEach((q) => {
+                const b = bb(q);
+                if (b[0] <= x1 && b[2] >= x0 && b[1] <= y1 && b[3] >= y0) {
+                  ids.add(q.id);
+                  if (q.g) SH.forEach((z) => z.g === q.g && ids.add(z.id));
+                }
+              });
+              SEL = SH.filter((q) => ids.has(q.id)).map((q) => q.id);
+            }
+            ED = null;
+            return;
+          }
           if (ED && ED.m === "node" && !ED.moved && !ED.ins && ED.was) {
             const q = ED.s.n[ED.i];
             q.sm = !q.sm;
@@ -9779,6 +9825,48 @@
         SH = [...a, ...SH.filter((s) => !a.includes(s))];
         push();
       };
+      /* right-click menu on the drawing (Flamey: right clicking should group and ungroup) */
+      let eMenuEl = null;
+      function eMenuClose() {
+        if (eMenuEl) eMenuEl.remove();
+        eMenuEl = null;
+      }
+      ec.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        eMenuClose();
+        if (EM === "bm") return;
+        const p = ew(e), h = hit(p);
+        if (h && !SEL.includes(h.id)) pick(h);
+        const sel = selS(), grouped = sel.some((q) => q.g), m = document.createElement("div");
+        m.className = "emenu";
+        [
+          ["▣ Group", sel.length > 1, "egrp"],
+          ["▢ Ungroup", grouped, "eungrp"],
+          ["⧉ Copy", sel.length, "ecopy"],
+          ["⎘ Paste", true, "epaste"],
+          ["⇋ Flip H", sel.length, "efh"],
+          ["⇅ Flip V", sel.length, "efv"],
+          ["⊕ Center", SH.length, "ecen"],
+          ["🗑 Delete", sel.length, "edel"],
+        ].forEach(([t, on, id]) => {
+          const b = document.createElement("button");
+          b.textContent = t;
+          b.disabled = !on;
+          b.onclick = () => {
+            eMenuClose();
+            $(id).onclick();
+          };
+          m.appendChild(b);
+        });
+        (document.fullscreenElement || document.body).appendChild(m);
+        const W = m.offsetWidth, H = m.offsetHeight;
+        m.style.left = Math.min(e.clientX, innerWidth - W - 4) + "px";
+        m.style.top = Math.min(e.clientY, innerHeight - H - 4) + "px";
+        eMenuEl = m;
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (eMenuEl && !eMenuEl.contains(e.target) && e.target !== ec) eMenuClose();
+      });
       $("egrp").onclick = () => {
         if (SEL.length > 1) {
           const g1 = GID++;
