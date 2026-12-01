@@ -1217,7 +1217,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.49</div>
+      <div id="studiover">Version 9.50</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -2412,7 +2412,7 @@
         </div>
         <div class="lbl" id="rgtip" style="margin: 2px 4px 8px"></div>
         <div class="rgpt">
-          <button id="rgpbig">＋ Bigger</button><button id="rgpsml">－ Smaller</button><button id="rgptl">⟲ Turn</button><button id="rgptr">⟳ Turn</button><button id="rgpup">⬆ Front</button><button id="rgpdn">⬇ Back</button><button id="rgpstick">⤢ Fit to bone</button><button id="rgplook">＋ Look</button><button id="rgplookx">🗑 Look</button>
+          <button id="rgpbig">＋ Bigger</button><button id="rgpsml">－ Smaller</button><button id="rgptl">⟲ Turn</button><button id="rgptr">⟳ Turn</button><label class="sl" style="flex: 1 1 160px">Turn <b id="rgprotv">0°</b><input type="range" id="rgprot" min="-180" max="180" value="0" /></label><button id="rgpup">⬆ Front</button><button id="rgpdn">⬇ Back</button><button id="rgpstick">⤢ Fit to bone</button><button id="rgplook">＋ Look</button><button id="rgplookx">🗑 Look</button>
         </div>
         <div id="rglooks" hidden></div>
         <div class="pn rgsh s-pic">
@@ -19146,7 +19146,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         $("rgbnew").textContent = rgMode === "pieces" ? "＋ ADD PIECE" : rgBoneMode && !rgDotMode ? "✓ DONE" : "＋ LINE";
         $("rgbdot").textContent = rgBoneMode && rgDotMode ? "✓ DONE" : "● DOT";
         $("rgbdel").disabled = rgMode === "pieces" ? !pc : !free;
-        ["rgpbig", "rgpsml", "rgptl", "rgptr", "rgpup", "rgpdn", "rgpstick", "rgplook", "rgplookx"].forEach((id) => ($(id).disabled = !pc));
+        ["rgpbig", "rgpsml", "rgptl", "rgptr", "rgpup", "rgpdn", "rgpstick", "rgplook", "rgplookx", "rgprot"].forEach((id) => ($(id).disabled = !pc));
+        if (document.activeElement !== $("rgprot")) $("rgprot").value = pc ? pc.rel || 0 : 0;
+        $("rgprotv").textContent = (pc ? pc.rel || 0 : 0) + "°";
         rgLooksUi();
         $("rgtip").textContent =
           rgMode === "pieces"
@@ -19434,6 +19436,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       $("rgpsml").onclick = () => rgScale(0.87);
       $("rgptl").onclick = () => rgTurn(-15);
       $("rgptr").onclick = () => rgTurn(15);
+      /* turn slider (Flamey asked): any angle, not just 15° steps; it shows how far the piece is turned on its bone */
+      $("rgprot").oninput = () => {
+        const e = rgPiece();
+        if (!e) return;
+        const d = +$("rgprot").value - (e.rel || 0);
+        if (d) rgTurn(d);
+        $("rgprotv").textContent = (e.rel || 0) + "°";
+      };
       /* ⬆ Front: on top of every other piece. ⬇ Back: under all of them. One tap, no hidden marks in the way. */
       const rgStack = (dir) => rgTweak((e, b, rig) => {
         const list = rig.extra;
