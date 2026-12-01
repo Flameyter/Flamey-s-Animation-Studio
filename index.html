@@ -1217,7 +1217,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.50</div>
+      <div id="studiover">Version 9.51</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -17955,6 +17955,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (!(rootH && Math.hypot(p[0] - rootH.x, p[1] - rootH.y) < rootH.r + 4)) {
             const dotH = rgHandles.filter((h) => h.id !== "root").find((h) => Math.hypot(p[0] - h.x, p[1] - h.y) < 16),
               rx = ((p[0] - RG_CX) / RG_S) * fl1 - (rg1.pose.dx || 0), ry = (p[1] - RG_CY) / RG_S, G1 = rgSkel(rg1, rg1.pose);
+            /* Pieces too: pressing a bone's blue dot picks that bone and bends it, like in Bones (Joel couldn't move
+               bones in Pieces); it wins over the skin under it, since the dot is what you see on top */
+            if (dotH) {
+              rgSel = dotH.id;
+              rgBonesUi();
+              const lk = (rg1.extra || []).find((q) => q.id === dotH.id);
+              if (lk && lk.lock) return rgm("🔒 " + (lk.name || "This bone") + " is non-draggable. Turn it off in ⚙ Settings.");
+              rgDrag = dotH.id;
+              if (rgc.setPointerCapture) rgc.setPointerCapture(e.pointerId);
+              return;
+            }
             const hit = rgPiecesOf(rg1).reverse().find((q) => {
               const g = G1[q.id];
               if (!g) return false;
