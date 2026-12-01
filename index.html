@@ -1217,7 +1217,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.45</div>
+      <div id="studiover">Version 9.46</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -8835,7 +8835,28 @@
           },
           h1 = h(b.x - pa.x, b.y - pa.y),
           h2 = h(nb.x - a.x, nb.y - a.y);
-        return [a, b, a.sm ? [a.x + h1[0], a.y + h1[1]] : [a.x, a.y], b.sm ? [b.x - h2[0], b.y - h2[1]] : [b.x, b.y]];
+        /* a point whose handles were dragged by hand (ho = going out, hi = coming in) uses them instead */
+        return [
+          a,
+          b,
+          a.sm ? (a.ho ? [a.x + a.ho[0], a.y + a.ho[1]] : [a.x + h1[0], a.y + h1[1]]) : [a.x, a.y],
+          b.sm ? (b.hi ? [b.x + b.hi[0], b.y + b.hi[1]] : [b.x - h2[0], b.y - h2[1]]) : [b.x, b.y],
+        ];
+      }
+      /* the two curve handles of smooth point i as [inX, inY, outX, outY] offsets from the point (null = that side
+         has no curve, e.g. the ends of an open line) */
+      function nodeHs(s, i) {
+        const L = s.n.length, q = s.n[i];
+        let hi = null, ho = null;
+        if (s.closed || i < L - 1) {
+          const c = segCtl(s, i)[2];
+          ho = [c[0] - q.x, c[1] - q.y];
+        }
+        if (s.closed || i > 0) {
+          const c = segCtl(s, (i - 1 + L) % L)[3];
+          hi = [c[0] - q.x, c[1] - q.y];
+        }
+        return { hi, ho };
       }
       function polyPath(x, s) {
         const n = s.n;
@@ -9124,8 +9145,15 @@
         if (k !== 1 && s.ow) s.ow *= k;
         if (s.n)
           s.n = s.n.map((q) => {
-            const p = f([q.x, q.y]);
-            return { ...q, x: p[0], y: p[1] };
+            const p = f([q.x, q.y]),
+              o = { ...q, x: p[0], y: p[1] };
+            ["hi", "ho"].forEach((k) => {
+              if (q[k]) {
+                const h = f([q.x + q[k][0], q.y + q[k][1]]);
+                o[k] = [h[0] - p[0], h[1] - p[1]];
+              }
+            });
+            return o;
           });
         else if (s.pts) s.pts = s.pts.map(f);
         else if (s.t === "text") {
@@ -9315,6 +9343,30 @@
               eg.lineWidth = (i === NSEL ? 4 : 2) / EZ;
               eg.stroke();
             });
+          /* the picked curvy point's two handles (like Scratch): drag a diamond to bend the curve */
+          const sp = sl[0];
+          if (ET === "reshape" && sp.t === "poly" && sp.n[NSEL] && sp.n[NSEL].sm) {
+            const q = sp.n[NSEL], H = nodeHs(sp, NSEL), d = r * 1.1;
+            [H.hi, H.ho].forEach((h) => {
+              if (!h) return;
+              const hx = q.x + h[0], hy = q.y + h[1];
+              eg.strokeStyle = "#4c97ff";
+              eg.lineWidth = 2 / EZ;
+              eg.beginPath();
+              eg.moveTo(q.x, q.y);
+              eg.lineTo(hx, hy);
+              eg.stroke();
+              eg.beginPath();
+              eg.moveTo(hx, hy - d);
+              eg.lineTo(hx + d, hy);
+              eg.lineTo(hx, hy + d);
+              eg.lineTo(hx - d, hy);
+              eg.closePath();
+              eg.fillStyle = "#fff";
+              eg.fill();
+              eg.stroke();
+            });
+          }
           else {
             /* resize handles: corners resize everything (the opposite corner stays put), the middle of each side
                stretches just that direction */
@@ -9446,12 +9498,25 @@
             }
           }
           if (s && s.t === "poly") {
-            const r = 16 / EZ,
-              i = s.n.findIndex((q) => Math.hypot(q.x - p[0], q.y - p[1]) < r);
+            const r = 16 / EZ;
+            if (s.n[NSEL] && s.n[NSEL].sm) {
+              const q = s.n[NSEL], H = nodeHs(s, NSEL),
+                k = ["ho", "hi"].find((k) => H[k] && Math.hypot(q.x + H[k][0] - p[0], q.y + H[k][1] - p[1]) < r);
+              if (k) {
+                ED.m = "hnd";
+                ED.s = s;
+                ED.i = NSEL;
+                ED.k = k;
+                ED.H = H;
+                return;
+              }
+            }
+            const i = s.n.findIndex((q) => Math.hypot(q.x - p[0], q.y - p[1]) < r);
             if (i >= 0) {
               ED.m = "node";
               ED.s = s;
               ED.i = i;
+              ED.was = NSEL === i; /* a tap on the point that was already picked switches curvy / pointy */
               NSEL = i;
               return;
             }
@@ -9549,6 +9614,13 @@
           q.y = p[1];
           ED.moved = true;
           ED.ch = true;
+        } else if (m === "hnd") {
+          /* drag one handle: the other one turns to stay opposite (a smooth curve) and keeps its length */
+          const q = ED.s.n[ED.i], k = ED.k, o = k === "ho" ? "hi" : "ho",
+            v = [p[0] - q.x, p[1] - q.y], lv = Math.hypot(v[0], v[1]) || 1, oh = ED.H[o], lo = oh ? Math.hypot(oh[0], oh[1]) : 0;
+          q[k] = v;
+          if (oh) q[o] = [(-v[0] / lv) * lo, (-v[1] / lv) * lo];
+          ED.ch = true;
         } else if (m === "h") {
           ED.H.set(p);
           ED.ch = true;
@@ -9570,8 +9642,11 @@
       });
       ["pointerup", "pointercancel"].forEach((v) =>
         ec.addEventListener(v, () => {
-          if (ED && ED.m === "node" && !ED.moved && !ED.ins) {
-            ED.s.n[ED.i].sm = !ED.s.n[ED.i].sm;
+          if (ED && ED.m === "node" && !ED.moved && !ED.ins && ED.was) {
+            const q = ED.s.n[ED.i];
+            q.sm = !q.sm;
+            delete q.hi;
+            delete q.ho;
             ED.ch = true;
           }
           if (EP) {
