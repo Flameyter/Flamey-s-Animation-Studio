@@ -1219,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.53</div>
+      <div id="studiover">Version 9.54</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -1995,7 +1995,6 @@
                 move them.
               </li>
               <li><b>Upload</b> adds a picture or an SVG. SVGs stay sharp.</li>
-              <li><b>Convert to Bitmap</b> turns shapes into pixels, so you can paint and erase on them.</li>
               <li>Name it and tap <b>Save asset</b>: it goes on this frame and into your backpack.</li>
             </ul>
           </details>
@@ -8807,7 +8806,7 @@
         BM = st.bm ? cvc(st.bm) : null;
         EM = st.m;
         SEL = [];
-        $("econv").textContent = EM === "vec" ? "Convert to Bitmap" : "Convert to Vector";
+        econvUi();
       }
       $("eundo").onclick = () => {
         if (HIST.length > 1) {
@@ -10101,7 +10100,15 @@
         t.getContext("2d").drawImage(c, x0, y0, t.width, t.height, 0, 0, t.width, t.height);
         return { cv: t, ax: x0, ay: y0 };
       }
+      /* Bitmap is gone (Flamey: useless). The button only shows on an old drawing that is still a bitmap, as
+         "Convert to Vector", so it can be turned back */
+      function econvUi() {
+        $("econv").textContent = "Convert to Vector";
+        $("econv").hidden = EM !== "bm";
+      }
+      econvUi();
       $("econv").onclick = () => {
+        if (EM === "vec") return;
         if (EM === "vec") {
           BM = mk2(640, 480);
           const x = BM.getContext("2d");
@@ -10114,7 +10121,7 @@
           SH = [];
           SEL = [];
           EM = "bm";
-          $("econv").textContent = "Convert to Vector";
+          econvUi();
           $("emsg2").textContent = "Now a bitmap: the brush and eraser paint pixels. Convert to Vector turns it back into one picture you can move.";
         } else {
           if (BM) {
@@ -10127,7 +10134,7 @@
           }
           BM = null;
           EM = "vec";
-          $("econv").textContent = "Convert to Bitmap";
+          econvUi();
           $("emsg2").textContent = "Now a vector: everything is one picture you can move, size and turn. Shapes you draw next stay separate.";
         }
         push();
@@ -10153,7 +10160,7 @@
         HIST = [];
         REDO = [];
         push();
-        $("econv").textContent = EM === "vec" ? "Convert to Bitmap" : "Convert to Vector";
+        econvUi();
         lkUi();
       }
       $("elkp").onclick = () => lkShow(LKI - 1);
@@ -10176,7 +10183,7 @@
         HIST = [];
         REDO = [];
         push();
-        $("econv").textContent = EM === "vec" ? "Convert to Bitmap" : "Convert to Vector";
+        econvUi();
         lkUi();
       };
       $("enew").onclick = () => {
@@ -10186,7 +10193,7 @@
         EM = "vec";
         LK = [{ sh: [], bm: null, m: "vec" }];
         LKI = 0;
-        $("econv").textContent = "Convert to Bitmap";
+        econvUi();
         $("ename").value = "";
         push();
         lkUi();
@@ -10775,7 +10782,7 @@
         NID = Math.max(NID, e.nid || 1);
         GID = Math.max(GID, e.gid || 1);
         SEL = [];
-        $("econv").textContent = EM === "vec" ? "Convert to Bitmap" : "Convert to Vector";
+        econvUi();
         push();
       }
       function doSave() {
