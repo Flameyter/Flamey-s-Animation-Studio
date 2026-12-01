@@ -1219,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.52</div>
+      <div id="studiover">Version 9.53</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -9836,6 +9836,14 @@
         eMenuClose();
         if (EM === "bm") return;
         const p = ew(e), h = hit(p);
+        /* Shift + right click adds that shape to what is picked (or takes it off), no menu (Joel asked) */
+        if (e.shiftKey) {
+          if (h) {
+            const ids = h.g ? SH.filter((z) => z.g === h.g).map((z) => z.id) : [h.id];
+            SEL = SEL.includes(h.id) ? SEL.filter((i) => !ids.includes(i)) : [...SEL, ...ids];
+          }
+          return;
+        }
         if (h && !SEL.includes(h.id)) pick(h);
         const sel = selS(), grouped = sel.some((q) => q.g), m = document.createElement("div");
         m.className = "emenu";
