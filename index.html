@@ -1219,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.55</div>
+      <div id="studiover">Version 9.56</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -10334,21 +10334,72 @@
         }
         assets.push({ n: nm, cv: t.cv, w: bw * s, h: bh * s, looks: crops.length > 1 ? crops : undefined, vsh });
         F().items.push({ a: assets.length - 1, x: 320, y: 180, sc: 1, r: 0 });
-        addBp(nm, t.cv);
+        addBp(nm, t.cv, LK);
         lib();
         ui();
         $("emsg2").textContent = "Saved" + (crops.length > 1 ? " with " + crops.length + " looks" : "") + ", added to frame " + (cur + 1) + " and put in your backpack.";
       };
-      function addBp(n, c) {
+      /* the backpack keeps every look with its shapes (Flamey: looks weren't saved), so tapping it opens the drawing
+         again with all its looks, still editable. Pictures inside are kept as data links. */
+      function lkPack(L) {
+        try {
+          return L.map((l) => ({
+            m: l.m,
+            bm: l.bm ? l.bm.toDataURL() : null,
+            sh: l.sh.map((q) => (q.t === "img" ? { ...q, cv: undefined, u: q.cv.toDataURL() } : q)),
+          }));
+        } catch (e) {
+          return null;
+        }
+      }
+      const lkImg = (u) =>
+        new Promise((res) => {
+          const i = new Image();
+          i.onload = () => {
+            const c = mk2(i.width, i.height);
+            c.getContext("2d").drawImage(i, 0, 0);
+            res(c);
+          };
+          i.onerror = () => res(mk2(1, 1));
+          i.src = u;
+        });
+      async function lkUnpack(P) {
+        const out = [];
+        for (const l of P) {
+          const sh = [];
+          for (const q of l.sh) {
+            if (q.t === "img" && q.u) {
+              const o = { ...q, cv: await lkImg(q.u), id: NID++ };
+              delete o.u;
+              sh.push(o);
+            } else sh.push({ ...JSON.parse(JSON.stringify(q)), id: NID++ });
+          }
+          out.push({ m: l.m || "vec", bm: l.bm ? await lkImg(l.bm) : null, sh });
+        }
+        return out;
+      }
+      function addBp(n, c, L) {
         const k = Math.min(1, 400 / Math.max(c.width, c.height)),
           t = mk2(Math.max(1, (c.width * k) | 0), Math.max(1, (c.height * k) | 0));
         t.getContext("2d").imageSmoothingQuality = "high";
         t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
-        bpk.unshift({ n, u: t.toDataURL() });
+        const lk = L ? lkPack(L) : null;
+        bpk.unshift(lk ? { n, u: t.toDataURL(), lk } : { n, u: t.toDataURL() });
         bpk = bpk.slice(0, 12);
         try {
           localStorage.setItem("oss_bpk", JSON.stringify(bpk));
-        } catch (e) {}
+        } catch (e) {
+          /* too big for the browser's storage: keep the looks on the newest one only, then just pictures */
+          bpk = bpk.map((b, i) => (i ? { n: b.n, u: b.u } : b));
+          try {
+            localStorage.setItem("oss_bpk", JSON.stringify(bpk));
+          } catch (e2) {
+            bpk[0] = { n: bpk[0].n, u: bpk[0].u };
+            try {
+              localStorage.setItem("oss_bpk", JSON.stringify(bpk));
+            } catch (e3) {}
+          }
+        }
         bpkUi();
       }
       function bpkUi() {
@@ -10363,7 +10414,28 @@
           const s = document.createElement("span");
           s.textContent = b.n;
           d.append(im, s);
-          d.onclick = () => {
+          if (b.lk && b.lk.length > 1) s.textContent = b.n + " (" + b.lk.length + " looks)";
+          d.onclick = async () => {
+            /* saved with its looks: open it again, every look editable (replaces the drawing after asking) */
+            if (b.lk && b.lk.length) {
+              const empty = LK.length === 1 && !SH.length && !BM;
+              if (!empty && !confirm("Open “" + b.n + "”" + (b.lk.length > 1 ? " with its " + b.lk.length + " looks" : "") + "? What you are drawing now will be replaced.")) return;
+              LK = await lkUnpack(b.lk);
+              LKI = 0;
+              const l = LK[0];
+              SH = clS(l.sh);
+              BM = l.bm;
+              EM = l.m;
+              SEL = [];
+              HIST = [];
+              REDO = [];
+              push();
+              econvUi();
+              lkUi();
+              $("ename").value = b.n;
+              $("emsg2").textContent = "Opened “" + b.n + "”" + (LK.length > 1 ? " with " + LK.length + " looks" : "") + ". Change it, then tap Save asset.";
+              return;
+            }
             const i = new Image();
             i.onload = () => addIm(i);
             i.src = b.u;
