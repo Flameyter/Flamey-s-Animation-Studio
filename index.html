@@ -1219,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.54</div>
+      <div id="studiover">Version 9.55</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -9914,6 +9914,32 @@
         e.preventDefault();
         $("edel").onclick();
       });
+      /* arrow keys nudge in Make assets (Joel asked): 1 pixel, Shift = 10. What is picked moves, or the whole
+         drawing when nothing is picked. One undo step per burst of presses. */
+      let ENUDGE_T = 0;
+      document.addEventListener("keydown", (e) => {
+        if (view !== "assets" || !/^Arrow(Left|Right|Up|Down)$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const k = e.shiftKey ? 10 : 1,
+          dx = e.key === "ArrowLeft" ? -k : e.key === "ArrowRight" ? k : 0,
+          dy = e.key === "ArrowUp" ? -k : e.key === "ArrowDown" ? k : 0;
+        if (EM === "bm") {
+          if (!BM) return;
+          const c = mk2(BM.width, BM.height);
+          c.getContext("2d").drawImage(BM, dx, dy);
+          BM.getContext("2d").clearRect(0, 0, BM.width, BM.height);
+          BM.getContext("2d").drawImage(c, 0, 0);
+        } else {
+          const sl = SEL.length ? selS() : SH;
+          if (!sl.length) return;
+          sl.forEach((q) => mp(q, (v) => [v[0] + dx, v[1] + dy], 1));
+        }
+        clearTimeout(ENUDGE_T);
+        ENUDGE_T = setTimeout(push, 400);
+      }, true);
       $("ecopy").onclick = () => {
         CLIP = clS(selS());
       };
