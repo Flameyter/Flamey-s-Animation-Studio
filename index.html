@@ -1219,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.56</div>
+      <div id="studiover">Version 9.57</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -2413,7 +2413,7 @@
         </div>
         <div class="lbl" id="rgtip" style="margin: 2px 4px 8px"></div>
         <div class="rgpt">
-          <button id="rgpbig">＋ Bigger</button><button id="rgpsml">－ Smaller</button><button id="rgptl">⟲ Turn</button><button id="rgptr">⟳ Turn</button><label class="sl" style="flex: 1 1 160px">Turn <b id="rgprotv">0°</b><input type="range" id="rgprot" min="-180" max="180" value="0" /></label><button id="rgpup">⬆ Front</button><button id="rgpdn">⬇ Back</button><button id="rgpstick">⤢ Fit to bone</button><button id="rgplook">＋ Look</button><button id="rgplookx">🗑 Look</button>
+          <button id="rgpbig">＋ Bigger</button><button id="rgpsml">－ Smaller</button><button id="rgptl">⟲ Turn</button><button id="rgptr">⟳ Turn</button><label class="sl" style="flex: 1 1 160px">Turn <b id="rgprotv">0°</b><input type="range" id="rgprot" min="-180" max="180" value="0" /></label><button id="rgpfh" title="Flip this piece left to right">⇋ Flip</button><button id="rgpfv" title="Flip this piece upside down">⇅ Flip</button><button id="rgpup">⬆ Front</button><button id="rgpdn">⬇ Back</button><button id="rgpstick">⤢ Fit to bone</button><button id="rgplook">＋ Look</button><button id="rgplookx">🗑 Look</button>
         </div>
         <div id="rglooks" hidden></div>
         <div class="pn rgsh s-pic">
@@ -17739,6 +17739,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               x.save();
               x.translate(g.x, g.y);
               x.rotate(rad(g.a));
+              /* a flipped piece (⇋ / ⇅ Flip in Rigs › Pieces): mirrored about its own middle */
+              if (e.fx || e.fy) {
+                x.translate(0, -e.len / 2);
+                x.scale(e.fx ? -1 : 1, e.fy ? -1 : 1);
+                x.translate(0, e.len / 2);
+              }
               x.drawImage(im.cv, -e.w / 2, -e.len, e.w, e.len);
               x.restore();
             } else if (e.shape === "dot") {
@@ -19358,7 +19364,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         $("rgbnew").textContent = rgMode === "pieces" ? "＋ ADD PIECE" : rgBoneMode && !rgDotMode ? "✓ DONE" : "＋ LINE";
         $("rgbdot").textContent = rgBoneMode && rgDotMode ? "✓ DONE" : "● DOT";
         $("rgbdel").disabled = rgMode === "pieces" ? !pc : !free;
-        ["rgpbig", "rgpsml", "rgptl", "rgptr", "rgpup", "rgpdn", "rgpstick", "rgplook", "rgplookx", "rgprot"].forEach((id) => ($(id).disabled = !pc));
+        ["rgpbig", "rgpsml", "rgptl", "rgptr", "rgpup", "rgpdn", "rgpstick", "rgplook", "rgplookx", "rgprot", "rgpfh", "rgpfv"].forEach((id) => ($(id).disabled = !pc));
         if (document.activeElement !== $("rgprot")) $("rgprot").value = pc ? pc.rel || 0 : 0;
         $("rgprotv").textContent = (pc ? pc.rel || 0 : 0) + "°";
         rgLooksUi();
@@ -19646,6 +19652,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       });
       $("rgpbig").onclick = () => rgScale(1.15);
       $("rgpsml").onclick = () => rgScale(0.87);
+      /* flip the picked piece (Joel asked): mirror its picture left-right or upside down, in place */
+      $("rgpfh").onclick = () => rgTweak((e) => (e.fx = !e.fx));
+      $("rgpfv").onclick = () => rgTweak((e) => (e.fy = !e.fy));
       $("rgptl").onclick = () => rgTurn(-15);
       $("rgptr").onclick = () => rgTurn(15);
       /* turn slider (Joel asked): any angle, not just 15° steps; it shows how far the piece is turned on its bone */

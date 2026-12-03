@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Joel's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 9.56"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 9.57"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -66,6 +66,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Rig piece looks (v9.38, Joel: switch a piece's look individually): each piece's look is `pose.l[pieceId]`. A row of little pictures per piece (`rgLookRow`) picks a look directly: in Rigs for the picked piece (`#rglooks`, `rgLooksUi`), in Edit video for every piece of the picked character on that frame (`chLooksUi`). Pose buttons, walk/run (`rgMake`, `o.l`) and in-betweens (`rgSeq`) keep the looks instead of resetting them all.
 - Rigs › Pieces (v9.51, Joel couldn't move bones there): pressing a bone's blue dot (`dotH`) picks the bone and bends it (`rgDrag`), before the skin under it is checked; locked bones still say so.
 - Piece turn slider (v9.50, Joel asked): Rigs › Pieces › Turn slider `#rgprot` (-180° to 180°) next to ⟲/⟳ Turn; shows the picked piece's angle on its bone (`e.rel`) and turns it by the difference through `rgTurn`.
+- Flip pieces (v9.57, Joel asked): Rigs › Pieces › ⇋ Flip / ⇅ Flip (`#rgpfh`, `#rgpfv`) toggle `e.fx` / `e.fy`; `rgDrawFig` mirrors the piece's picture about its own middle.
 - Stick limbs (v9.48, Joel: BFDI limbs without editing the asset): Rigs › Picked bone › ☑ Show in video (stick limb) (`#rgbshow`, `e.show`) keeps that bone drawn outside Rigs even when the character has skin pieces (normally `bonesOff` hides every bone then). Body = a piece with looks (faces), limbs = shown LINE bones with their own colour and thickness.
 - Centre assets (v9.39, Joel asked): Edit video › Properties has ⊕ Center, ↔ Center across, ↕ Center up/down for the picked asset (`itCenter`, uses `itBox` so a character's visible box is centred; `CW`/`CH` = stage). v9.40: the same three in Make assets under Flip (`eCenter`): vector = picked shapes or everything around 0,0 (`ubb`, `mp`); bitmap = the drawn pixels moved to the middle of `BM`.
 - ⬚ See outside (v9.44, Joel: an asset that went off the video couldn't be grabbed): button `#edout` next to Onion in Edit video (localStorage `oss_edout`, `EDOUT`, `edPad` = 30% of the stage on each side). The Edit video canvas then shows the space around the stage (stage outlined, outside dimmed); `pos` and `hbPointAt` subtract the padding, so picking, dragging and drawing work as before.
