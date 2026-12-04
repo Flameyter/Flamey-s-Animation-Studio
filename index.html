@@ -1227,7 +1227,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.93</div>
+      <div id="studiover">Version 9.94</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -8678,7 +8678,27 @@
           L.appendChild(d);
         });
       };
+      /* Instructions lists the slots in the same order as the main menu (Joel asked), matched by each one's icon;
+         Quick start stays first, sections with no menu button (Export, deleted slots) go last */
+      function insOrder() {
+        const box = document.querySelector(".v-instructions details") && document.querySelector(".v-instructions details").parentElement;
+        if (!box) return;
+        const ic = (t) => (t || "").trim().split(/\s+/)[0],
+          order = [...document.querySelectorAll("button.blk[data-go]")].map((b) => ic(b.textContent)),
+          ds = [...box.children].filter((d) => d.tagName === "DETAILS"),
+          first = ds[0],
+          rank = (d) => {
+            if (d === first) return -1;
+            const i = order.indexOf(ic(d.querySelector("summary") && d.querySelector("summary").textContent));
+            return i < 0 ? 1000 + ds.indexOf(d) : i;
+          },
+          sorted = ds.slice().sort((a, b) => rank(a) - rank(b));
+        if (sorted.every((d, i) => d === ds[i])) return;
+        const anchor = ds[ds.length - 1].nextSibling;
+        sorted.forEach((d) => box.insertBefore(d, anchor));
+      }
       function go(v) {
+        if (v === "instructions") insOrder();
         if (v && upgLocked(v)) {
           upgNeed = v;
           v = "upgrades";
