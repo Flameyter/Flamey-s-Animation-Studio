@@ -1227,7 +1227,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.91</div>
+      <div id="studiover">Version 9.92</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -22601,6 +22601,20 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
       rgPlUi();
+      /* a new look picked for a piece (Rigs' look row, tapping a piece, or Edit video's look rows) changes its picture
+         in the piece list right away, not only when something else redraws the list */
+      {
+        const _rl = rgLooksUi;
+        rgLooksUi = function () {
+          _rl();
+          rgPlUi();
+        };
+        const _cl = chLooksUi;
+        chLooksUi = function (it, rig) {
+          _cl(it, rig);
+          lyPiecesUi(F().items[sel] || it, rig);
+        };
+      }
     </script>
     <script>
       /* ===== Languages (v8.69): the studio's own words in English, Spanish, Greek or Russian (Joel's pick).
