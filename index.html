@@ -1219,7 +1219,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.78</div>
+      <div id="studiover">Version 9.79</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -2563,7 +2563,7 @@
               <b>info.txt</b> · notes &amp; credits, layers &amp; frames, every name and your settings, all in one text
               file
             </li>
-            <li><b>video.mp4</b> · the current video</li>
+            <li><b>video.mp4</b> · the current video (with 🎬 Separate Videos: <b>videos/</b>, every video)</li>
             <li><b>animation.gif</b> · the project as a gif (left out when the video is longer than 1 minute)</li>
             <li><b>assets/</b> · every asset as a picture (assets that came from an SVG stay SVG)</li>
             <li><b>sound/</b> · your sound files, only if there is sound</li>
@@ -16463,37 +16463,55 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           } finally {
             if (ioGif && IO.flat) ioFlatOff();
           }
-          /* the current video (with sound if there is any): the Export code does the work, we catch its file */
-          let vid = null;
-          say("Making the video…");
-          SAVEHOOK = (name, data) => (vid = { name, data });
-          poll = setInterval(() => say("Making the video… " + $("emsg").textContent), 400);
-          for (const kind of ["mp4", "webm"]) {
-            try {
-              await exportVid(kind);
-            } catch (e) {
-              extra.push("Video (" + kind + "): could not be made (" + ((e && e.message) || e) + ").");
+          /* the videos (with sound if there is any): the Export code does the work, we catch its file.
+             🎬 Separate Videos: with more than one video, every video goes in videos/ and its sounds in sound/<video>/ */
+          const many = typeof svOn === "function" && svOn() && SV.vids.length > 1,
+            pick = many ? SV.cur : 0;
+          let packed = 0;
+          try {
+            for (let vi = 0; vi < (many ? SV.vids.length : 1); vi++) {
+              if (many) svQuiet(vi);
+              const vname = many ? SV.vids[SV.cur].n : "",
+                vtag = many ? " (" + vname + ", " + (vi + 1) + " of " + SV.vids.length + ")" : "";
+              let vid = null;
+              say("Making the video" + vtag + "…");
+              SAVEHOOK = (name, data) => (vid = { name, data });
+              poll = setInterval(() => say("Making the video" + vtag + "… " + $("emsg").textContent), 400);
+              for (const kind of ["mp4", "webm"]) {
+                try {
+                  await exportVid(kind);
+                } catch (e) {
+                  extra.push("Video" + vtag + " (" + kind + "): could not be made (" + ((e && e.message) || e) + ").");
+                }
+                if (vid && vid.data && vid.data.size) break;
+              }
+              clearInterval(poll);
+              poll = null;
+              SAVEHOOK = null;
+              if (vid && vid.data && vid.data.size) {
+                const ext = /\.(\w+)$/.exec(vid.name)[1];
+                packed++;
+                files.push({ name: many ? uniq("videos/", zsafe(vname), "." + ext) : uniq("", "video", "." + ext), data: new Uint8Array(await vid.data.arrayBuffer()) });
+                if (ext !== "mp4") extra.push("Video" + vtag + ": this browser could only make a ." + ext + " file, not an .mp4.");
+              } else extra.push("Video" + vtag + ": this browser could not make a video, so none was packed.");
+              /* sound, unless there is none */
+              const snd = AUD.filter(hasSound),
+                sdir = many ? "sound/" + zsafe(vname) + "/" : "sound/";
+              if (AUD.length && snd.length < AUD.length) extra.push("Sound" + vtag + ": " + (AUD.length - snd.length) + " silent track(s) left out.");
+              snd.forEach((a) => {
+                const mime = (/^data:([^;,]+)/.exec(a.u) || [])[1] || "",
+                  own = (/\.(\w{2,4})$/.exec(a.n) || [])[1],
+                  ext = AEXT[mime] || (mime.startsWith("audio/") ? mime.slice(6).replace(/^x-/, "") : own || "wav");
+                files.push({ name: uniq(sdir, zsafe(a.n).replace(/\.\w{2,4}$/, ""), "." + ext), data: u8(a.u) });
+              });
             }
-            if (vid && vid.data && vid.data.size) break;
+          } finally {
+            if (many) {
+              svQuiet(pick);
+              svRefresh();
+            }
           }
-          clearInterval(poll);
-          poll = null;
-          SAVEHOOK = null;
-          if (vid && vid.data && vid.data.size) {
-            const ext = /\.(\w+)$/.exec(vid.name)[1];
-            files.push({ name: uniq("", "video", "." + ext), data: new Uint8Array(await vid.data.arrayBuffer()) });
-            if (ext !== "mp4") extra.push("Video: this browser could only make a ." + ext + " file, not an .mp4.");
-          } else extra.push("Video: this browser could not make a video, so none was packed.");
-          /* sound, unless there is none */
-          const snd = AUD.filter(hasSound);
-          if (AUD.length && snd.length < AUD.length)
-            extra.push("Sound: " + (AUD.length - snd.length) + " silent track(s) left out.");
-          snd.forEach((a) => {
-            const mime = (/^data:([^;,]+)/.exec(a.u) || [])[1] || "",
-              own = (/\.(\w{2,4})$/.exec(a.n) || [])[1],
-              ext = AEXT[mime] || (mime.startsWith("audio/") ? mime.slice(6).replace(/^x-/, "") : own || "wav");
-            files.push({ name: uniq("sound/", zsafe(a.n).replace(/\.\w{2,4}$/, ""), "." + ext), data: u8(a.u) });
-          });
+          if (many && packed) extra.push("Videos: " + packed + " of " + SV.vids.length + " videos are in videos/ (" + SV.vids.map((v) => v.n).join(", ") + "), their sounds in sound/<video name>/. The gif shows " + SV.vids[pick].n + ", the video that was picked.");
           say("Making the gif…");
           await new Promise((r) => setTimeout(r, 0));
           if (noGif) extra.push("Gif: left out, because the video is longer than 1 minute.");
@@ -21736,6 +21754,24 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         ioBars();
         if (view && view !== "svid") go(view); /* the page shows the new video (Watch video starts it from the top) */
         else svAllUi();
+      }
+      /* the Zipper makes every video: swap one in without touching undo or the page (svRefresh redraws afterwards) */
+      function svQuiet(i) {
+        if (i === SV.cur || !SV.vids[i]) return;
+        svCalm();
+        Object.assign(SV.vids[SV.cur], svGrab());
+        SV.cur = i;
+        svPut(SV.vids[i]);
+        SV_KEYS.forEach((k) => delete SV.vids[i][k]);
+      }
+      function svRefresh() {
+        sel = -1;
+        layUi();
+        fxUi();
+        audUi();
+        ui();
+        ioBars();
+        svAllUi();
       }
       /* a new blank video: the same 2 layers as a new project, 1 frame */
       function svBlank(n) {
