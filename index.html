@@ -17004,8 +17004,27 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         return { specks, faint };
       }
+      /* every frame of the video, the intro, the outro and the deleted intros/outros (assets are shared by all) */
+      function allTlFrames() {
+        const tls = [{ LAY }];
+        if (typeof IO !== "undefined" && IO) {
+          if (IO.stash) tls.push(IO.stash);
+          ["intro", "outro"].forEach((k) => IO[k] && IO[k] !== IO.stash && tls.push(IO[k]));
+          (IO.del || []).forEach((d) => tls.push(d));
+        }
+        const out = new Set();
+        tls.forEach((t) => (t.LAY || []).forEach((Ly) => (Ly.k || []).forEach((f) => f && f.items && out.add(f))));
+        return [...out];
+      }
       function polScan() {
-        const used = new Set(LAY.flatMap((L) => L.k.flatMap((f) => f.items.map((i) => i.a))));
+        /* used = on any frame (video, intro, outro), a character's own picture, or made into a rig piece / piece look
+           (Flamey: Polisher didn't know rigs exist) */
+        const used = new Set(allTlFrames().flatMap((f) => f.items.map((i) => i.a))),
+          pieceNames = new Set();
+        (RIGS || []).forEach((r) => (r.extra || []).forEach((e) => e.art && (e.from || [e.name]).forEach((n) => pieceNames.add(n))));
+        assets.forEach((a, i) => {
+          if ((a.char && (RIGS || []).some((r) => r.id === a.char)) || pieceNames.has(a.n)) used.add(i);
+        });
         const unused = assets.map((a, i) => (used.has(i) ? -1 : i)).filter((i) => i >= 0);
         const tail = Math.max(0, frames.length - 1 - polLastKeep());
         let specks = 0,
@@ -17031,7 +17050,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const badAud = AUD.filter((a) => a.vol === 0 || a.start >= frames.length).length;
         polFound = { unused, tail, specks, faint, snap, badFx, badAud };
         const rows = [
-          ["assets", "Unused assets", unused.length, "Assets that aren’t on any frame"],
+          ["assets", "Unused assets", unused.length, "Assets that aren’t on any frame or in any character"],
           ["tail", "Blank frames at the end", tail, "Empty frames after the last thing happens"],
           ["specks", "Stray specks in drawings", specks + faint, "Tiny leftover dots and nearly invisible pixels"],
           ["snap", "Wobbly positions", snap, "Rounds positions to whole pixels and angles to whole degrees"],
@@ -17075,7 +17094,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             map = [];
           let n = 0;
           assets.forEach((a, i) => (map[i] = del.has(i) ? -1 : n++));
-          LAY.forEach((L) => L.k.forEach((f) => f.items.forEach((it) => (it.a = map[it.a]))));
+          allTlFrames().forEach((f) => f.items.forEach((it) => (it.a = map[it.a])));
+          if (FCLIP && FCLIP.lay) Object.values(FCLIP.lay).forEach((l) => (l || []).forEach((f) => f && f.items && f.items.forEach((it) => (it.a = map[it.a]))));
           assets = assets.filter((a, i) => !del.has(i));
           done.push(del.size + " unused asset" + (del.size === 1 ? "" : "s") + " removed");
         }
@@ -20165,6 +20185,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const rig = rg(), e = rgPiece();
         rgLookFor = false;
         if (!e) return rgm("Tap a piece first.");
+        e.from = [...(e.from || [e.name]), name]; /* Polisher: the asset this look came from counts as used */
         const base = e.img.cv, c = document.createElement("canvas");
         c.width = base.width;
         c.height = base.height;
@@ -20243,7 +20264,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         const near = sel || rgNearBone(rig, G, cx, cy, new Set(["torso"])) || { id: "torso" };
         rig.extra = rig.extra || [];
-        const piece = { id: "x" + Math.random().toString(36).slice(2, 8), name, p: near.id, at: 0, ox: 0, rel: 0, len: h, w, color: "#ffffff", shape: "image", front: true, img: { cv: c, u: c.toDataURL() }, art: true };
+        const piece = { from: [name], id: "x" + Math.random().toString(36).slice(2, 8), name, p: near.id, at: 0, ox: 0, rel: 0, len: h, w, color: "#ffffff", shape: "image", front: true, img: { cv: c, u: c.toDataURL() }, art: true };
         rig.extra.push(piece);
         rig.pose.a[piece.id] = 0;
         if (looks && looks.length > 1) {
