@@ -1230,7 +1230,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.16</div>
+      <div id="studiover">Version 10.17</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -5174,6 +5174,11 @@
         if (on) {
           EXI = EXI.filter((i) => i !== x.id);
           exSlotsOf(x).slice().reverse().forEach(exDropSlot);
+          if (x.id === "upgrades")
+            EXT.filter((d) => d.needs === "upgrades" && EXI.includes(d.id)).forEach((d) => {
+              EXI = EXI.filter((i) => i !== d.id);
+              exSlotsOf(d).slice().reverse().forEach(exDropSlot);
+            });
         } else {
           EXI.push(x.id);
           exSlotsOf(x).forEach((sl) => exMakeSlot(sl, false));
@@ -5246,7 +5251,7 @@
             const l = document.createElement("span");
             l.className = "extype";
             l.style.background = "#555";
-            l.textContent = "🔒 " + upgCost("ext:" + x.id);
+            l.textContent = upgNeedsUp("ext:" + x.id) ? "🔒 Needs ⬆ Upgrades" : "🔒 " + upgNum(upgCost("ext:" + x.id));
             b.querySelector(".exhead").appendChild(l);
           }
           exWheres(x).forEach((w) => {
@@ -5255,14 +5260,14 @@
           });
           if (x.origin) ds.appendChild(exMk("Origin", x.origin));
           if (x.instr) ds.appendChild(exMk("Instructions", x.instr));
-          if (isSlot) b.onclick = () => (lk ? (upgNeed = "ext:" + x.id, go("upgrades")) : exUi(x.id));
+          if (isSlot) b.onclick = () => (lk ? upgNeedsUp("ext:" + x.id) ? alert("Add ⬆ Upgrades first: " + x.name + " needs it.") : (upgNeed = "ext:" + x.id, go("upgrades")) : exUi(x.id));
           else {
             const on = EXI.includes(x.id),
               need = exHas(x, "addon") && x.target !== "all" && !on && !SLOTS[x.target],
               bt = document.createElement("button");
             bt.className = on ? "" : "g";
             bt.textContent = lk
-              ? "🔒 Locked · unlock it in Upgrades"
+              ? upgNeedsUp("ext:" + x.id) ? "🔒 Add ⬆ Upgrades first" : "🔒 Locked · unlock it in Upgrades"
               : on
                 ? "✓ Added · Remove"
                 : need
@@ -5338,7 +5343,28 @@
         }
         return UPG_COST[k] || 0;
       }
-      const upgLocked = (k) => !!k && upgOn() && !UPS.pro && upgCost(k) > 0 && !UPS.unlocked.includes(k) && !(k === "export" && UPS.unlocked.includes("ext:export"));
+      /* username Flamey (any case) = Pro straight away (Joel) */
+      const upgFlamey = () => {
+        try {
+          return /^flamey$/i.test((localStorage.getItem("oss_user") || "").trim());
+        } catch (e) {
+          return false;
+        }
+      };
+      const upgPro = () => UPS.pro || upgFlamey();
+      /* an extension with needs: "upgrades" can only be used while Upgrades is added */
+      const upgNeedsUp = (k) => {
+        const x = k && k.startsWith("ext:") && EXT.find((e) => "ext:" + e.id === k);
+        return !!(x && x.needs === "upgrades" && !upgOn());
+      };
+      /* big prices in words: 13000000000000000000000000000000000 = 13 decillion */
+      const UPG_BIG = ["million", "billion", "trillion", "quadrillion", "quintillion", "sextillion", "septillion", "octillion", "nonillion", "decillion"];
+      function upgNum(n) {
+        if (!(n >= 1e6)) return Number(n).toLocaleString("en-US");
+        const i = Math.min(UPG_BIG.length - 1, Math.floor(Math.log10(n) / 3) - 2);
+        return +(n / Math.pow(10, 6 + i * 3)).toFixed(2) + " " + UPG_BIG[i];
+      }
+      const upgLocked = (k) => upgNeedsUp(k) || (!!k && upgOn() && !upgPro() && upgCost(k) > 0 && !UPS.unlocked.includes(k) && !(k === "export" && UPS.unlocked.includes("ext:export")));
       function upgPaint() {
         Object.keys(SLOTS).forEach((k) =>
           document.querySelectorAll("[data-go=" + k + "]").forEach((e) => {
@@ -5391,14 +5417,14 @@
         };
         const p1 = mk("div", "pn");
         p1.append(
-          mk("div", "ph", "⬆ Upgrades · pay with energy" + (UPS.pro ? " · ⭐ PRO" : "")),
+          mk("div", "ph", "⬆ Upgrades · pay with energy" + (upgPro() ? " · ⭐ PRO" : "")),
           mk("div", "upgbig", "⚡ " + UPS.energy + " energy"),
           mk("div", "lbl", "Frames eaten: " + UPS.eaten + " · Zips eaten: " + UPS.zips.length),
         );
         if (upgNeed) {
           const nm = upgName(upgNeed),
             c = upgCost(upgNeed);
-          p1.appendChild(mk("div", "upgneed", "🔒 " + nm + " is locked. It costs " + c + " energy" + (UPS.energy < c ? ", and you have " + UPS.energy + "." : ".")));
+          p1.appendChild(mk("div", "upgneed", "🔒 " + nm + " is locked. It costs " + upgNum(c) + " energy" + (UPS.energy < c ? ", and you have " + upgNum(UPS.energy) + "." : ".")));
         }
         const p2 = mk("div", "pn"),
           up = mk("label", "up", "Choose a Zipper zip"),
@@ -5436,9 +5462,9 @@
           const c = upgCost(k),
             r = mk("div", "row upgrow" + (k === upgNeed ? " upgneedrow" : ""));
           const nm = mk("span", "", upgName(k)),
-            pr = mk("b", "", c ? c + " ⚡" : "Free");
+            pr = mk("b", "", c ? upgNum(c) + " ⚡" : "Free");
           r.append(nm, pr);
-          if (c && UPS.pro) r.appendChild(mk("span", "", "⭐ Pro"));
+          if (c && upgPro()) r.appendChild(mk("span", "", "⭐ Pro"));
           else if (c && UPS.unlocked.includes(k)) r.appendChild(mk("span", "", "✓ Unlocked"));
           else if (c) {
             const bt = mk("button", "g", "Unlock");
@@ -5466,7 +5492,7 @@
         p4.append(mk("div", "ph", "Turn it off"), mk("div", "lbl", "Removing Upgrades takes away every lock. Your energy and unlocks are kept if you add it back."), rm);
         const p5 = mk("div", "pn");
         p5.appendChild(mk("div", "ph", "⭐ Pro"));
-        if (UPS.pro) p5.appendChild(mk("div", "lbl", "You are Pro. Every slot and extension is unlocked for good, and it never runs out."));
+        if (upgPro()) p5.appendChild(mk("div", "lbl", UPS.pro ? "You are Pro. Every slot and extension is unlocked for good, and it never runs out." : "You are Flamey, so you are Pro. Every slot and extension is unlocked."));
         else {
           p5.appendChild(mk("div", "lbl", "Pro unlocks everything for good. So beginners can’t act like pros, it needs two things: a scan of how much energy you have eaten, and proof that you have really used the studio."));
           const ok = UPS.total >= UPG_PRO,
@@ -8807,6 +8833,8 @@
           if (f && old && f.value === old) f.value = UNAME;
         });
         userUi();
+        /* Flamey = Pro: redraw the locks */
+        if (/^flamey$/i.test(old) !== /^flamey$/i.test(UNAME)) upgPaint();
       };
       $("setupicf").onchange = (e) => {
         const fl = e.target.files && e.target.files[0];
