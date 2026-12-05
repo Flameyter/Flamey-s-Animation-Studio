@@ -1227,7 +1227,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.96</div>
+      <div id="studiover">Version 9.97</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -3170,8 +3170,11 @@
           BOXC.set(c, bb);
         }
         if (!bb) return full;
-        const [x0, y0, x1, y1, cw, ch] = bb;
-        return { ox: (((x0 + x1) / 2) / cw - 0.5) * w, oy: (((y0 + y1) / 2) / ch - 0.5) * h, hw: (((x1 - x0) / cw) * w) / 2, hh: (((y1 - y0) / ch) * h) / 2 };
+        const [x0, y0, x1, y1, cw, ch] = bb,
+          K = c._k || 1,
+          W = w * K,
+          H = h * K;
+        return { ox: (((x0 + x1) / 2) / cw - 0.5) * W, oy: (((y0 + y1) / 2) / ch - 0.5) * H, hw: (((x1 - x0) / cw) * W) / 2, hh: (((y1 - y0) / ch) * H) / 2 };
       }
       function inItem(it, a, x, y) {
         const t = (-it.r * Math.PI) / 180,
@@ -3331,9 +3334,11 @@
           x.translate(it.x, it.y);
           x.rotate((it.r * Math.PI) / 180);
           x.imageSmoothingQuality = "high";
+          const src = (!(it.rig && it.pose) && vecFor(a, w, h, x)) || itemCv(it, a),
+            kk = (src && src._k) || 1; /* a character drawn in a bigger box so stretched parts aren't cut off */
           if (hasQ(it)) drawWarp(x, itemCv(it, a), quadPts(it, a));
-          else if (it.gl) glitchDraw(x, (!(it.rig && it.pose) && vecFor(a, w, h, x)) || itemCv(it, a), w, h, it.gl);
-          else x.drawImage((!(it.rig && it.pose) && vecFor(a, w, h, x)) || itemCv(it, a), -w / 2, -h / 2, w, h);
+          else if (it.gl) glitchDraw(x, src, w * kk, h * kk, it.gl);
+          else x.drawImage(src, (-w * kk) / 2, (-h * kk) / 2, w * kk, h * kk);
           faceDraw(x, it, a, w, h);
           x.restore();
         });
@@ -18568,10 +18573,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         extras(true);
         return G;
       }
-      function rgSnap(rig, pose, scale, flip) {
-        const c = mk2(RG_W, RG_H),
+      function rgSnap(rig, pose, scale, flip, K) {
+        K = K || 1;
+        const c = mk2(Math.round(RG_W * K), Math.round(RG_H * K)),
           x = c.getContext("2d");
-        x.translate(RG_W / 2, RG_H * RG_HIP);
+        c._k = K;
+        x.translate((RG_W * K) / 2, (RG_H * K) / 2 + RG_H * (RG_HIP - 0.5));
         x.scale((flip == null ? rig.flip : flip) ? -scale : scale, scale);
         x.translate(pose.dx || 0, 0);
         rgDrawFig(x, rig, pose);
@@ -20987,6 +20994,25 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         return i;
       }
+      /* how much bigger than the usual box a character's picture must be so nothing gets cut off (a stretched arm,
+         Flamey saw it cut off at the box's edge). 1 = the usual box, in quarter steps, at most 4. */
+      function rgRoom(rig, pose, scale) {
+        try {
+          const G = rgSkel(rig, pose), sc = scale || 1, dx = pose.dx || 0, pad = 30;
+          let mx = 0, up = 0, dn = 0;
+          Object.values(G).forEach((g) => {
+            [[g.x, g.y], [g.ex, g.ey]].forEach(([px, py]) => {
+              mx = Math.max(mx, Math.abs(px + dx) + pad);
+              up = Math.max(up, -py + pad);
+              dn = Math.max(dn, py + pad);
+            });
+          });
+          const need = Math.max(1, (mx * sc) / (RG_W / 2), (up * sc) / (RG_H * RG_HIP), (dn * sc) / (RG_H * (1 - RG_HIP)));
+          return need <= 1 ? 1 : Math.min(4, Math.ceil(need * 4) / 4);
+        } catch (e) {
+          return 1;
+        }
+      }
       function rgLive(rig, it) {
         const pose = rgFull(it.pose),
           key = rgKey(rig, pose, it.flip);
@@ -20996,7 +21022,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           chCache.set(key, c);
           return c;
         }
-        c = rgSnap(rig, pose, rig.size, it.flip);
+        c = rgSnap(rig, pose, rig.size, it.flip, rgRoom(rig, pose, rig.size));
         chCache.set(key, c);
         if (chCache.size > 40) chCache.delete(chCache.keys().next().value);
         return c;
