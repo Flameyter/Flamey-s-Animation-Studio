@@ -1227,7 +1227,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 9.98</div>
+      <div id="studiover">Version 9.99</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -21305,6 +21305,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             e.stopPropagation();
             chDrag = null;
             dirty = true;
+            syncChar(); /* so ↺ Unstretch lights up right after stretching */
           },
           true,
         ),
@@ -21319,7 +21320,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const rig = RIGS.find((r) => r.id === it.rig);
         pn.dataset.blank = rig && rig.blank ? "1" : "0";
         if (rig) chLooksUi(it, rig);
-        $("rpchrow").hidden = !(rpOn() && it && it.pose && it.pose.s && Object.keys(it.pose.s).length);
+        /* Rigs +: ↺ Unstretch is always there for a picked character; it can only be tapped when something is stretched */
+        $("rpchrow").hidden = !(rpOn() && it && it.rig);
+        $("rpunst").disabled = !(it && it.pose && it.pose.s && Object.keys(it.pose.s).length);
         $("chEyes").value = it.pose.eyes || rig.look.eyes;
         $("chMouth").value = it.pose.mouth || rig.look.mouth;
         $("chFlip").checked = (it.flip == null ? rig.flip : it.flip) || false;
