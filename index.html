@@ -593,6 +593,7 @@
       #iemsg:empty { display: none; }
       #iecards .card.off { opacity: 0.4; }
       .blk.fo { background: #1fb87a; }
+      .ghok { display: inline-flex; align-items: center; justify-content: center; width: 1.25em; height: 1.25em; border-radius: 50%; background: #1f8fff; color: #fff; font-size: 0.8em; font-weight: 700; vertical-align: middle; }
       .blk.im { background: #f3bdea; color: #5a2a58; }
       body.dream { background: linear-gradient(#8fd0ff, #cfe9fb 55%, #fff1d9) fixed; }
       body.dream .wrap { background: transparent; }
@@ -1230,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.22</div>
+      <div id="studiover">Version 10.23</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -8727,6 +8728,58 @@
         window.open(u, "_blank", "noopener,noreferrer");
         $("vsmsg").textContent = "GitHub opened in a new tab. Drag " + (vsBlob ? "“" + vsBlob.name + "”" : "your video") + " into the box there, wait for it to upload, then press “Submit new issue”.";
       };
+      /* Who posted (Flamey's idea): names in the studio are only in each person's browser, so two people can pick the
+         same one. On shared posts, GitHub knows who really posted (its usernames are one of a kind): the first GitHub
+         account to use a name keeps it, the next one shows Name_2, then Name_3… "Flamey" always belongs to Flamey's own
+         account (@Flameyter), and posts from that account get a ✔. */
+      const GH_OWNER = "flameyter";
+      let GHN = null,
+        GHN_T = 0;
+      async function ghNames() {
+        if (GHN && Date.now() - GHN_T < 300000) return GHN;
+        const own = { flamey: [GH_OWNER] };
+        try {
+          const r = await fetch(VS_API + "?state=all&per_page=100&sort=created&direction=asc");
+          if (r.ok)
+            (await r.json())
+              .filter((i) => !i.pull_request)
+              .forEach((i) => ghOwn(own, i));
+        } catch (e) {}
+        GHN = own;
+        GHN_T = Date.now();
+        return own;
+      }
+      const ghByName = (i) => ((String((i && i.body) || "").match(/\*\*By:\*\*\s*(.+)/) || [])[1] || "").trim().slice(0, 40);
+      const ghLogin = (i) => String((i && i.user && i.user.login) || "").toLowerCase();
+      function ghOwn(own, i) {
+        const n = ghByName(i).toLowerCase(), l = ghLogin(i);
+        if (!n || !l) return;
+        if (!own[n]) own[n] = [];
+        if (!own[n].includes(l)) own[n].push(l);
+      }
+      /* "by Name" (or "by Name_2"), with a ✔ for Flamey's own account */
+      function ghByEl(i) {
+        const name = ghByName(i), real = ghLogin(i) === GH_OWNER;
+        if (!name && !real) return null;
+        const s = document.createElement("div");
+        s.className = "lbl";
+        let shown = name || "Flamey";
+        if (name && !real) {
+          const own = GHN || { flamey: [GH_OWNER] };
+          ghOwn(own, i);
+          const k = own[name.toLowerCase()].indexOf(ghLogin(i));
+          if (k > 0) shown = name + "_" + (k + 1);
+        }
+        s.textContent = "by " + shown;
+        if (real) {
+          const c = document.createElement("span");
+          c.className = "ghok";
+          c.textContent = "✔";
+          c.title = "Posted by Flamey's own GitHub account (@Flameyter)";
+          s.append(" ", c);
+        }
+        return s;
+      }
       function vsLink(body) {
         const m = String(body || "").match(/https:\/\/(?:github\.com\/user-attachments\/assets\/[0-9a-f-]+|user-images\.githubusercontent\.com\/[^\s)"'<>]+)/i);
         return m ? m[0] : "";
@@ -8739,6 +8792,7 @@
           const r = await fetch(VS_API + "?labels=video&state=all&per_page=30");
           if (!r.ok) throw new Error(r.status);
           list = await r.json();
+          await ghNames();
         } catch (e) {
           L.textContent = "Couldn't reach GitHub right now. Try again later.";
           return;
@@ -8753,6 +8807,8 @@
           const h = document.createElement("b");
           h.textContent = String(i.title || "").replace(/^🎬\s*Video:\s*/, "");
           d.appendChild(h);
+          const by = ghByEl(i);
+          if (by) d.appendChild(by);
           if (link) {
             const v = document.createElement("video");
             v.controls = true;
@@ -12546,7 +12602,9 @@
       async function ghList(label) {
         const r = await fetch(VS_API + "?labels=" + label + "&state=all&per_page=30");
         if (!r.ok) throw new Error(r.status);
-        return (await r.json()).filter((i) => !i.pull_request);
+        const L = (await r.json()).filter((i) => !i.pull_request);
+        await ghNames();
+        return L;
       }
       const fileLink = (b) => {
         const m = String(b || "").match(/https:\/\/github\.com\/user-attachments\/files\/\d+\/[^\s)"'<>\]]+/i);
@@ -12558,13 +12616,8 @@
         const h = document.createElement("b");
         h.textContent = String(i.title || "").replace(pre, "");
         d.appendChild(h);
-        const by = (String(i.body || "").match(/\*\*By:\*\*\s*(.+)/) || [])[1];
-        if (by) {
-          const s = document.createElement("div");
-          s.className = "lbl";
-          s.textContent = "by " + by.slice(0, 40);
-          d.appendChild(s);
-        }
+        const by = ghByEl(i);
+        if (by) d.appendChild(by);
         const row = document.createElement("div");
         row.className = "row";
         const o = document.createElement("a");
