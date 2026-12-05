@@ -1230,7 +1230,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.2</div>
+      <div id="studiover">Version 10.21</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -23209,8 +23209,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           "#flxset .flxtag{font-size:1.15em;margin-bottom:4px}",
           ".excard.exthrone{grid-column:1/-1;border:4px solid #f5c400 !important;box-shadow:0 0 0 3px #392b6d,6px 6px 0 #f5c400 !important;background:linear-gradient(160deg,#3a2c00,#2b2050) !important}",
           ".excard.exthrone .exname::before{content:'👑 ';}",
-          ".excard.exthrone .exban:empty{display:flex;align-items:center;justify-content:center;font-size:min(140px,22vw);background-image:radial-gradient(circle,#ffd84a,#ff5a1f 60%,#c81d00)}.excard.exthrone .exban:empty::after{content:'🔥'}",
-          ".excard.exthrone{flex-direction:row;flex-wrap:wrap}.excard.exthrone .exban{width:min(420px,100%);flex:0 0 auto;align-self:flex-start}.excard.exthrone .exbody{flex:1 1 280px}",
+                    ".excard.exthrone{flex-direction:row;flex-wrap:wrap}.excard.exthrone .exban{width:min(420px,100%);flex:0 0 auto;align-self:flex-start}.excard.exthrone .exbody{flex:1 1 280px}",
           ".flxthr{display:inline-block;background:#f5c400;color:#392b6d;font-weight:700;border-radius:8px;padding:1px 8px;margin-left:6px;font-size:12px}",
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
           ".fwsec{border:2px solid #392b6d;border-radius:10px;padding:6px 8px;margin:6px 0;background:rgba(255,255,255,0.05)}",
@@ -23335,6 +23334,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const ic = document.querySelector('link[rel="apple-touch-icon"]');
         return ic ? ic.href : "";
       };
+      /* the extension's own icon and banner are the studio's (Flamey): the icon as it is, the banner made from it */
+      {
+        const x = EXT.find((e) => e.id === "flamey");
+        x.art = { icon: flxIcon(), ratio: "1280 / 720" };
+        const make = () =>
+          flxBanner().then((u) => {
+            x.art.banner = u;
+            if (view === "extensions" && typeof exUi === "function") exUi();
+          });
+        /* wait (a little) for the Gaegu font, so the banner's words are hand-lettered */
+        Promise.race([document.fonts ? document.fonts.load("bold 92px Gaegu") : null, new Promise((r) => setTimeout(r, 2500))]).then(make, make);
+      }
       async function flxStudioFiles() {
         if (typeof flOn !== "function" || !flOn() || typeof flAdd !== "function") return;
         const put = async (n, u) => {
