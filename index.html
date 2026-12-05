@@ -1230,7 +1230,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.11</div>
+      <div id="studiover">Version 10.12</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -8799,6 +8799,24 @@
       $("setupicf").onchange = (e) => {
         const fl = e.target.files && e.target.files[0];
         if (!fl) return;
+        /* a GIF stays a GIF so it keeps moving (Joel asked); the browser shows it round with CSS. Up to 1.5 MB, since
+           the browser's storage is small; bigger ones (or if it won't fit) become a still picture of the first frame. */
+        if (/gif/i.test(fl.type) && fl.size <= 1.5e6) {
+          const rd = new FileReader();
+          rd.onload = () => {
+            try {
+              localStorage.setItem("oss_userpic", rd.result);
+              UPIC = rd.result;
+              userUi();
+            } catch (e3) {
+              alert("That GIF is too big to keep. Try a smaller one (under about 1 MB), or it will be a still picture.");
+            }
+          };
+          rd.readAsDataURL(fl);
+          e.target.value = "";
+          return;
+        }
+        if (/gif/i.test(fl.type)) alert("That GIF is over 1.5 MB, so it will be a still picture. A smaller GIF keeps moving.");
         const im = new Image();
         im.onload = () => {
           const c = mk2(96, 96), x = c.getContext("2d"), k = Math.max(96 / im.width, 96 / im.height);
