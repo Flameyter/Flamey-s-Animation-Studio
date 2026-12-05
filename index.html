@@ -1227,7 +1227,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.00</div>
+      <div id="studiover">Version 10.01</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -4170,6 +4170,31 @@
         onion = !onion;
         $("onion").classList.toggle("on", onion);
       };
+      /* Same names (Flamey's idea): when two things have the exact same name, the 2nd shows a little ²ⁿᵈ after it, the
+         3rd ³ʳᵈ … Only how it is shown: the real name stays the same. */
+      function supOrd(n) {
+        const sup = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" },
+          t = n % 100 >= 11 && n % 100 <= 13 ? "ᵗʰ" : { 1: "ˢᵗ", 2: "ⁿᵈ", 3: "ʳᵈ" }[n % 10] || "ᵗʰ";
+        return String(n).split("").map((d) => sup[d]).join("") + t;
+      }
+      function nthName(list, item, get) {
+        const n = get(item);
+        if (!n) return n;
+        let k = 0;
+        for (const q of list) {
+          if (get(q) === n) k++;
+          if (q === item) break;
+        }
+        return k > 1 ? n + supOrd(k) : n;
+      }
+      /* a character piece's shown name (pieces of the same character), and an asset's (all assets) */
+      function pcName(e, rig) {
+        rig = rig || (typeof RIGS !== "undefined" && RIGS.find((r) => (r.extra || []).includes(e)));
+        const nm = (e && e.name) || "Piece";
+        if (!rig) return nm;
+        return nthName((rig.extra || []).filter((q) => q.art), e, (q) => (q && q.name) || "Piece") || nm;
+      }
+      const asName = (i) => nthName(assets.filter((a) => !a.char), assets[i], (a) => a.n) || assets[i].n;
       function lib() {
         const L = $("lib");
         L.innerHTML = "";
@@ -4181,7 +4206,7 @@
           const im = document.createElement("img");
           im.src = a.t;
           const s = document.createElement("span");
-          s.textContent = a.n;
+          s.textContent = asName(i);
           b.append(im, s);
           b.onclick = () => {
             F().items.push({ a: i, x: 320, y: 180, sc: 1, r: 0 });
@@ -18212,7 +18237,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ps.forEach((e) => {
             const o = document.createElement("option");
             o.value = e.id;
-            o.textContent = e.name || "Piece";
+            o.textContent = pcName(e, rig);
             sel.appendChild(o);
           });
           sel.dataset.k = want;
@@ -20180,7 +20205,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const b = document.createElement("button"), im = document.createElement("img");
           im.src = e.img.u || (e.img.u = e.img.cv.toDataURL());
           b.appendChild(im);
-          b.title = e.name + (e.looks && e.looks.length > 1 ? " (" + e.looks.length + " looks)" : "");
+          b.title = pcName(e, rig) + (e.looks && e.looks.length > 1 ? " (" + e.looks.length + " looks)" : "");
           b.classList.toggle("on", e.id === rgPc);
           b.onclick = () => {
             rgPc = e.id;
@@ -21003,7 +21028,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function rgLookRow(e, cur, pick) {
         const row = document.createElement("div"), nm = document.createElement("span");
         row.className = "rglkrow";
-        nm.textContent = e.name;
+        nm.textContent = pcName(e);
         row.appendChild(nm);
         e.looks.forEach((L, n) => {
           const b = document.createElement("button"), im = document.createElement("img");
@@ -22553,7 +22578,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function lyPieceName(rig, id) {
         if (id === "@body") return "🧍 Body";
         const e = (rig.extra || []).find((q) => q.id === id);
-        return (e && e.name) || "Piece";
+        return e ? pcName(e, rig) : "Piece";
       }
       /* Edit video's piece list works like Rigs' 📘 Piece layers: tap a row to pick the piece (LYPC), ⤒ ▲ ▼ ⤓ move it,
          👁 hides it on this frame only (pose.hid = ids). Both live on the pose, so they follow the frame. */
@@ -22884,7 +22909,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           n.className = "rgpln" + (e.id === rgPc ? " on" : "");
           const lk = e.looks && e.looks.length > 1 ? e.looks[((rig.pose.l && rig.pose.l[e.id]) || 0) % e.looks.length] : e.img;
           if (lk && lk.cv) im.src = lk.u || (lk.u = lk.cv.toDataURL());
-          t.textContent = (e.name || "Piece") + (e.invisible ? " (hidden)" : "");
+          t.textContent = pcName(e, rig) + (e.invisible ? " (hidden)" : "");
           n.append(im, t);
           n.onclick = () => {
             rgPc = e.id;
