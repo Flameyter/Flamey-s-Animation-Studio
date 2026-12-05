@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 10.01"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 10.11"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -77,6 +77,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Delete an asset entirely (v9.45, Flamey asked): a 🗑 in the corner of each asset card in Edit video's list (`.cardx`, `asDelete`): asks first (says how many frames use it), takes it off every frame of the video, intro, outro, deleted intros/outros and the frame clipboard, moves later assets' numbers down (`it.a--`) and clears undo (old undo steps hold old numbers).
 - Polisher (v9.58, shipped as 9.93, Flamey: it didn't know rigs exist): `polScan` counts an asset as used when it is on any frame of the video, intro, outro or deleted intros/outros (`allTlFrames`), is a character's own picture (`a.char` of an existing rig), or was made into a rig piece or piece look (piece `from` = asset names, falling back to the piece's name); removing unused assets renumbers items on all those frames and the frame clipboard.
 - Instructions order (v9.94, Flamey asked): `insOrder` (run by `go("instructions")`) sorts the Instructions `<details>` like the main menu's `button.blk[data-go]` order (customized order too), matching by the leading icon; Quick start stays first, sections without a menu button go last.
+- 👤 Username (v10.11, Flamey asked for all three: one name everywhere, on the main menu, with a picture): Settings › 👤 Username (`#setuser`, picture `#setupicf` cut to a 96 px round JPEG, `#setupicx` removes it), kept in localStorage `oss_user` / `oss_userpic` (`UNAME`, `UPIC`). `userUi` (on load and every `go`) shows "Hi, name!" + picture on the welcome card (`#whi`) and fills the empty name boxes `UFIELDS` (vsby, psby, tgname, xcby, pauth; never overwrites typed text, boxes still holding the old name follow a rename); the Credits outro uses `PAUTH || UNAME`. No accounts or server.
 - If saving the project to the browser fails, the corner sign turns red: "Not saved ✗ · use Export project or Zipper" (`doSave`).
 - Speed check (v6.68): one frame with all 22 effects ≈ 28 ms, Edit video 60 fps, 1000 frames: changing frame ≈ 30 ms, saving ≈ 5 ms. Projects save to IndexedDB, not localStorage.
 - No physics or ragdoll blocks (Flamey does that himself): the old `make () able to handle physics` block and the planned `if bounce, play sound` were dropped.
