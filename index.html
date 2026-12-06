@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.66</div>
+      <div id="studiover">Version 10.67</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -28269,12 +28269,66 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const u = $("rmunread");
         if (u) u.textContent = TG.unread ? " " + TG.unread : "";
       }
+      /* the chat and its 💬 bubble can be dragged anywhere (Flamey: it blocked the view); where they are is kept */
+      function rmPlace(el, x, y) {
+        const W = el.offsetWidth || 60,
+          H = el.offsetHeight || 40;
+        x = Math.max(0, Math.min(innerWidth - Math.min(W, innerWidth), x));
+        y = Math.max(0, Math.min(innerHeight - Math.min(H, 40), y));
+        Object.assign(el.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+      }
+      function rmPlaceSaved(el, key) {
+        try {
+          const p = JSON.parse(localStorage.getItem(key) || "null");
+          if (p && isFinite(p.x) && isFinite(p.y)) rmPlace(el, p.x * innerWidth, p.y * innerHeight);
+        } catch (e) {}
+      }
+      function rmDrag(el, handle, key) {
+        handle.style.cursor = "move";
+        handle.style.touchAction = "none";
+        handle.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || (handle !== el && e.target.closest("button"))) return;
+          const r = el.getBoundingClientRect(),
+            dx = e.clientX - r.left,
+            dy = e.clientY - r.top,
+            x0 = e.clientX,
+            y0 = e.clientY;
+          let moved = false;
+          const mv = (ev) => {
+            if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+            moved = true;
+            rmPlace(el, ev.clientX - dx, ev.clientY - dy);
+          };
+          const up = () => {
+            removeEventListener("pointermove", mv);
+            removeEventListener("pointerup", up);
+            if (!moved) return;
+            el.dataset.dragged = Date.now();
+            const q = el.getBoundingClientRect();
+            try {
+              localStorage.setItem(key, JSON.stringify({ x: q.left / innerWidth, y: q.top / innerHeight }));
+            } catch (x) {}
+          };
+          addEventListener("pointermove", mv);
+          addEventListener("pointerup", up);
+        });
+      }
+      addEventListener("resize", () => {
+        if ($("rmchat")) rmPlaceSaved($("rmchat"), "oss_chatpos");
+        if ($("rmbub")) rmPlaceSaved($("rmbub"), "oss_chatbub");
+      });
+      function rmChatToggle(open) {
+        TG.chatMin = open === undefined ? !TG.chatMin : !open;
+        if (!TG.chatMin) TG.unread = 0;
+        rmChatUi();
+        if (!TG.chatMin) $("rmtx").focus();
+      }
       function rmChatBuild() {
         if ($("rmchat")) return;
         const w = rmEl("div", "rmchat");
         w.id = "rmchat";
         w.innerHTML =
-          '<div class="rmhd"><b>💬 Chat</b><span id="rmscope" class="rmt"></span><button id="rmtrb" title="Translation">🌐</button><button id="rmmin" title="Make it small">–</button></div>' +
+          '<div class="rmhd"><b>💬 Chat</b><span id="rmscope" class="rmt"></span><button id="rmtrb" title="Translation">🌐</button><button id="rmmin" title="Close the chat (tap 💬 to open it again)">✕</button></div>' +
           '<div id="rmlist" class="rmlist"></div><div id="rmhint" class="rmhint" hidden></div><div id="rmpick" class="rmpick" hidden></div><div id="rmchips" class="rmchips"></div>' +
           '<div class="rmin"><button id="rmatt" title="Send a file">📎</button><textarea id="rmtx" rows="1" maxlength="20000" placeholder="Say something… ( / for commands)"></textarea><button id="rmsend" class="g">Send</button></div>' +
           '<input type="file" id="rmfile" hidden />';
@@ -28282,9 +28336,33 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         b.id = "rmbub";
         b.innerHTML = '💬<span id="rmunread"></span>';
         document.body.append(w, b);
-        b.onclick = () => ((TG.chatMin = false), (TG.unread = 0), rmChatUi(), $("rmtx").focus());
-        $("rmmin").onclick = () => ((TG.chatMin = true), rmChatUi());
+        b.title = "Open the chat (drag to move)";
+        b.onclick = () => {
+          if (Date.now() - (+b.dataset.dragged || 0) < 300) return; /* that was a drag, not a tap */
+          rmChatToggle(true);
+        };
+        $("rmmin").onclick = () => rmChatToggle(false);
         $("rmtrb").onclick = rmTrPanel;
+        rmDrag(w, w.querySelector(".rmhd"), "oss_chatpos");
+        rmDrag(b, b, "oss_chatbub");
+        /* its size is kept too (drag the bottom-right corner) */
+        try {
+          const z = JSON.parse(localStorage.getItem("oss_chatsize") || "null");
+          if (z && z.w > 200 && z.h > 160) {
+            w.style.width = z.w + "px";
+            w.style.height = z.h + "px";
+          }
+        } catch (e) {}
+        let zt = 0;
+        new ResizeObserver(() => {
+          clearTimeout(zt);
+          zt = setTimeout(() => {
+            if (w.hidden || !w.offsetWidth) return;
+            try {
+              localStorage.setItem("oss_chatsize", JSON.stringify({ w: w.offsetWidth, h: w.offsetHeight }));
+            } catch (e) {}
+          }, 400);
+        }).observe(w);
         $("rmsend").onclick = rmChatSend;
         $("rmatt").onclick = () => $("rmfile").click();
         $("rmfile").onchange = async (e) => {
@@ -28350,6 +28428,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         b.hidden = !on || !TG.chatMin;
         const box = document.fullscreenElement || document.body;
         if (on && w.parentNode !== box) box.append(w, b);
+        if (on) {
+          if (!w.hidden) rmPlaceSaved(w, "oss_chatpos");
+          if (!b.hidden) rmPlaceSaved(b, "oss_chatbub");
+        }
+        const tb = $("rmchatbtn");
+        if (tb) tb.textContent = TG.chatMin ? "💬 Open the chat" + (TG.unread ? " (" + TG.unread + " new)" : "") : "💬 Close the chat";
         const g = rmMyG();
         $("rmscope").textContent = TG.grp.on ? (g ? " · " + rmGName(g) + " only" : TG.host ? " · everyone" : " · just you and the owner") : "";
         const off = !TG.set.chat && !TG.host;
@@ -28550,6 +28634,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         rmPT = setTimeout(rmPanel, 60);
       }
       function rmPanel() {
+        if (!$("rmchatbtn") && $("tgcopy")) {
+          const cb = rmBtn("💬 Close the chat", () => rmChatToggle());
+          cb.id = "rmchatbtn";
+          $("tgcopy").after(cb);
+        }
         let box = $("rmbox");
         if (!box) {
           box = rmEl("div");
@@ -29138,7 +29227,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       {
         const st = document.createElement("style");
         st.textContent =
-          ".rmchat{position:fixed;right:12px;bottom:12px;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:72vh;display:flex;flex-direction:column;background:#1d1838;color:#ffffeb;border:3px solid #392b6d;border-radius:14px 10px 16px 9px;box-shadow:4px 4px 0 #0008;z-index:9990}" +
+          ".rmchat{position:fixed;right:12px;bottom:12px;width:340px;max-width:calc(100vw - 8px);height:460px;max-height:calc(100vh - 8px);min-width:230px;min-height:200px;resize:both;overflow:hidden;display:flex;flex-direction:column;background:#1d1838;color:#ffffeb;border:3px solid #392b6d;border-radius:14px 10px 16px 9px;box-shadow:4px 4px 0 #0008;z-index:9990}" +
           ".rmchat[hidden],.rmbub[hidden]{display:none!important}" +
           ".rmhd{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#392b6d;border-radius:10px 7px 0 0}.rmhd b{white-space:nowrap}.rmhd .rmt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmhd button{padding:0 10px}" +
           ".rmlist{flex:1;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px}" +
