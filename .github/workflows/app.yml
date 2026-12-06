@@ -1,0 +1,61 @@
+# Builds Flamey's Animation Studio as a desktop app for Windows, Mac and Linux and puts the files in a GitHub
+# Release (https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest). Run it from the Actions tab
+# (Build the app › Run workflow). The app opens the website, so it doesn't need building again for studio updates.
+name: Build the app
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get ready
+        shell: bash
+        working-directory: app
+        run: |
+          mkdir -p offline
+          cp ../index.html ../icon.png ../icon-192.png ../manifest.webmanifest offline/
+          V=$(grep -o 'id="studiover">Version [0-9.]*' ../index.html | grep -o '[0-9][0-9.]*')
+          MAJ=${V%%.*}; MIN=${V#*.}; [ "$MIN" = "$V" ] && MIN=0
+          npm pkg set version="$MAJ.$((10#$MIN)).0"
+          npm install --no-audit --no-fund
+      - name: Build
+        shell: bash
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.os }}
+          path: |
+            app/dist/*.exe
+            app/dist/*.dmg
+            app/dist/*.AppImage
+            app/dist/*.deb
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release create "app-${{ github.run_number }}" out/* -R "${{ github.repository }}" --latest \
+            --title "Flamey's Animation Studio app" \
+            --notes "Windows: the .exe. Mac: the .dmg (arm64 = Apple chip, x64 = Intel). Linux: the .AppImage or the .deb (Chromebook Linux too). The app opens the studio's website, so it always has the newest version, and it works without internet after the first time."
