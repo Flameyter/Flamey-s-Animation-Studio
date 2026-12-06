@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.23</div>
+      <div id="studiover">Version 10.3</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -23265,10 +23265,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                     ".excard.exthrone{flex-direction:row;flex-wrap:wrap}.excard.exthrone .exban{width:min(420px,100%);flex:0 0 auto;align-self:flex-start}.excard.exthrone .exbody{flex:1 1 280px}",
           ".flxthr{display:inline-block;background:#f5c400;color:#392b6d;font-weight:700;border-radius:8px;padding:1px 8px;margin-left:6px;font-size:12px}",
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
-          ".fwsec{border:2px solid #392b6d;border-radius:10px;padding:6px 8px;margin:6px 0;background:rgba(255,255,255,0.05)}",
-          ".fwsec .row{margin:2px 0}",
-          ".fwsec img{max-height:64px;border-radius:6px;vertical-align:middle}",
-          "#fwprev{width:100%;height:420px;border:3px solid #392b6d;border-radius:12px;background:#fff}",
+          ".fwwrap{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0}",
+          "#fwprev{flex:1 1 440px;min-width:0;height:min(680px,78vh);border:3px solid #392b6d;border-radius:12px;background:#fff}",
+          ".fwside{flex:1 1 260px;max-width:340px;max-height:min(680px,78vh);overflow:auto;border:3px solid #392b6d;border-radius:12px 16px 10px 14px;padding:8px;background:rgba(255,255,255,0.05);box-sizing:border-box}",
+          ".fwside.off{opacity:.45;pointer-events:none}",
+          ".fwside .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}",
+          ".fwside select{max-width:100%}",
+          ".fwpick{border:3px solid #4da6ff;border-radius:10px;padding:6px;margin-bottom:8px}",
+          ".fwtabs{display:flex;gap:4px;margin:0 0 8px}.fwtabs button{flex:1}",
+          ".fwgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}",
+          ".fwgrid button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.fwgrid button b{font-size:20px}",
+          ".fwpg{display:flex;gap:4px;align-items:center;margin:4px 0;padding:3px;border-radius:8px}.fwpg.on{outline:3px solid #66ffe3}.fwpg input{flex:1;min-width:0}",
+          ".fwth{display:grid;grid-template-columns:1fr 1fr;gap:6px}",
+          ".fwth button{position:relative;height:54px;text-align:left;padding:6px 8px 12px;overflow:hidden}.fwth button.on{outline:3px solid #4da6ff;outline-offset:2px}",
+          ".fwth button .fpv{font-size:17px;font-weight:700}.fwth button i{position:absolute;left:0;right:0;bottom:0;height:9px}",
+          "@media (max-width:760px){.fwside{max-width:none}}",
           ".fmdir{margin:4px 0 4px 6px}",
           ".fmdir>summary{cursor:pointer;font-weight:700}",
           ".fmfile{display:flex;align-items:center;gap:6px;margin:2px 0 2px 18px;flex-wrap:wrap}",
@@ -23445,27 +23456,71 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
 
-      /* ===== 🌐 Website slot: build a website from your assets, characters and video, save it with the project, send it
-         to your other device with a project code, publish it as one HTML file and see its code ===== */
+      /* ===== 🌐 Website slot (v10.3, Flamey: "work like Google Sites"): you edit the page itself (tap a part to pick it,
+         type straight into it), a side panel has Insert / Pages / Themes, a header (cover, large banner, banner, title
+         only) with a picture, many pages with a menu at the top; saved with the project, sent with a project code,
+         published as one HTML file ===== */
+      const FW_THEMES = [
+        ["flamey", "Flamey", "#392b6d", "#ffffeb", "#66ffe3", "gaegu"],
+        ["simple", "Simple", "#ffffff", "#202124", "#1a73e8", "sans"],
+        ["night", "Night", "#121212", "#f1f1f1", "#ff5a5f", "archivo"],
+        ["paper", "Paper", "#f6f1e7", "#2b2b2b", "#b5651d", "archivo"],
+        ["forest", "Forest", "#e8f5e9", "#1b3a1f", "#2e7d32", "fredoka"],
+        ["sunset", "Sunset", "#fff3e0", "#3e2723", "#ff7043", "lobster"],
+        ["comic", "Comic", "#fffbe6", "#111111", "#e53935", "bangers"],
+        ["arcade", "Arcade", "#000000", "#39ff14", "#ffea00", "pixel"],
+      ];
+      const FW_HDRS = [["cover", "Cover"], ["large", "Large banner"], ["banner", "Banner"], ["title", "Title only"]];
       const FW_DEF = () => ({
         title: (typeof UNAME !== "undefined" && UNAME ? UNAME + "'s" : "My") + " website",
         about: "Made with Flamey's Animation Studio",
+        theme: "flamey",
         bg: "#392b6d",
         fg: "#ffffeb",
         ac: "#66ffe3",
         font: "gaegu",
-        secs: [
-          { t: "head", s: "Welcome!" },
-          { t: "text", s: "This is my website. Here are my characters and my videos." },
+        hdr: "banner",
+        himg: "",
+        pages: [
+          {
+            id: "home",
+            n: "Home",
+            secs: [
+              { t: "head", s: "Welcome!" },
+              { t: "text", s: "This is my website. Here are my characters and my videos." },
+            ],
+          },
         ],
       });
+      /* old websites (one list of parts, `secs`) become page 1 */
+      const fwOk = (w) => !!w && typeof w === "object" && (Array.isArray(w.pages) || Array.isArray(w.secs));
+      function fwFix(w) {
+        const d = FW_DEF(),
+          own = w && Array.isArray(w.pages) && w.pages.length;
+        w = { ...d, ...(w || {}) };
+        if (!own) w.pages = Array.isArray(w.secs) && w.secs.length ? [{ id: "home", n: "Home", secs: w.secs }] : d.pages;
+        delete w.secs;
+        const seen = {};
+        w.pages.forEach((p, i) => {
+          p.id = String(p.id || "p" + i).replace(/[^\w-]/g, "") || "p" + i;
+          if (seen[p.id]) p.id += "-" + i;
+          seen[p.id] = 1;
+          p.n = p.n || "Page " + (i + 1);
+          if (!Array.isArray(p.secs)) p.secs = [];
+        });
+        if (!FW_HDRS.some((h) => h[0] === w.hdr)) w.hdr = "banner";
+        return w;
+      }
+      const fwUsed = () => WEB.pages.length > 1 || WEB.pages[0].secs.length > 2 || !!WEB.himg;
       let WEB = FW_DEF(),
         fwDirty = false;
       try {
         const j = JSON.parse(localStorage.getItem("oss_web") || "null");
-        if (j && Array.isArray(j.secs)) WEB = { ...FW_DEF(), ...j };
+        if (fwOk(j)) WEB = fwFix(j);
       } catch (e) {}
       const FW_FONTS = [["gaegu", "Gaegu", "'Gaegu','Comic Sans MS',cursive"], ["archivo", "Archivo", "Archivo,Arial,sans-serif"], ["fredoka", "Fredoka", "Fredoka,Arial,sans-serif"], ["lobster", "Lobster", "Lobster,cursive"], ["bangers", "Bangers", "Bangers,cursive"], ["pixel", "Press Start 2P", "'Press Start 2P',monospace"], ["sans", "Plain", "system-ui,Arial,sans-serif"]];
+      const FW_GF = { gaegu: "Gaegu:wght@400;700", archivo: "Archivo:wght@400;700", fredoka: "Fredoka:wght@400;700", lobster: "Lobster", bangers: "Bangers", pixel: "Press+Start+2P" };
+      const fwFam = (k) => (FW_FONTS.find((f) => f[0] === k) || FW_FONTS[0])[2];
       function fwSave(quiet) {
         try {
           localStorage.setItem("oss_web", JSON.stringify(WEB));
@@ -23512,195 +23567,531 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{6,})/.exec(String(u || ""));
         return m ? m[1] : "";
       };
-      function fwHtml() {
+      /* a picture from your computer: big ones are made smaller so the website stays light */
+      function fwUpload(done) {
+        const f = document.createElement("input");
+        f.type = "file";
+        f.accept = "image/*";
+        f.onchange = () => {
+          const file = f.files && f.files[0];
+          if (!file) return;
+          const rd = new FileReader();
+          rd.onload = () => {
+            const u = String(rd.result);
+            if (file.size < 400000 || /gif/i.test(file.type)) return done(u);
+            const im = new Image();
+            im.onload = () => {
+              const k = Math.min(1, 1600 / Math.max(im.width, im.height)),
+                c = mk2(Math.round(im.width * k), Math.round(im.height * k));
+              c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+              done(c.toDataURL("image/jpeg", 0.88));
+            };
+            im.onerror = () => done(u);
+            im.src = u;
+          };
+          rd.readAsDataURL(file);
+        };
+        f.click();
+      }
+      const FW_NAMES = { head: "Heading", text: "Text box", pic: "Asset", char: "Character", frame: "Video frame", img: "Picture", yt: "YouTube video", link: "Button", line: "Divider", cols: "Two columns", pictext: "Picture & text" };
+      const fwIsPic = (s) => s.t === "pic" || s.t === "char" || s.t === "frame" || s.t === "img" || s.t === "pictext";
+      /* one part of a page as HTML; `ed` = in the editor (you can type in it, nothing is a real link) */
+      function fwSecHtml(s, i, ed) {
+        const E = (tag, key, ph, cls, one) => {
+          const v = s[key] || "";
+          if (!ed && !v) return "";
+          return "<" + tag + (cls ? ' class="' + cls + '"' : "") + (ed ? ' contenteditable="plaintext-only" spellcheck="true" data-k="' + key + '" data-ph="' + flxEsc(ph) + '"' + (one ? ' data-one="1"' : "") : "") + ">" + flxEsc(v).replace(/\n/g, "<br>") + "</" + tag + ">";
+        };
+        const al = s.al && s.al !== "left" ? " al-" + s.al : "",
+          wd = s.w ? ' style="max-width:' + s.w + '%"' : "",
+          pic = (cap) => (s.u ? '<figure><img src="' + s.u + '" alt="' + flxEsc(s.cap || "") + '"' + wd + ">" + (cap ? E("figcaption", "cap", "Caption (optional)") : "") + "</figure>" : ed ? '<div class="nopic">No picture yet: pick one in the side panel</div>' : "");
+        let h = "";
+        if (s.t === "head") h = E("h2", "s", "Heading", al.trim(), 1);
+        else if (s.t === "text") h = E("p", "s", "Tap here and write…", al.trim());
+        else if (s.t === "pic" || s.t === "char" || s.t === "frame" || s.t === "img") h = pic(true);
+        else if (s.t === "yt") {
+          const id = fwYt(s.s);
+          h = id
+            ? ed
+              ? '<div class="vid"><img src="https://img.youtube.com/vi/' + id + '/hqdefault.jpg" alt=""><span class="play">▶</span></div>'
+              : '<div class="vid"><iframe src="https://www.youtube.com/embed/' + id + '" title="YouTube video" allowfullscreen></iframe></div>'
+            : ed
+              ? '<div class="vid none"><span>▶ Paste a YouTube link in the side panel</span></div>'
+              : "";
+        } else if (s.t === "link") {
+          if (ed) h = '<p class="' + al.trim() + '">' + E("span", "s", "Button words", "btn", 1) + "</p>";
+          else h = /^https?:\/\//i.test(s.url || "") ? '<p class="' + al.trim() + '"><a class="btn" href="' + flxEsc(s.url) + '" target="_blank" rel="noopener">' + flxEsc(s.s || s.url) + "</a></p>" : "";
+        } else if (s.t === "line") h = "<hr>";
+        else if (s.t === "cols") h = '<div class="cols' + al + '"><div>' + E("p", "s", "Left side…") + "</div><div>" + E("p", "s2", "Right side…") + "</div></div>";
+        else if (s.t === "pictext") h = '<div class="cols pt"><div>' + pic(false) + "</div><div>" + E("h3", "h", "Title", "", 1) + E("p", "s", "Write about the picture…") + "</div></div>";
+        if (!h) return "";
+        return ed ? '<div class="sec" data-i="' + i + '">' + h + "</div>" : '<div class="sec">' + h + "</div>";
+      }
+      /* the whole website; opt.edit = the number of the page being edited (then only that page, ready to type in) */
+      function fwHtml(opt) {
         const W = WEB,
-          ff = (FW_FONTS.find((f) => f[0] === W.font) || FW_FONTS[0])[2],
-          gf = { gaegu: "Gaegu:wght@400;700", archivo: "Archivo:wght@400;700", fredoka: "Fredoka:wght@400;700", lobster: "Lobster", bangers: "Bangers", pixel: "Press+Start+2P" }[W.font],
-          body = W.secs
-            .map((s) => {
-              if (s.t === "head") return "<h2>" + flxEsc(s.s) + "</h2>";
-              if (s.t === "text") return "<p>" + flxEsc(s.s).replace(/\n/g, "<br>") + "</p>";
-              if (s.t === "pic" || s.t === "char" || s.t === "frame")
-                return s.u ? '<figure><img src="' + s.u + '" alt="' + flxEsc(s.cap || "") + '">' + (s.cap ? "<figcaption>" + flxEsc(s.cap) + "</figcaption>" : "") + "</figure>" : "";
-              if (s.t === "yt") {
-                const id = fwYt(s.s);
-                return id ? '<div class="vid"><iframe src="https://www.youtube.com/embed/' + id + '" title="YouTube video" allowfullscreen></iframe></div>' : "";
-              }
-              if (s.t === "link") return /^https?:\/\//i.test(s.url || "") ? '<p><a class="btn" href="' + flxEsc(s.url) + '" target="_blank" rel="noopener">' + flxEsc(s.s || s.url) + "</a></p>" : "";
-              if (s.t === "line") return "<hr>";
-              return "";
-            })
+          ed = !!(opt && opt.edit != null),
+          ff = fwFam(W.font),
+          gf = FW_GF[W.font],
+          many = W.pages.length > 1,
+          nav = many
+            ? "<nav>" +
+              W.pages.map((p, i) => (ed ? '<a data-pg="' + i + '"' + (i === opt.edit ? ' class="on"' : "") + ">" : '<a href="#p-' + p.id + '"' + (i ? "" : ' class="on"') + ">") + flxEsc(p.n) + "</a>").join("") +
+              "</nav>"
+            : "",
+          hb = W.himg && W.hdr !== "title" ? ' style="background-image:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url(' + W.himg + ')"' : "",
+          hk = (key, tag, ph) => (ed ? "<" + tag + ' contenteditable="plaintext-only" spellcheck="true" data-k="' + key + '" data-ph="' + ph + '" data-one="1">' + flxEsc(W[key]) + "</" + tag + ">" : W[key] ? "<" + tag + ">" + flxEsc(W[key]) + "</" + tag + ">" : ""),
+          pages = (ed ? [W.pages[Math.min(opt.edit, W.pages.length - 1)]] : W.pages)
+            .map((p, pi) => '<section class="pg" id="p-' + p.id + '"' + (pi && !ed ? " hidden" : "") + ">\n" + p.secs.map((s, i) => fwSecHtml(s, i, ed)).join("\n") + (ed && !p.secs.length ? '<div class="empty">This page is empty. Add something from Insert in the side panel →</div>' : "") + "\n</section>")
             .join("\n");
+        const css =
+          "*{box-sizing:border-box}html{scroll-behavior:smooth}\nbody{margin:0;background:" + W.bg + ";color:" + W.fg + ";font-family:" + ff + ";font-size:20px;line-height:1.45}\n" +
+          "header{position:relative;display:flex;flex-direction:column;background:color-mix(in srgb," + W.ac + " 22%," + W.bg + ");background-size:cover;background-position:center;border-bottom:4px solid " + W.ac + "}\n" +
+          "header.img{color:#fff}header.h-cover{min-height:72vh}header.h-large{min-height:46vh}header.h-banner{min-height:26vh}header.h-title{background:" + W.bg + "}\n" +
+          ".ht{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:36px 16px 28px}\n.ht h1{margin:0;font-size:2.4em;line-height:1.1}.h-cover .ht h1{font-size:3.2em}\n.ht p{margin:8px 0 0;opacity:.88}\n" +
+          "nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;padding:10px 16px 0}\nnav a{color:inherit;text-decoration:none;padding:4px 12px;border-radius:10px;cursor:pointer}\nnav a.on{border-bottom:3px solid " + W.ac + ";font-weight:700}\nnav a:hover{background:rgba(127,127,127,.2)}\n" +
+          "main{max-width:900px;margin:0 auto;padding:16px}\nh2{color:" + W.ac + ";margin:28px 0 8px}h3{margin:0 0 6px}\np{margin:10px 0}\n.al-center{text-align:center}.al-right{text-align:right}\nfigure{margin:16px 0;text-align:center}\n" +
+          "img{max-width:100%;border:4px solid " + W.ac + ";border-radius:16px 22px 14px 20px;background:#fff}\nfigcaption{opacity:.8;margin-top:4px}\n" +
+          ".vid{position:relative;padding-top:56.25%;margin:16px 0}.vid iframe,.vid img{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px;object-fit:cover}\n" +
+          ".cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;margin:12px 0}.cols>div{min-width:0}.cols figure{margin:0}\n@media (max-width:640px){.cols{grid-template-columns:1fr}}\n" +
+          "a.btn,span.btn{display:inline-block;background:" + W.ac + ";color:" + W.bg + ";padding:10px 18px;border-radius:12px 16px 10px 14px;text-decoration:none;font-weight:700;box-shadow:4px 4px 0 rgba(0,0,0,.35)}\n" +
+          "hr{border:0;border-top:3px dashed " + W.ac + ";margin:24px 0}\nfooter{text-align:center;padding:24px;opacity:.7;font-size:.8em}\n";
+        const edCss = ed
+          ? ".sec{position:relative;border-radius:10px;padding:2px 8px;margin:6px -8px;outline:2px dashed transparent;cursor:pointer}.sec:hover{outline-color:rgba(127,127,127,.55)}\n" +
+            ".sec.sel{outline:3px solid #4da6ff;cursor:auto}\n[data-k]{outline:none;cursor:text;min-width:2em}[data-k]:empty:before{content:attr(data-ph);opacity:.5}\n" +
+            "header [data-k]:hover,header [data-k]:focus{background:rgba(127,127,127,.18);border-radius:8px}\n" +
+            ".fwbar{position:absolute;top:-18px;right:8px;display:flex;gap:2px;background:#4da6ff;border-radius:8px;padding:2px;z-index:5;box-shadow:2px 2px 0 rgba(0,0,0,.3)}\n" +
+            ".fwbar button{font:14px system-ui,sans-serif;border:0;background:#fff;color:#222;border-radius:6px;padding:2px 7px;cursor:pointer}.fwbar button:hover{background:#e3f0ff}\n" +
+            ".nopic,.vid.none,.empty{border:3px dashed rgba(127,127,127,.6);border-radius:14px;padding:24px;text-align:center;opacity:.75}.vid.none{padding:0}.vid.none span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}\n" +
+            ".vid .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:red;color:#fff;border-radius:16px;padding:6px 22px;font:28px system-ui}\n"
+          : "";
+        const js = !ed && many
+          ? "<script>function fwGo(h){var ps=document.querySelectorAll('.pg'),f=null;ps.forEach(function(p){if(p.id==='p-'+h)f=p});f=f||ps[0];ps.forEach(function(p){p.hidden=p!==f});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+f.id?'on':''});window.scrollTo(0,0)}document.querySelectorAll('nav a').forEach(function(a){a.onclick=function(e){e.preventDefault();var h=a.getAttribute('href');fwGo(h.slice(3));try{if(location.protocol!=='about:')history.pushState(null,'',h)}catch(x){}}});addEventListener('popstate',function(){fwGo(location.hash.slice(3))});fwGo(location.hash.slice(3));<\/script>\n"
+          : "";
         return (
-          "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" +
+          '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' +
           flxEsc(W.title) +
           "</title>\n" +
           (gf ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + gf + '&display=swap">\n' : "") +
-          "<style>\nbody{margin:0;background:" + W.bg + ";color:" + W.fg + ";font-family:" + ff + ";font-size:20px;line-height:1.45}\n" +
-          "header{padding:36px 16px 24px;text-align:center;border-bottom:4px solid " + W.ac + "}\nheader h1{margin:0;font-size:2.4em}\nheader p{margin:6px 0 0;opacity:.85}\n" +
-          "main{max-width:860px;margin:0 auto;padding:16px}\nh2{color:" + W.ac + ";margin:28px 0 8px}\nfigure{margin:16px 0;text-align:center}\n" +
-          "img{max-width:100%;border:4px solid " + W.ac + ";border-radius:16px 22px 14px 20px;background:#fff}\nfigcaption{opacity:.8;margin-top:4px}\n" +
-          ".vid{position:relative;padding-top:56.25%;margin:16px 0}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px}\n" +
-          "a.btn{display:inline-block;background:" + W.ac + ";color:" + W.bg + ";padding:10px 18px;border-radius:12px 16px 10px 14px;text-decoration:none;font-weight:700;box-shadow:4px 4px 0 rgba(0,0,0,.35)}\n" +
-          "hr{border:0;border-top:3px dashed " + W.ac + ";margin:24px 0}\nfooter{text-align:center;padding:24px;opacity:.7;font-size:.8em}\n</style>\n</head>\n<body>\n<header><h1>" +
-          flxEsc(W.title) +
-          "</h1>" +
-          (W.about ? "<p>" + flxEsc(W.about) + "</p>" : "") +
-          "</header>\n<main>\n" +
-          body +
-          "\n</main>\n<footer>Made with Flamey's Animation Studio</footer>\n</body>\n</html>\n"
+          "<style>\n" + css + edCss + "</style>\n</head>\n<body>\n" +
+          '<header class="h-' + W.hdr + (hb ? " img" : "") + '"' + hb + ">" + nav + '<div class="ht">' + hk("title", "h1", "Site name") + hk("about", "p", "A few words under the name") + "</div></header>\n<main>\n" +
+          pages +
+          "\n</main>\n<footer>Made with Flamey's Animation Studio</footer>\n" + js + "</body>\n</html>\n"
         );
       }
+      /* the editor's state: page being edited, picked part, side panel tab, preview on/off */
+      const FWED = { pg: 0, sel: -1, tab: "insert", prev: false, focus: false };
+      const fwPage = () => WEB.pages[Math.min(FWED.pg, WEB.pages.length - 1)];
       let fwPrevT = 0;
+      /* only the HTML code box follows typing; the page itself is redrawn when its parts change (so typing never jumps) */
       function fwPrev() {
         clearTimeout(fwPrevT);
         fwPrevT = setTimeout(() => {
-          const f = $("fwprev");
-          if (f) f.srcdoc = fwHtml();
           const c = $("fwcode");
           if (c && !c.hidden) c.value = fwHtml();
         }, 250);
+      }
+      function fwDraw() {
+        const f = $("fwprev");
+        if (!f) return;
+        FWED.pg = Math.max(0, Math.min(FWED.pg, WEB.pages.length - 1));
+        const se = f.contentDocument && f.contentDocument.scrollingElement,
+          top = se && !FWED.jump ? se.scrollTop : 0;
+        FWED.jump = false;
+        f.onload = () => {
+          const d = f.contentDocument;
+          if (!d) return;
+          if (d.scrollingElement) d.scrollingElement.scrollTop = top;
+          if (!FWED.prev) fwWire(d);
+        };
+        f.srcdoc = FWED.prev ? fwHtml() : fwHtml({ edit: FWED.pg });
+        fwPrev();
+      }
+      /* the little bar on the picked part */
+      function fwBarPut(d) {
+        d.querySelectorAll(".fwbar").forEach((b) => b.remove());
+        d.querySelectorAll(".sec.sel").forEach((b) => b.classList.remove("sel"));
+        const el = d.querySelector('.sec[data-i="' + FWED.sel + '"]');
+        if (!el) return;
+        el.classList.add("sel");
+        const b = d.createElement("div");
+        b.className = "fwbar";
+        b.contentEditable = "false";
+        [["up", "▲", "Move up"], ["down", "▼", "Move down"], ["dup", "⧉", "Copy"], ["del", "🗑", "Delete"]].forEach(([a, t, ti]) => {
+          const x = d.createElement("button");
+          x.dataset.act = a;
+          x.textContent = t;
+          x.title = ti;
+          b.appendChild(x);
+        });
+        el.appendChild(b);
+      }
+      function fwAct(a) {
+        const P = fwPage().secs,
+          i = FWED.sel;
+        if (i < 0 || !P[i]) return;
+        if (a === "up" && i > 0) P.splice(i - 1, 0, P.splice(i, 1)[0]), FWED.sel--;
+        if (a === "down" && i < P.length - 1) P.splice(i + 1, 0, P.splice(i, 1)[0]), FWED.sel++;
+        if (a === "dup") P.splice(i + 1, 0, JSON.parse(JSON.stringify(P[i]))), FWED.sel++;
+        if (a === "del") P.splice(i, 1), (FWED.sel = -1);
+        fwChanged();
+        fwDraw();
+        fwSide();
+      }
+      function fwWire(d) {
+        fwBarPut(d);
+        if (FWED.focus) {
+          FWED.focus = false;
+          const k = d.querySelector('.sec[data-i="' + FWED.sel + '"] [data-k]');
+          if (k) {
+            k.focus();
+            k.scrollIntoView({ block: "center" });
+          } else {
+            const s = d.querySelector('.sec[data-i="' + FWED.sel + '"]');
+            if (s) s.scrollIntoView({ block: "center" });
+          }
+        }
+        d.addEventListener("input", (e) => {
+          const el = e.target.closest && e.target.closest("[data-k]");
+          if (!el) return;
+          const v = el.innerText.replace(/\n$/, ""),
+            sec = el.closest(".sec");
+          if (!sec) WEB[el.dataset.k] = v;
+          else {
+            const s = fwPage().secs[+sec.dataset.i];
+            if (s) s[el.dataset.k] = v;
+          }
+          fwChanged();
+        });
+        d.addEventListener("keydown", (e) => {
+          const el = e.target.closest && e.target.closest("[data-one]");
+          if (el && e.key === "Enter") e.preventDefault();
+          if (e.key === "Escape") {
+            FWED.sel = -1;
+            if (d.activeElement) d.activeElement.blur();
+            fwBarPut(d);
+            fwSide();
+          }
+        });
+        d.addEventListener("click", (e) => {
+          const t = e.target;
+          const act = t.closest("[data-act]");
+          if (act) return fwAct(act.dataset.act);
+          const pg = t.closest("[data-pg]");
+          if (pg) {
+            FWED.pg = +pg.dataset.pg;
+            FWED.sel = -1;
+            FWED.jump = true;
+            fwDraw();
+            return fwSide();
+          }
+          const sec = t.closest(".sec");
+          const n = sec ? +sec.dataset.i : -1;
+          if (n !== FWED.sel) {
+            FWED.sel = n;
+            if (n >= 0 && FWED.tab !== "insert") FWED.tab = "insert";
+            fwBarPut(d);
+            fwSide();
+          }
+        });
+      }
+      /* the side panel: what's picked, then Insert / Pages / Themes */
+      function fwSide() {
+        const sd = $("fwside");
+        if (!sd) return;
+        sd.innerHTML = "";
+        const W = WEB,
+          P = fwPage(),
+          s = P.secs[FWED.sel];
+        const redraw = () => {
+          fwChanged();
+          fwDraw();
+        };
+        if (s && !FWED.prev) {
+          const box = flxEl("div", "fwpick");
+          box.appendChild(flxEl("div", "ph", "✎ " + (FW_NAMES[s.t] || s.t)));
+          const field = (ph, key) => {
+            const t = document.createElement("input");
+            t.placeholder = ph;
+            t.value = s[key] || "";
+            t.style.width = "100%";
+            t.onchange = () => {
+              s[key] = t.value.trim();
+              redraw();
+            };
+            box.appendChild(t);
+          };
+          if (s.t === "link") field("Link (https://…)", "url");
+          if (s.t === "yt") field("YouTube link (like https://www.youtube.com/watch?v=…)", "s");
+          if (/^(head|text|link|cols)$/.test(s.t)) {
+            const r = flxEl("div", "row");
+            [["left", "⇤ Left"], ["center", "↔ Middle"], ["right", "⇥ Right"]].forEach(([k, n]) => r.appendChild(flxBtn(n, () => ((s.al = k), redraw(), fwSide()), (s.al || "left") === k ? "on" : "")));
+            box.appendChild(r);
+          }
+          if (fwIsPic(s)) {
+            const r = flxEl("div", "row");
+            if (s.t === "pic" || s.t === "char" || s.t === "frame")
+              r.appendChild(
+                flxBtn("↻ Update picture", () => {
+                  s.u = s.t === "pic" ? fwAssetPic(s.i) : s.t === "char" ? fwCharPic(s.i) : fwFramePic(s.i);
+                  redraw();
+                }),
+              );
+            r.appendChild(flxBtn("🖼 Change picture", () => fwUpload((u) => ((s.u = u), s.t !== "pictext" && (s.t = "img"), redraw(), fwSide()))));
+            box.appendChild(r);
+            if (s.t !== "pictext") {
+              const r2 = flxEl("div", "row");
+              [[40, "Small"], [70, "Medium"], [0, "Full"]].forEach(([k, n]) => r2.appendChild(flxBtn(n, () => ((s.w = k || undefined), redraw(), fwSide()), (s.w || 0) === k ? "on" : "")));
+              box.appendChild(r2);
+            }
+          }
+          const r3 = flxEl("div", "row");
+          r3.append(flxBtn("▲", () => fwAct("up")), flxBtn("▼", () => fwAct("down")), flxBtn("⧉ Copy", () => fwAct("dup")), flxBtn("🗑 Delete", () => fwAct("del"), "r"), flxBtn("✓ Done", () => ((FWED.sel = -1), fwDraw(), fwSide())));
+          box.appendChild(r3);
+          sd.appendChild(box);
+        }
+        const tabs = flxEl("div", "fwtabs");
+        [["insert", "Insert"], ["pages", "Pages"], ["themes", "Themes"]].forEach(([k, n]) =>
+          tabs.appendChild(
+            flxBtn(
+              n,
+              () => {
+                FWED.tab = k;
+                fwSide();
+              },
+              FWED.tab === k ? "on" : "",
+            ),
+          ),
+        );
+        sd.appendChild(tabs);
+        /* Insert: goes under the picked part, or at the end of the page */
+        const ins = (o) => {
+          const at = FWED.sel >= 0 && FWED.sel < P.secs.length ? FWED.sel + 1 : P.secs.length;
+          P.secs.splice(at, 0, o);
+          FWED.sel = at;
+          FWED.focus = true;
+          FWED.prev = false;
+          fwChanged();
+          fwTop();
+          fwDraw();
+          fwSide();
+        };
+        if (FWED.tab === "insert") {
+          const g = flxEl("div", "fwgrid");
+          [
+            ["T", "Text box", () => ins({ t: "text", s: "" })],
+            ["H", "Heading", () => ins({ t: "head", s: "" })],
+            ["🖼", "Picture…", () => fwUpload((u) => ins({ t: "img", u, cap: "" }))],
+            ["▶", "YouTube", () => ins({ t: "yt", s: "" })],
+            ["🔘", "Button", () => ins({ t: "link", s: "My YouTube", url: "https://www.youtube.com/@CrazyPWAF", al: "center" })],
+            ["—", "Divider", () => ins({ t: "line" })],
+            ["▥", "Two columns", () => ins({ t: "cols", s: "", s2: "" })],
+            ["🖼T", "Picture & text", () => fwUpload((u) => ins({ t: "pictext", u, h: "", s: "" }))],
+          ].forEach(([ic, n, fn]) => {
+            const b = flxBtn("", fn);
+            b.append(flxEl("b", "", ic), flxEl("span", "", n));
+            g.appendChild(b);
+          });
+          sd.appendChild(g);
+          sd.appendChild(flxEl("div", "lbl", "From your studio"));
+          const as = document.createElement("select"),
+            cs = document.createElement("select"),
+            fr = document.createElement("input");
+          assets.forEach((a, i) => !a.char && as.add(new Option(typeof asName === "function" ? asName(i) : a.n, i)));
+          RIGS.forEach((r) => cs.add(new Option(r.name, r.id)));
+          fr.type = "number";
+          fr.min = 1;
+          fr.max = frames.length;
+          fr.value = cur + 1;
+          fr.style.width = "70px";
+          const r1 = flxEl("div", "row"),
+            r2 = flxEl("div", "row"),
+            r3 = flxEl("div", "row");
+          r1.append(as, flxBtn("＋ Asset", () => as.value !== "" && ins({ t: "pic", i: +as.value, u: fwAssetPic(+as.value), cap: assets[+as.value] ? assets[+as.value].n : "" }), "g"));
+          r2.append(cs, flxBtn("＋ Character", () => cs.value !== "" && ins({ t: "char", i: cs.value, u: fwCharPic(cs.value), cap: (RIGS.find((r) => String(r.id) === cs.value) || {}).name || "" }), "g"));
+          r3.append(flxEl("span", "lbl", "Frame"), fr, flxBtn("＋ Video frame", () => ins({ t: "frame", i: +fr.value || 1, u: fwFramePic(+fr.value || 1), cap: "" }), "g"));
+          as.disabled = !as.options.length;
+          cs.disabled = !cs.options.length;
+          sd.append(r1, r2, r3);
+          sd.appendChild(flxEl("div", "lbl", "Tap a part of the page to pick it and type in it. New things go under the picked part."));
+        }
+        if (FWED.tab === "pages") {
+          W.pages.forEach((p, i) => {
+            const r = flxEl("div", "fwpg" + (i === FWED.pg ? " on" : "")),
+              nm = document.createElement("input");
+            nm.value = p.n;
+            nm.title = "Page name";
+            nm.onchange = () => {
+              p.n = nm.value.trim() || "Page " + (i + 1);
+              redraw();
+            };
+            r.append(
+              flxBtn(i ? "📄" : "🏠", () => {
+                FWED.pg = i;
+                FWED.sel = -1;
+                FWED.jump = true;
+                fwDraw();
+                fwSide();
+              }),
+              nm,
+              flxBtn("▲", () => {
+                if (!i) return;
+                W.pages.splice(i - 1, 0, W.pages.splice(i, 1)[0]);
+                if (FWED.pg === i) FWED.pg--;
+                else if (FWED.pg === i - 1) FWED.pg++;
+                redraw();
+                fwSide();
+              }),
+              flxBtn("▼", () => {
+                if (i >= W.pages.length - 1) return;
+                W.pages.splice(i + 1, 0, W.pages.splice(i, 1)[0]);
+                if (FWED.pg === i) FWED.pg++;
+                else if (FWED.pg === i + 1) FWED.pg--;
+                redraw();
+                fwSide();
+              }),
+            );
+            const del = flxBtn("🗑", () => {
+              if (W.pages.length < 2 || !confirm('Delete the page "' + p.n + '"?')) return;
+              W.pages.splice(i, 1);
+              if (FWED.pg >= i && FWED.pg) FWED.pg--;
+              FWED.sel = -1;
+              redraw();
+              fwSide();
+            });
+            del.disabled = W.pages.length < 2;
+            r.appendChild(del);
+            sd.appendChild(r);
+          });
+          sd.appendChild(
+            flxBtn(
+              "＋ New page",
+              () => {
+                let id = "page" + (W.pages.length + 1);
+                while (W.pages.some((p) => p.id === id)) id += "x";
+                W.pages.push({ id, n: "Page " + (W.pages.length + 1), secs: [{ t: "head", s: "" }] });
+                FWED.pg = W.pages.length - 1;
+                FWED.sel = 0;
+                FWED.focus = true;
+                FWED.jump = true;
+                redraw();
+                fwSide();
+              },
+              "g",
+            ),
+          );
+          sd.appendChild(flxEl("div", "lbl", "The first page (🏠) opens first. With more than one page, a menu shows at the top of the website."));
+        }
+        if (FWED.tab === "themes") {
+          const g = flxEl("div", "fwth");
+          FW_THEMES.forEach(([k, n, bg, fg, ac, font]) => {
+            const b = flxBtn(
+              "",
+              () => {
+                Object.assign(W, { theme: k, bg, fg, ac, font });
+                redraw();
+                fwSide();
+              },
+              W.theme === k ? "on" : "",
+            );
+            b.style.background = bg;
+            b.style.color = fg;
+            const nm = flxEl("span", "fpv", n);
+            nm.style.fontFamily = fwFam(font);
+            const bar = flxEl("i");
+            bar.style.background = ac;
+            b.append(nm, bar);
+            g.appendChild(b);
+          });
+          sd.appendChild(g);
+          sd.appendChild(flxEl("div", "lbl", "Your own colours"));
+          const r = flxEl("div", "row");
+          [["Background", "bg"], ["Text", "fg"], ["Accent", "ac"]].forEach(([n, k]) => {
+            const l = flxEl("label", "sl", n),
+              i = document.createElement("input");
+            i.type = "color";
+            i.value = W[k];
+            i.onchange = () => {
+              W[k] = i.value;
+              W.theme = "";
+              redraw();
+            };
+            l.appendChild(i);
+            r.appendChild(l);
+          });
+          const fs = document.createElement("select");
+          FW_FONTS.forEach(([k, n]) => fs.add(new Option(n, k)));
+          fs.value = W.font;
+          fs.onchange = () => {
+            W.font = fs.value;
+            W.theme = "";
+            redraw();
+          };
+          const fl = flxEl("label", "sl", "Font");
+          fl.appendChild(fs);
+          r.appendChild(fl);
+          sd.appendChild(r);
+          sd.appendChild(flxEl("div", "lbl", "Header"));
+          const hr = flxEl("div", "row");
+          FW_HDRS.forEach(([k, n]) => hr.appendChild(flxBtn(n, () => ((W.hdr = k), redraw(), fwSide()), W.hdr === k ? "on" : "")));
+          sd.appendChild(hr);
+          const hp = flxEl("div", "row"),
+            has = document.createElement("select");
+          has.add(new Option("Header picture from…", ""));
+          assets.forEach((a, i) => !a.char && has.add(new Option(typeof asName === "function" ? asName(i) : a.n, "a" + i)));
+          has.add(new Option("This video frame (" + (cur + 1) + ")", "f"));
+          has.onchange = () => {
+            const v = has.value;
+            if (!v) return;
+            W.himg = v === "f" ? fwFramePic(cur + 1) : fwAssetPic(+v.slice(1));
+            if (W.hdr === "title") W.hdr = "banner";
+            redraw();
+            fwSide();
+          };
+          hp.append(
+            has,
+            flxBtn("🖼 Upload", () =>
+              fwUpload((u) => {
+                W.himg = u;
+                if (W.hdr === "title") W.hdr = "banner";
+                redraw();
+                fwSide();
+              }),
+            ),
+          );
+          if (W.himg) hp.appendChild(flxBtn("✕ No picture", () => ((W.himg = ""), redraw(), fwSide())));
+          sd.appendChild(hp);
+        }
+      }
+      /* the top bar, like Google Sites: Save, Preview, Publish */
+      function fwTop() {
+        const pb = $("fwprevb");
+        if (pb) {
+          pb.textContent = FWED.prev ? "✎ Back to editing" : "👁 Preview";
+          pb.className = FWED.prev ? "on" : "";
+        }
+        const sd = $("fwside");
+        if (sd) sd.classList.toggle("off", FWED.prev);
       }
       function fwUi() {
         const box = $("fwbox");
         if (!box) return;
         box.innerHTML = "";
-        const W = WEB;
+        WEB = fwFix(WEB);
         box.appendChild(flxEl("div", "ph", "🌐 Website"));
-        box.appendChild(flxEl("div", "lbl", "Build your own website from your assets, characters and video. 💾 Save keeps it; 📤 Publish gives you one HTML file you can put anywhere."));
-        const inp = (lab, key, type) => {
-          const l = flxEl("label", "sl", lab),
-            i = document.createElement(type === "area" ? "textarea" : "input");
-          if (type && type !== "area") i.type = type;
-          i.value = W[key];
-          i.oninput = () => {
-            W[key] = i.value;
-            fwChanged();
-          };
-          l.appendChild(i);
-          return l;
-        };
-        const r1 = flxEl("div", "row");
-        r1.append(inp("Title", "title"), inp("About (under the title)", "about"));
-        const r2 = flxEl("div", "row");
-        r2.append(inp("Background", "bg", "color"), inp("Text", "fg", "color"), inp("Accent", "ac", "color"));
-        const fl = flxEl("label", "sl", "Font"),
-          fs = document.createElement("select");
-        FW_FONTS.forEach(([k, n]) => fs.add(new Option(n, k)));
-        fs.value = W.font;
-        fs.onchange = () => {
-          W.font = fs.value;
-          fwChanged();
-        };
-        fl.appendChild(fs);
-        r2.appendChild(fl);
-        box.append(r1, r2);
-        /* the sections */
-        box.appendChild(flxEl("div", "lbl", "Parts of the page (top to bottom)"));
-        const list = flxEl("div");
-        W.secs.forEach((s, i) => {
-          const d = flxEl("div", "fwsec"),
-            top = flxEl("div", "row"),
-            nm = { head: "Heading", text: "Text", pic: "🖼 Asset", char: "🦴 Character", frame: "🎞 Video frame", yt: "▶ YouTube video", link: "🔗 Button", line: "— Line" }[s.t] || s.t;
-          top.append(flxEl("b", "", nm));
-          top.append(
-            flxBtn("▲", () => {
-              if (i) W.secs.splice(i - 1, 0, W.secs.splice(i, 1)[0]);
-              fwChanged();
-              fwUi();
-            }),
-            flxBtn("▼", () => {
-              if (i < W.secs.length - 1) W.secs.splice(i + 1, 0, W.secs.splice(i, 1)[0]);
-              fwChanged();
-              fwUi();
-            }),
-            flxBtn("🗑", () => {
-              W.secs.splice(i, 1);
-              fwChanged();
-              fwUi();
-            }),
-          );
-          d.appendChild(top);
-          const txt = (ph, key, area) => {
-            const t = document.createElement(area ? "textarea" : "input");
-            t.placeholder = ph;
-            t.value = s[key] || "";
-            if (area) t.rows = 3;
-            t.style.width = "100%";
-            t.oninput = () => {
-              s[key] = t.value;
-              fwChanged();
-            };
-            d.appendChild(t);
-          };
-          if (s.t === "head") txt("Heading", "s");
-          if (s.t === "text") txt("Write something…", "s", true);
-          if (s.t === "yt") txt("YouTube link (like https://www.youtube.com/watch?v=…)", "s");
-          if (s.t === "link") {
-            txt("Button words", "s");
-            txt("Link (https://…)", "url");
-          }
-          if (s.t === "pic" || s.t === "char" || s.t === "frame") {
-            const row = flxEl("div", "row");
-            if (s.u) {
-              const im = document.createElement("img");
-              im.src = s.u;
-              row.appendChild(im);
-            }
-            row.appendChild(
-              flxBtn("↻ Update picture", () => {
-                s.u = s.t === "pic" ? fwAssetPic(s.i) : s.t === "char" ? fwCharPic(s.i) : fwFramePic(s.i);
-                fwChanged();
-                fwUi();
-              }),
-            );
-            d.appendChild(row);
-            txt("Caption (optional)", "cap");
-          }
-          list.appendChild(d);
-        });
-        box.appendChild(list);
-        /* add a part */
-        const add = flxEl("div", "row");
-        const push = (o) => {
-          W.secs.push(o);
-          fwChanged();
-          fwUi();
-        };
-        add.append(
-          flxBtn("＋ Heading", () => push({ t: "head", s: "New heading" })),
-          flxBtn("＋ Text", () => push({ t: "text", s: "" })),
-          flxBtn("＋ Line", () => push({ t: "line" })),
-          flxBtn("＋ Button", () => push({ t: "link", s: "My YouTube", url: "https://www.youtube.com/" })),
-          flxBtn("＋ YouTube video", () => push({ t: "yt", s: "" })),
-        );
-        box.appendChild(add);
-        const pick = flxEl("div", "row"),
-          as = document.createElement("select"),
-          cs = document.createElement("select"),
-          fr = document.createElement("input");
-        assets.forEach((a, i) => !a.char && as.add(new Option(typeof asName === "function" ? asName(i) : a.n, i)));
-        RIGS.forEach((r) => cs.add(new Option(r.name, r.id)));
-        fr.type = "number";
-        fr.min = 1;
-        fr.max = frames.length;
-        fr.value = cur + 1;
-        fr.style.width = "70px";
-        pick.append(
-          as,
-          flxBtn("＋ Asset", () => as.value !== "" && push({ t: "pic", i: +as.value, u: fwAssetPic(+as.value), cap: assets[+as.value] ? assets[+as.value].n : "" }), "g"),
-          cs,
-          flxBtn("＋ Character", () => cs.value !== "" && push({ t: "char", i: cs.value, u: fwCharPic(cs.value), cap: (RIGS.find((r) => String(r.id) === cs.value) || {}).name || "" }), "g"),
-          flxEl("span", "lbl", "Frame"),
-          fr,
-          flxBtn("＋ Video frame", () => push({ t: "frame", i: +fr.value || 1, u: fwFramePic(+fr.value || 1), cap: "" }), "g"),
-        );
-        as.disabled = !as.options.length;
-        box.appendChild(pick);
-        /* save, publish, code */
-        const act = flxEl("div", "row");
+        box.appendChild(flxEl("div", "lbl", "Edit your website right on the page: tap a part to pick it and type in it. Add things, pages and themes from the side panel."));
+        const act = flxEl("div", "row fwtop"),
+          pv = flxBtn("👁 Preview", () => {
+            FWED.prev = !FWED.prev;
+            FWED.sel = -1;
+            fwTop();
+            fwDraw();
+            fwSide();
+          });
+        pv.id = "fwprevb";
         act.append(
           flxBtn("💾 Save", () => fwSave(), "g"),
+          pv,
           flxBtn("📤 Publish (HTML file)", () => fwPublish(), "on"),
           flxBtn("</> HTML code", () => {
             const c = $("fwcode");
@@ -23710,6 +24101,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           }),
         );
         box.appendChild(act);
+        const m = flxEl("div", "lbl");
+        m.id = "fwmsg";
+        box.appendChild(m);
+        const wrap = flxEl("div", "fwwrap"),
+          fr = document.createElement("iframe"),
+          sd = flxEl("div", "fwside");
+        fr.id = "fwprev";
+        fr.title = "Your website";
+        sd.id = "fwside";
+        wrap.append(fr, sd);
+        box.appendChild(wrap);
         const code = document.createElement("textarea");
         code.id = "fwcode";
         code.rows = 10;
@@ -23736,16 +24138,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         ci.placeholder = (UNAME || "name") + "-1234";
         dv.append(flxBtn("📤 Send to my other device", () => fwSend(), "g"), ci, flxBtn("📥 Get", () => fwGet(ci.value)));
         box.appendChild(dv);
-        const m = flxEl("div", "lbl");
-        m.id = "fwmsg";
-        box.appendChild(m);
-        const pv = document.createElement("iframe");
-        pv.id = "fwprev";
-        pv.title = "Website preview";
-        pv.setAttribute("sandbox", "allow-popups");
-        box.appendChild(flxEl("div", "lbl", "Preview"));
-        box.appendChild(pv);
-        fwPrev();
+        fwTop();
+        fwDraw();
+        fwSide();
       }
       async function fwPublish() {
         fwSave(true);
@@ -23792,7 +24187,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (!d || d.fas !== "project") return;
               try {
                 await load(d.p);
-                if (d.web && Array.isArray(d.web.secs)) WEB = { ...FW_DEF(), ...d.web };
+                if (fwOk(d.web)) WEB = fwFix(d.web);
                 fwSave(true);
                 fwUi();
                 say("fwmsg", "📥 Got the project and its website from your other device.");
@@ -23811,15 +24206,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const _pj = proj;
         proj = function () {
           const p = _pj.apply(this, arguments);
-          if (flxOn() || WEB.secs.length > 2) p.web = WEB;
+          if (flxOn() || fwUsed()) p.web = WEB;
           if (FLX_SONG_USED()) p.song = SONG;
           return p;
         };
         const _lm = loadMain;
         loadMain = async function (p) {
           const r = await _lm.apply(this, arguments);
-          if (p && p.web && Array.isArray(p.web.secs)) {
-            WEB = { ...FW_DEF(), ...p.web };
+          if (p && fwOk(p.web)) {
+            WEB = fwFix(p.web);
             try {
               localStorage.setItem("oss_web", JSON.stringify(WEB));
             } catch (e) {}
@@ -25520,7 +25915,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 hbSave();
               }
               if (x.id === "flamey" && o.data) {
-                if (o.data.website) (WEB = { ...WEB, ...o.data.website }), fwSave();
+                if (fwOk(o.data.website)) (WEB = fwFix(o.data.website)), fwSave();
                 if (o.data.song) (SONG = flxSongFix(o.data.song)), flxSongSave();
               }
             } catch (e) {}
