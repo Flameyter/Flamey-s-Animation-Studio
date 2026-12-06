@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.63</div>
+      <div id="studiover">Version 10.65</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -2368,7 +2368,7 @@
           <div class="ph">👥 Make it together · live</div>
           <div class="lbl">Work on one project with friends at the same time. One person starts a room and tells the others the code. Only the person holding the pencil can change things; everyone else sees it a moment later. Your project goes straight from computer to computer.</div>
           <label class="sl">Your name<input type="text" id="tgname" maxlength="30" /></label>
-          <div class="row" id="tgout"><button id="tgstart" class="g">Start a room</button><input type="text" id="tgcode" maxlength="8" placeholder="Code" style="flex: 0 1 120px; text-transform: uppercase" /><button id="tgjoin">Join</button></div>
+          <div class="row" id="tgout"><button id="tgstart" class="g">Start a room</button><input type="text" id="tgcode" maxlength="8" placeholder="Code" title="Type a code, then Start a room to use it (empty = a random one), or Join to go into that room" style="flex: 0 1 120px; text-transform: uppercase" /><button id="tgjoin">Join</button></div>
           <div id="tgin" hidden>
             <div class="row"><b id="tgshow" style="font-size: 30px; letter-spacing: 3px"></b><button id="tgcopy">Copy code</button><button id="tgleave" class="r">Leave</button></div>
             <div class="row"><span id="tgpen"></span><button id="tgwant" class="on">Take the pencil</button></div>
@@ -12580,12 +12580,16 @@
         });
       }
       $("tgstart").onclick = async () => {
-        const code = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+        /* a code typed in the Code box is used for the new room (Flamey: it ignored his code); empty = a random one */
+        const typed = $("tgcode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (typed && typed.length < 4) return tgSay("A room code needs at least 4 letters or numbers. Leave the box empty for a random one.");
+        const code = typed || Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
         try {
           await tgOpen(true, code);
           tgUi();
           tgSay("Room ready. Tell your friends the code: " + TG.code);
         } catch (e) {
+          if (e && e.type === "unavailable-id") return tgSay("Someone already has a room with the code " + code + ". Pick another code, or tap Join to go into it.");
           tgSay("Couldn't start a room: " + ((e && (e.message || e.type)) || e));
         }
       };
@@ -28736,7 +28740,28 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (TG.set.edit === "some" && TG.pencil !== TG.me && !TG.grp.on && !rmCanEdit(TG.pencil)) tgPass(TG.me);
         rmRoom();
       }
+      /* a slot with someone else in it lights up and shows how many (main menu buttons and the top tabs) */
+      function rmSlotMarks() {
+        const cnt = {};
+        if (TG.peer) Object.entries(TG.where).forEach(([id, v]) => id !== TG.me && TG.names[id] && v && (cnt[v] = (cnt[v] || 0) + 1));
+        document.querySelectorAll("button.blk[data-go], button.tab[data-go]").forEach((b) => {
+          const n = cnt[b.dataset.go] || 0;
+          b.classList.toggle("rmlit", !!n);
+          let c = b.querySelector(":scope > .rmcnt");
+          if (!n) return void (c && c.remove());
+          if (!c) {
+            c = rmEl("span", "rmcnt");
+            b.appendChild(c);
+          }
+          c.textContent = "👥" + n;
+          c.title = Object.keys(TG.where)
+            .filter((id) => id !== TG.me && TG.where[id] === b.dataset.go)
+            .map(rmName)
+            .join(", ");
+        });
+      }
       function rmUiAll() {
+        rmSlotMarks();
         rmPanelSoon();
         rmChatUi();
         rmLockSettings();
@@ -29120,6 +29145,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ".rmbub{position:fixed;right:14px;bottom:14px;z-index:9990;font-size:24px;padding:4px 12px}" +
           ".rmcur{position:fixed;left:0;top:0;pointer-events:none;z-index:9995;transition:transform .09s linear}.rmcur svg{display:block}.rmcur span{position:absolute;left:16px;top:18px;padding:0 7px;border-radius:8px;font-size:13px;color:#fff;white-space:nowrap;border:2px solid #1d1838;text-shadow:0 1px 2px #000}" +
           ".rmdot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:5px;vertical-align:middle;border:2px solid #1d1838}" +
+          ".rmlit{position:relative;box-shadow:0 0 0 3px #66ffe3,0 0 16px 4px #66ffe3aa!important}.rmcnt{position:absolute;top:2px;right:4px;background:#ff4d6d;color:#fff;border:2px solid #392b6d;border-radius:10px;padding:0 6px;font-size:13px;line-height:1.4;pointer-events:none;z-index:2}button.blk .rmcnt{position:static;display:inline-block;margin-left:12px;vertical-align:middle;font-size:16px}" +
           ".rmph{margin-top:10px}.rmwho{margin:2px 0}.rmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rmrow input[type=text]{flex:1 1 160px}" +
           ".rmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:6px 0}.rmcard{border:3px solid #392b6d;border-radius:12px 8px 13px 7px;padding:6px;background:#2a2350}.rmcard.win{border-color:#ffcf4a;box-shadow:0 0 12px #ffcf4a88}" +
           ".rmcard img,.rmth0{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#0005;display:block;margin-bottom:4px}.rmtimer{font-size:20px;color:#ffcf4a;margin:4px 0}" +
