@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.35</div>
+      <div id="studiover">Version 10.36</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -2362,6 +2362,13 @@
             <div class="lbl" id="tgppl"></div>
           </div>
           <div id="tgmsg" class="lbl"></div>
+        </div>
+        <div class="pn" id="dspn">
+          <div class="ph">🔗 Share data with a friend</div>
+          <div class="lbl">You and your friend type the same code and tap Connect. Then pick what to send: the project, characters, block scripts, particles, hitboxes, files, the website or the song. Your friend chooses what to take. It goes straight from computer to computer.</div>
+          <div class="row" id="dsout"><input type="text" id="dscode" maxlength="24" placeholder="Same code as your friend" style="flex: 0 1 220px" /><button id="dsgo" class="g">Connect</button></div>
+          <div id="dsin" hidden></div>
+          <div id="dsmsg" class="lbl"></div>
         </div>
         <div class="pn" id="pshare">
           <div class="ph">📤 Share a project on GitHub</div>
@@ -5069,7 +5076,7 @@
             { id: "captions", icon: "💬", name: "Captions", color: "#e0457b", after: "watch", adopt: "cappn" },
             { id: "loader", icon: "📂", name: "Project loader", color: "#2f9e44", after: "settings", adopt: "plpn" },
           ],
-          origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it.",
+          origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it, or someone Flamey gives the secret code to (type it on this card), or a friend sends the unlock with 🔗 Share data.",
           instr: "Changes the whole studio. ⚙ Settings: a special check and sign next to your name, and the 🌐 Website slot (build a website from your assets and characters, save it, send it to your other device with a project code, publish it as an HTML file and see its code). 🗄 Manager slot: your studio's data in folders and files, bring back slots, the studio's icon and banner, and a check of which extensions you really use. Rigs: Man, Stickman and Flamey characters with poses, animations and stretch. Voiceover effects: more voices, your own custom voice and Clear background noise. Make assets: corner rounding for boxes, 27 more brushes, and Merge, Mask, Subtract and Filter. Zipper: your extensions and characters as folders. Fonts: more fonts. Watch video: the background takes the video's colour, plus a Dark / Light button. Polisher: polishes by itself every 30 minutes. Imagination: a music maker. Files: the studio's icon and banner. Blocks: = , switch / case and 3 new blocks. Converter, Scenery, Instructions, Menu customizer and Export go away (the Manager can bring them back), and Upgrades becomes an add-on; take this extension off and they all come back.",
         },
         {
@@ -5202,7 +5209,7 @@
           EXI = EXI.filter((i) => i !== x.id);
           exSlotsOf(x).slice().reverse().forEach(exDropSlot);
           if (x.id === "upgrades")
-            EXT.filter((d) => d.needs === "upgrades" && EXI.includes(d.id)).forEach((d) => {
+            EXT.filter((d) => d.needs === "upgrades" && EXI.includes(d.id) && !UPS.unlocked.includes("ext:" + d.id)).forEach((d) => {
               EXI = EXI.filter((i) => i !== d.id);
               exSlotsOf(d).slice().reverse().forEach(exDropSlot);
             });
@@ -5382,7 +5389,7 @@
       /* an extension with needs: "upgrades" can only be used while Upgrades is added */
       const upgNeedsUp = (k) => {
         const x = k && k.startsWith("ext:") && EXT.find((e) => "ext:" + e.id === k);
-        return !!(x && x.needs === "upgrades" && !upgOn());
+        return !!(x && x.needs === "upgrades" && !upgOn() && !UPS.unlocked.includes(k));
       };
       /* big prices in words: 13000000000000000000000000000000000 = 13 decillion */
       const UPG_BIG = ["million", "billion", "trillion", "quadrillion", "quintillion", "sextillion", "septillion", "octillion", "nonillion", "decillion"];
@@ -23337,6 +23344,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
           ".pldrop{border:3px dashed #66ffe3;border-radius:14px 18px 12px 16px;padding:22px 12px;text-align:center;margin:8px 0;font-size:18px}.pldrop.on{background:rgba(102,255,227,.15)}",
           "#plpaste{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px;margin:4px 0}",
+          ".flxkey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.flxkey input{flex:0 1 200px}.dslist{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;max-height:260px;overflow:auto}.dsrow{display:flex;align-items:center;gap:4px;cursor:pointer}",
           ".plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.04)}.plrow.done{opacity:.7}.plrow .lbl{display:inline;margin:0}.plrow button{padding:2px 10px}",
           ".plic{font-size:20px}.plnm{font-weight:700;word-break:break-all}.plmsg{margin-left:auto;color:#66ffe3}.plmsg.bad{color:#ff8a8a}",
           "#capcv{display:block;max-width:100%;border:3px solid #392b6d;border-radius:12px;background:#000;margin:6px 0}",
@@ -26759,6 +26767,236 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
 
+      /* ===== 🔑 Secret code for 🔥 Flamey's Official Extension + (v10.36, Flamey: "even if your name isn't Flamey, you can
+         still unlock it" with a secret code, never free). Only a SHA-256 of the code is in the page, so it can't be read
+         from the page's code. Unlocked this way it is in UPS.unlocked and no longer needs ⬆ Upgrades (upgNeedsUp) ===== */
+      const FLX_KEYH = "0eb7fcb67e60bed1fdb7eacc27b8cddb4e6831ae0890dc1b2360c0b42dac6870";
+      async function flxKeyOk(t) {
+        const n = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!n || !window.crypto || !crypto.subtle) return false;
+        const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fas:" + n));
+        return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("") === FLX_KEYH;
+      }
+      const flxHasKey = () => upgPro() || UPS.unlocked.includes("ext:flamey");
+      function flxUnlock() {
+        if (!UPS.unlocked.includes("ext:flamey")) UPS.unlocked.push("ext:flamey");
+        upgSave();
+        upgPaint();
+        if ($("exlist")) exUi();
+      }
+      {
+        const _eu = exUi;
+        exUi = function () {
+          const r = _eu.apply(this, arguments);
+          const card = document.querySelector("#exlist .excard.exthrone");
+          if (card && !flxHasKey() && !EXI.includes("flamey") && !card.querySelector(".flxkey")) {
+            const kb = flxEl("div", "flxkey");
+            kb.onclick = (e) => e.stopPropagation();
+            const ki = document.createElement("input");
+            ki.type = "text";
+            ki.placeholder = "Secret code";
+            ki.maxLength = 40;
+            ki.autocomplete = "off";
+            const km = flxEl("span", "lbl");
+            const kbt = flxBtn("🔑 Unlock with the code", async () => {
+              if (await flxKeyOk(ki.value)) {
+                flxUnlock();
+                alert("🔥 Unlocked! Tap the extension to add it.");
+              } else km.textContent = "That's not the code.";
+            }, "g");
+            ki.onkeydown = (e) => {
+              if (e.key === "Enter") kbt.click();
+            };
+            kb.append(ki, kbt, km);
+            (card.querySelector(".exbody") || card).appendChild(kb);
+          }
+          return r;
+        };
+      }
+
+      /* ===== 🔗 Share data with a friend (v10.36, Flamey: "send data to a friend who typed the same code"; Upload by
+         link page, for everyone). Both type the same code: the first one takes the PeerJS id fas-share-<code>, the second
+         gets "unavailable-id" and connects to it (more friends work too, the first passes things on). Each side picks
+         what to send; what comes in waits in a list until you tap Take it (it goes in through the Project loader's
+         plLoad; files through flAdd; the 🔥 unlock can be passed on by someone who has it) ===== */
+      const DS = { peer: null, conns: [], code: "", inbox: [], pick: {} };
+      const dsSay = (t) => say("dsmsg", t);
+      const dsCode = (c) => String(c || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24);
+      function dsLeave() {
+        DS.conns.forEach((c) => {
+          try {
+            c.close();
+          } catch (e) {}
+        });
+        DS.conns = [];
+        if (DS.peer)
+          try {
+            DS.peer.destroy();
+          } catch (e) {}
+        DS.peer = null;
+        DS.code = "";
+        dsUi();
+      }
+      async function dsConnect() {
+        const code = dsCode($("dscode").value);
+        if (code.length < 4) return dsSay("Use a code with at least 4 letters or numbers (a long one, so nobody else picks the same).");
+        try {
+          await tgLib();
+        } catch (e) {
+          return dsSay(e.message);
+        }
+        dsLeave();
+        DS.code = code;
+        dsSay("Connecting…");
+        const id = "fas-share-" + code,
+          P = new Peer(id, tgOpts());
+        DS.peer = P;
+        P.on("open", () => {
+          dsUi();
+          dsSay("Waiting for your friend to type the same code and tap Connect…");
+        });
+        P.on("connection", dsWire);
+        P.on("error", (e) => {
+          if (DS.peer !== P) return;
+          if (e && e.type === "unavailable-id") {
+            P.destroy();
+            const G = new Peer(undefined, tgOpts());
+            DS.peer = G;
+            G.on("open", () => dsWire(G.connect(id, { reliable: true })));
+            G.on("error", (e2) => DS.peer === G && dsSay("Couldn't connect (" + ((e2 && e2.type) || e2) + "). Check your internet."));
+            return;
+          }
+          dsSay("Couldn't connect (" + ((e && e.type) || e) + "). Check your internet.");
+        });
+      }
+      function dsWire(c) {
+        c.on("open", () => {
+          DS.conns.push(c);
+          c.send({ fas: "hi", name: UNAME || "Someone" });
+          dsUi();
+          dsSay("🔗 Connected!");
+        });
+        c.on("data", (d) => {
+          if (!d || typeof d !== "object") return;
+          if (d.fas === "hi") {
+            c.nm = String(d.name || "Someone").slice(0, 30);
+            dsUi();
+          }
+          if (d.fas === "data" && Array.isArray(d.items)) {
+            /* the first one passes it on to the other friends */
+            DS.conns.forEach((o) => o !== c && o.open && o.send(d));
+            const from = String(d.from || c.nm || "Someone").slice(0, 30);
+            d.items.forEach((it) => it && it.kind && DS.inbox.push({ kind: it.kind, name: String(it.label || it.kind), o: it.o, from, msg: "", done: false }));
+            dsUi();
+            dsSay("📥 " + from + " sent you " + d.items.length + " thing" + (d.items.length === 1 ? "" : "s") + ". Tap Take it for each one you want.");
+          }
+        });
+        c.on("close", () => {
+          DS.conns = DS.conns.filter((x) => x !== c);
+          dsUi();
+          if (DS.peer) dsSay("A friend left.");
+        });
+      }
+      /* everything that can be sent: [key, kind, label, data] */
+      function dsChoices() {
+        const o = [["project", "project", "🎬 The whole project" + (PNAME ? " (" + PNAME + ")" : ""), () => proj()]];
+        RIGS.forEach((r, i) => o.push(["rig" + i, "character", "🦴 " + (r.name || "Character"), () => flxRigJson(r)]));
+        if (BKS.length) o.push(["blocks", "blocks", "🧱 Block scripts (" + BKS.length + ")", () => ({ scripts: BKS, variables: BKVAR })]);
+        if (PT.length) o.push(["particles", "particles", "✨ Particles (" + PT.length + ")", () => PT]);
+        if (Object.keys(HB).length) o.push(["hitboxes", "hitboxes", "🟪 Hitboxes (" + Object.keys(HB).length + ")", () => HB]);
+        FILES.forEach((f) => o.push(["file:" + f.id, "file", "📁 " + f.n, () => ({ n: f.n, mime: f.mime, u: f.u })]));
+        if (fwUsed()) o.push(["website", "website", "🌐 Website", () => WEB]);
+        if (FLX_SONG_USED()) o.push(["song", "song", "🎹 Song", () => SONG]);
+        if (flxHasKey()) o.push(["unlock", "unlock", "🔥 The unlock for Flamey's Official Extension +", () => ({})]);
+        return o;
+      }
+      function dsSend() {
+        const ch = dsChoices().filter((c) => DS.pick[c[0]]);
+        if (!ch.length) return dsSay("Tick what you want to send first.");
+        if (!DS.conns.length) return dsSay("Your friend isn't connected yet.");
+        let items;
+        try {
+          items = ch.map((c) => ({ kind: c[1], label: c[2], o: JSON.parse(JSON.stringify(c[3]())) }));
+        } catch (e) {
+          return dsSay("Couldn't get that ready (" + ((e && e.message) || e) + ").");
+        }
+        const d = { fas: "data", from: UNAME || "Someone", items };
+        DS.conns.forEach((c) => c.open && c.send(d));
+        DS.pick = {};
+        dsUi();
+        dsSay("📤 Sent " + items.length + " thing" + (items.length === 1 ? "" : "s") + ".");
+      }
+      async function dsTake(it) {
+        try {
+          if (it.kind === "unlock") {
+            flxUnlock();
+            it.msg = "✓ 🔥 Unlocked! Add it in Extensions.";
+          } else if (it.kind === "file") {
+            const b = await (await fetch(it.o.u)).blob();
+            const f = await flAdd(String(it.o.n || "file"), it.o.mime ? new Blob([b], { type: it.o.mime }) : b);
+            if (!EXI.includes("files")) plExtOn("files");
+            it.msg = "✓ added " + f.n + " to Files";
+          } else {
+            if (it.kind === "project" && !confirm("Open the project from " + it.from + "? It replaces the one you have open now.")) return;
+            if (plKind(it.o) !== it.kind) throw new Error("the studio doesn't know this data");
+            it.msg = "✓ " + (await plLoad(it));
+          }
+          it.done = !/needs|locked/.test(it.msg);
+          if (!it.done) it.msg = "⚠ " + it.msg.replace(/^✓ /, "");
+          doSave();
+        } catch (e) {
+          it.msg = "✗ " + ((e && e.message) || e);
+        }
+        dsUi();
+      }
+      function dsUi() {
+        const box = $("dsin");
+        if (!box) return;
+        $("dsout").hidden = !!DS.peer;
+        box.hidden = !DS.peer;
+        box.innerHTML = "";
+        if (!DS.peer) return;
+        const top = flxEl("div", "row");
+        const ppl = DS.conns.map((c) => c.nm || "…");
+        top.append(flxEl("b", "", "🔗 " + DS.code), flxEl("span", "lbl", ppl.length ? "👥 " + ppl.join(", ") : "Waiting for your friend…"), flxBtn("Leave", () => (dsLeave(), dsSay("")), "r"));
+        box.appendChild(top);
+        if (DS.conns.length) {
+          box.appendChild(flxEl("div", "ph", "📤 Send"));
+          const list = flxEl("div", "dslist");
+          dsChoices().forEach((c) => {
+            const l = flxEl("label", "dsrow"),
+              cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = !!DS.pick[c[0]];
+            cb.onchange = () => (DS.pick[c[0]] = cb.checked);
+            l.append(cb, document.createTextNode(" " + c[2]));
+            list.appendChild(l);
+          });
+          box.appendChild(list);
+          box.appendChild(flxBtn("📤 Send what's ticked", dsSend, "g"));
+        }
+        if (DS.inbox.length) {
+          box.appendChild(flxEl("div", "ph", "📥 Sent to you"));
+          DS.inbox.forEach((it, i) => {
+            const r = flxEl("div", "plrow" + (it.done ? " done" : ""));
+            r.append(flxEl("span", "plnm", it.name), flxEl("span", "lbl", "from " + it.from));
+            if (!it.done) r.appendChild(flxBtn("Take it", () => dsTake(it), "g"));
+            r.appendChild(
+              flxBtn("✕", () => {
+                DS.inbox.splice(i, 1);
+                dsUi();
+              }),
+            );
+            if (it.msg) r.appendChild(flxEl("span", "plmsg" + (/^✗/.test(it.msg) ? " bad" : ""), it.msg));
+            box.appendChild(r);
+          });
+        }
+      }
+      $("dsgo").onclick = dsConnect;
+      $("dscode").onkeydown = (e) => {
+        if (e.key === "Enter") dsConnect();
+      };
+
       flxApply();
     </script>
     <script>
@@ -26772,6 +27010,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Piece layers · top of the list is in front": ["Capas de piezas · lo de arriba va delante", "Στρώσεις κομματιών · το πάνω είναι μπροστά", "Слои частей · верхняя впереди", "Camadas das peças · o de cima fica à frente", "Calques des pièces · le haut de la liste est devant", "Teil-Ebenen · oben ist vorne", "Livelli dei pezzi · in alto è davanti", "Parça katmanları · listenin üstü öndedir", "Warstwy części · góra listy jest z przodu", "Шари частин · верхня попереду", "Lapisan bagian · atas daftar ada di depan", "Lớp các mảnh · trên cùng là ở trước", "Mga layer ng piraso · ang nasa itaas ay nasa harap", "طبقات القطع · أعلى القائمة في الأمام", "टुकड़ों की परतें · सूची में ऊपर वाला आगे है", "パーツのレイヤー · 上が手前", "조각 레이어 · 목록 위쪽이 앞", "部件图层 · 列表上方在前"], "Body": ["Cuerpo", "Σώμα", "Тело", "Corpo", "Corps", "Körper", "Corpo", "Gövde", "Ciało", "Тіло", "Badan", "Thân", "Katawan", "الجسم", "शरीर", "体", "몸", "身体"], "Hide this piece": ["Ocultar esta pieza", "Απόκρυψη αυτού του κομματιού", "Скрыть эту часть", "Esconder esta peça", "Cacher cette pièce", "Dieses Teil ausblenden", "Nascondi questo pezzo", "Bu parçayı gizle", "Ukryj tę część", "Сховати цю частину", "Sembunyikan bagian ini", "Ẩn mảnh này", "Itago ang pirasong ito", "إخفاء هذه القطعة", "यह टुकड़ा छिपाएँ", "このパーツを隠す", "이 조각 숨기기", "隐藏这个部件"], "Show this piece": ["Mostrar esta pieza", "Εμφάνιση αυτού του κομματιού", "Показать эту часть", "Mostrar esta peça", "Montrer cette pièce", "Dieses Teil zeigen", "Mostra questo pezzo", "Bu parçayı göster", "Pokaż tę część", "Показати цю частину", "Tampilkan bagian ini", "Hiện mảnh này", "Ipakita ang pirasong ito", "إظهار هذه القطعة", "यह टुकड़ा दिखाएँ", "このパーツを見せる", "이 조각 보이기", "显示这个部件"]}); /* 📘 Piece layers in Rigs (v9.90) */
       Object.assign(I18N_T, {"Piece layers on this frame · top of the list is in front": ["Capas de piezas en este fotograma · lo de arriba va delante", "Στρώσεις κομματιών σε αυτό το καρέ · το πάνω είναι μπροστά", "Слои частей в этом кадре · верхняя впереди", "Camadas das peças neste quadro · o de cima fica à frente", "Calques des pièces sur cette image · le haut de la liste est devant", "Teil-Ebenen in diesem Bild · oben ist vorne", "Livelli dei pezzi in questo fotogramma · in alto è davanti", "Bu karedeki parça katmanları · listenin üstü öndedir", "Warstwy części w tej klatce · góra listy jest z przodu", "Шари частин у цьому кадрі · верхня попереду", "Lapisan bagian di bingkai ini · atas daftar ada di depan", "Lớp các mảnh ở khung này · trên cùng là ở trước", "Mga layer ng piraso sa frame na ito · ang nasa itaas ay nasa harap", "طبقات القطع في هذا الإطار · أعلى القائمة في الأمام", "इस फ़्रेम में टुकड़ों की परतें · सूची में ऊपर वाला आगे है", "このフレームのパーツのレイヤー · 上が手前", "이 프레임의 조각 레이어 · 목록 위쪽이 앞", "这一帧的部件图层 · 列表上方在前"], "Show this piece on this frame": ["Mostrar esta pieza en este fotograma", "Εμφάνιση αυτού του κομματιού σε αυτό το καρέ", "Показать эту часть в этом кадре", "Mostrar esta peça neste quadro", "Montrer cette pièce sur cette image", "Dieses Teil in diesem Bild zeigen", "Mostra questo pezzo in questo fotogramma", "Bu parçayı bu karede göster", "Pokaż tę część w tej klatce", "Показати цю частину в цьому кадрі", "Tampilkan bagian ini di bingkai ini", "Hiện mảnh này ở khung này", "Ipakita ang pirasong ito sa frame na ito", "إظهار هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा दिखाएँ", "このフレームでこのパーツを見せる", "이 프레임에서 이 조각 보이기", "在这一帧显示这个部件"], "Hide this piece on this frame": ["Ocultar esta pieza en este fotograma", "Απόκρυψη αυτού του κομματιού σε αυτό το καρέ", "Скрыть эту часть в этом кадре", "Esconder esta peça neste quadro", "Cacher cette pièce sur cette image", "Dieses Teil in diesem Bild ausblenden", "Nascondi questo pezzo in questo fotogramma", "Bu parçayı bu karede gizle", "Ukryj tę część w tej klatce", "Сховати цю частину в цьому кадрі", "Sembunyikan bagian ini di bingkai ini", "Ẩn mảnh này ở khung này", "Itago ang pirasong ito sa frame na ito", "إخفاء هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा छिपाएँ", "このフレームでこのパーツを隠す", "이 프레임에서 이 조각 숨기기", "在这一帧隐藏这个部件"], "Tap a piece to pick it, then move it with the buttons.": ["Toca una pieza para elegirla y muévela con los botones.", "Πάτησε ένα κομμάτι για να το διαλέξεις και μετακίνησέ το με τα κουμπιά.", "Нажми на часть, чтобы выбрать её, и двигай кнопками.", "Toque numa peça para escolhê-la e mova com os botões.", "Touche une pièce pour la choisir, puis déplace-la avec les boutons.", "Tippe ein Teil an, um es zu wählen, und bewege es mit den Knöpfen.", "Tocca un pezzo per sceglierlo, poi spostalo con i pulsanti.", "Seçmek için bir parçaya dokun, sonra düğmelerle taşı.", "Dotknij części, aby ją wybrać, i przesuń ją przyciskami.", "Торкнися частини, щоб вибрати її, і рухай кнопками.", "Ketuk bagian untuk memilihnya, lalu pindahkan dengan tombol.", "Chạm vào một mảnh để chọn, rồi dời nó bằng các nút.", "I-tap ang piraso para piliin, saka ilipat gamit ang mga button.", "انقر على قطعة لاختيارها ثم حرّكها بالأزرار.", "किसी टुकड़े को चुनने के लिए टैप करें, फिर बटनों से खिसकाएँ।", "パーツをタップして選び、ボタンで動かしてね。", "조각을 눌러 고른 다음 버튼으로 옮기세요.", "点一个部件选中它，再用按钮移动。"], "Forget this frame's order and hidden pieces, and stack them the way Rigs has them": ["Olvidar el orden y las piezas ocultas de este fotograma y apilarlas como en Esqueletos", "Ξέχασε τη σειρά και τα κρυμμένα κομμάτια αυτού του καρέ και στοίβαξέ τα όπως στους Σκελετούς", "Забыть порядок и скрытые части этого кадра и сложить их как в Скелетах", "Esquecer a ordem e as peças escondidas deste quadro e empilhá-las como nos Esqueletos", "Oublier l'ordre et les pièces cachées de cette image et les empiler comme dans Squelettes", "Reihenfolge und ausgeblendete Teile dieses Bildes vergessen und wie in Rigs stapeln", "Dimentica l'ordine e i pezzi nascosti di questo fotogramma e impilali come in Rig", "Bu karenin sırasını ve gizli parçalarını unut, Rigs'teki gibi diz", "Zapomnij kolejność i ukryte części tej klatki i ułóż je jak w Szkieletach", "Забути порядок і сховані частини цього кадру й скласти їх як у Скелетах", "Lupakan urutan dan bagian tersembunyi di bingkai ini, susun seperti di Rig", "Bỏ thứ tự và các mảnh bị ẩn của khung này, xếp như trong Khung xương", "Kalimutan ang ayos at nakatagong piraso ng frame na ito at isalansan gaya ng sa Rigs", "تجاهل ترتيب هذا الإطار وقطعه المخفية ورتّبها كما في الهياكل", "इस फ़्रेम का क्रम और छिपे टुकड़े भूलकर रिग्स जैसा रखें", "このフレームの順番と隠したパーツをやめて、リグと同じにする", "이 프레임의 순서와 숨긴 조각을 지우고 리그처럼 쌓기", "忘掉这一帧的顺序和隐藏的部件，按骨骼中的方式叠放"], "This character has no pieces yet.": ["Este personaje todavía no tiene piezas.", "Αυτός ο χαρακτήρας δεν έχει ακόμα κομμάτια.", "У этого персонажа пока нет частей.", "Este personagem ainda não tem peças.", "Ce personnage n'a pas encore de pièces.", "Diese Figur hat noch keine Teile.", "Questo personaggio non ha ancora pezzi.", "Bu karakterin henüz parçası yok.", "Ta postać nie ma jeszcze części.", "Цей персонаж ще не має частин.", "Karakter ini belum punya bagian.", "Nhân vật này chưa có mảnh nào.", "Wala pang piraso ang karakter na ito.", "ليس لهذه الشخصية قطع بعد.", "इस किरदार में अभी कोई टुकड़ा नहीं है।", "このキャラにはまだパーツがありません。", "이 캐릭터에는 아직 조각이 없어요.", "这个角色还没有部件。"]}); /* 📘 Piece layers in Edit video (v9.91) */
       Object.assign(I18N_T, {"Delete ALL progress": ["Borrar TODO el progreso", "Διαγραφή ΟΛΗΣ της προόδου", "Удалить ВЕСЬ прогресс", "Apagar TODO o progresso", "Effacer TOUTE la progression", "GESAMTEN Fortschritt löschen", "Elimina TUTTI i progressi", "TÜM ilerlemeyi sil", "Usuń CAŁY postęp", "Видалити ВЕСЬ прогрес", "Hapus SEMUA kemajuan", "Xóa TOÀN BỘ tiến trình", "Burahin ang LAHAT ng progreso", "حذف كل التقدم", "सारी प्रगति मिटाएँ", "すべての進み具合を消す", "모든 진행 상황 삭제", "删除全部进度"], "Deletes everything the studio saved in this browser: the project, all videos, assets, characters, files, blocks, extensions, energy, your username and settings. The studio then starts over like the very first time. This can't be undone, so use Export project or the Zipper first if you want to keep anything.": ["Borra todo lo que el estudio guardó en este navegador: el proyecto, todos los videos, recursos, personajes, archivos, bloques, extensiones, energía, tu nombre de usuario y los ajustes. Luego el estudio empieza de nuevo como la primera vez. No se puede deshacer, así que usa Exportar proyecto o el Zipper antes si quieres guardar algo.", "Διαγράφει ό,τι έχει αποθηκεύσει το στούντιο σε αυτόν τον περιηγητή: το έργο, όλα τα βίντεο, στοιχεία, χαρακτήρες, αρχεία, μπλοκ, επεκτάσεις, ενέργεια, το όνομα χρήστη και τις ρυθμίσεις. Μετά το στούντιο ξεκινά από την αρχή σαν την πρώτη φορά. Δεν αναιρείται, οπότε χρησιμοποίησε πρώτα Εξαγωγή έργου ή το Zipper αν θέλεις να κρατήσεις κάτι.", "Удаляет всё, что студия сохранила в этом браузере: проект, все видео, ассеты, персонажей, файлы, блоки, расширения, энергию, имя пользователя и настройки. Потом студия начинается заново, как в первый раз. Это нельзя отменить, поэтому сначала используй Экспорт проекта или Zipper, если хочешь что-то сохранить.", "Apaga tudo o que o estúdio guardou neste navegador: o projeto, todos os vídeos, recursos, personagens, arquivos, blocos, extensões, energia, seu nome de usuário e as configurações. Depois o estúdio começa de novo como na primeira vez. Não dá para desfazer, então use Exportar projeto ou o Zipper antes se quiser guardar algo.", "Efface tout ce que le studio a enregistré dans ce navigateur : le projet, toutes les vidéos, ressources, personnages, fichiers, blocs, extensions, l'énergie, ton nom d'utilisateur et les réglages. Le studio recommence ensuite comme la toute première fois. C'est définitif, alors utilise Exporter le projet ou le Zipper avant si tu veux garder quelque chose.", "Löscht alles, was das Studio in diesem Browser gespeichert hat: das Projekt, alle Videos, Assets, Figuren, Dateien, Blöcke, Erweiterungen, Energie, deinen Benutzernamen und die Einstellungen. Danach fängt das Studio wie beim allerersten Mal neu an. Das lässt sich nicht rückgängig machen, also nutze vorher Projekt exportieren oder den Zipper, wenn du etwas behalten willst.", "Elimina tutto ciò che lo studio ha salvato in questo browser: il progetto, tutti i video, risorse, personaggi, file, blocchi, estensioni, energia, il tuo nome utente e le impostazioni. Poi lo studio ricomincia come la prima volta. Non si può annullare, quindi usa prima Esporta progetto o lo Zipper se vuoi tenere qualcosa.", "Stüdyonun bu tarayıcıda kaydettiği her şeyi siler: proje, tüm videolar, varlıklar, karakterler, dosyalar, bloklar, eklentiler, enerji, kullanıcı adın ve ayarlar. Sonra stüdyo ilk seferdeki gibi baştan başlar. Geri alınamaz, bir şey saklamak istiyorsan önce Projeyi dışa aktar'ı veya Zipper'ı kullan.", "Usuwa wszystko, co studio zapisało w tej przeglądarce: projekt, wszystkie filmy, zasoby, postacie, pliki, bloki, rozszerzenia, energię, nazwę użytkownika i ustawienia. Potem studio zaczyna od nowa jak za pierwszym razem. Nie da się tego cofnąć, więc najpierw użyj Eksportu projektu lub Zippera, jeśli chcesz coś zachować.", "Видаляє все, що студія зберегла в цьому браузері: проєкт, усі відео, ресурси, персонажів, файли, блоки, розширення, енергію, ім'я користувача й налаштування. Потім студія починається заново, як уперше. Це не можна скасувати, тож спершу скористайся Експортом проєкту або Zipper, якщо хочеш щось зберегти.", "Menghapus semua yang disimpan studio di browser ini: proyek, semua video, aset, karakter, file, blok, ekstensi, energi, nama pengguna, dan pengaturan. Lalu studio mulai lagi seperti pertama kali. Ini tidak bisa dibatalkan, jadi pakai Ekspor proyek atau Zipper dulu kalau ingin menyimpan sesuatu.", "Xóa mọi thứ studio đã lưu trong trình duyệt này: dự án, tất cả video, tài nguyên, nhân vật, tệp, khối, tiện ích mở rộng, năng lượng, tên người dùng và cài đặt. Sau đó studio bắt đầu lại như lần đầu tiên. Không thể hoàn tác, nên hãy dùng Xuất dự án hoặc Zipper trước nếu muốn giữ lại gì đó.", "Binubura ang lahat ng na-save ng studio sa browser na ito: ang proyekto, lahat ng video, asset, karakter, file, block, extension, enerhiya, username mo at mga setting. Pagkatapos ay magsisimula ulit ang studio na parang unang beses. Hindi na ito maibabalik, kaya gamitin muna ang I-export ang proyekto o ang Zipper kung may gusto kang itago.", "يحذف كل ما حفظه الاستوديو في هذا المتصفح: المشروع وكل الفيديوهات والأصول والشخصيات والملفات والكتل والإضافات والطاقة واسم المستخدم والإعدادات. ثم يبدأ الاستوديو من جديد كأول مرة. لا يمكن التراجع عن ذلك، لذا استخدم تصدير المشروع أو Zipper أولًا إن أردت الاحتفاظ بشيء.", "स्टूडियो ने इस ब्राउज़र में जो कुछ भी सहेजा है सब मिटा देता है: प्रोजेक्ट, सारे वीडियो, एसेट, किरदार, फ़ाइलें, ब्लॉक, एक्सटेंशन, ऊर्जा, आपका यूज़रनेम और सेटिंग्स। फिर स्टूडियो पहली बार की तरह नए सिरे से शुरू होता है। इसे वापस नहीं किया जा सकता, इसलिए कुछ रखना हो तो पहले प्रोजेक्ट एक्सपोर्ट या Zipper इस्तेमाल करें।", "スタジオがこのブラウザに保存したものをすべて消します：プロジェクト、すべての動画、素材、キャラクター、ファイル、ブロック、拡張機能、エネルギー、ユーザー名、設定。そのあとスタジオは初めてのときのように最初から始まります。元に戻せないので、残したいものがあれば先にプロジェクトの書き出しかZipperを使ってください。", "스튜디오가 이 브라우저에 저장한 모든 것을 지웁니다: 프로젝트, 모든 영상, 에셋, 캐릭터, 파일, 블록, 확장 기능, 에너지, 사용자 이름과 설정. 그런 다음 스튜디오가 처음처럼 다시 시작됩니다. 되돌릴 수 없으니 남기고 싶은 것이 있으면 먼저 프로젝트 내보내기나 Zipper를 사용하세요.", "删除工作室在此浏览器中保存的一切：项目、所有视频、素材、角色、文件、积木、扩展、能量、你的用户名和设置。然后工作室会像第一次那样重新开始。此操作无法撤销，如果想保留什么，请先使用导出项目或 Zipper。"], "Type DELETE to be sure:": ["Escribe DELETE para estar seguro:", "Γράψε DELETE για σιγουριά:", "Напиши DELETE, чтобы подтвердить:", "Digite DELETE para ter certeza:", "Tape DELETE pour confirmer :", "Tippe DELETE zur Sicherheit:", "Scrivi DELETE per conferma:", "Emin olmak için DELETE yaz:", "Wpisz DELETE, aby potwierdzić:", "Напиши DELETE, щоб підтвердити:", "Ketik DELETE untuk memastikan:", "Gõ DELETE để chắc chắn:", "I-type ang DELETE para sigurado:", "اكتب DELETE للتأكيد:", "पक्का करने के लिए DELETE लिखें:", "確認のため DELETE と入力:", "확인하려면 DELETE를 입력하세요:", "输入 DELETE 以确认："], "Delete everything": ["Borrar todo", "Διαγραφή όλων", "Удалить всё", "Apagar tudo", "Tout effacer", "Alles löschen", "Elimina tutto", "Her şeyi sil", "Usuń wszystko", "Видалити все", "Hapus semua", "Xóa tất cả", "Burahin lahat", "حذف كل شيء", "सब मिटाएँ", "すべて消す", "모두 삭제", "全部删除"], "Deleting everything…": ["Borrando todo…", "Διαγραφή όλων…", "Удаляю всё…", "Apagando tudo…", "Effacement de tout…", "Alles wird gelöscht…", "Elimino tutto…", "Her şey siliniyor…", "Usuwam wszystko…", "Видаляю все…", "Menghapus semua…", "Đang xóa tất cả…", "Binubura lahat…", "جارٍ حذف كل شيء…", "सब मिटाया जा रहा है…", "すべて消しています…", "모두 삭제하는 중…", "正在全部删除…"]});
+      Object.assign(I18N_T, {"Share data with a friend": ["Compartir datos con un amigo", "Κοινοποίηση δεδομένων με φίλο", "Поделиться данными с другом", "Compartilhar dados com um amigo", "Partager des données avec un ami", "Daten mit einem Freund teilen", "Condividi dati con un amico", "Bir arkadaşla veri paylaş", "Udostępnij dane znajomemu", "Поділитися даними з другом", "Bagikan data dengan teman", "Chia sẻ dữ liệu với bạn", "Magbahagi ng data sa kaibigan", "شارك البيانات مع صديق", "किसी दोस्त के साथ डेटा शेयर करें", "友だちとデータを共有", "친구와 데이터 공유", "与朋友共享数据"], "You and your friend type the same code and tap Connect. Then pick what to send: the project, characters, block scripts, particles, hitboxes, files, the website or the song. Your friend chooses what to take. It goes straight from computer to computer.": ["Tú y tu amigo escriben el mismo código y tocan Conectar. Luego elige qué enviar: el proyecto, personajes, scripts de bloques, partículas, hitboxes, archivos, el sitio web o la canción. Tu amigo elige qué tomar. Va directo de computadora a computadora.", "Εσύ και ο φίλος σου γράφετε τον ίδιο κωδικό και πατάτε Σύνδεση. Μετά διάλεξε τι θα στείλεις: το έργο, χαρακτήρες, σενάρια μπλοκ, σωματίδια, hitboxes, αρχεία, τον ιστότοπο ή το τραγούδι. Ο φίλος σου διαλέγει τι θα πάρει. Πηγαίνει κατευθείαν από υπολογιστή σε υπολογιστή.", "Ты и твой друг вводите один и тот же код и нажимаете Подключиться. Потом выбери, что отправить: проект, персонажей, скрипты блоков, частицы, хитбоксы, файлы, сайт или песню. Друг сам выбирает, что взять. Всё идёт напрямую с компьютера на компьютер.", "Você e seu amigo digitam o mesmo código e tocam em Conectar. Depois escolha o que enviar: o projeto, personagens, scripts de blocos, partículas, hitboxes, arquivos, o site ou a música. Seu amigo escolhe o que pegar. Vai direto de computador para computador.", "Toi et ton ami tapez le même code et appuyez sur Connecter. Choisis ensuite quoi envoyer : le projet, des personnages, des scripts de blocs, des particules, des hitbox, des fichiers, le site ou la chanson. Ton ami choisit ce qu'il prend. Ça va directement d'un ordinateur à l'autre.", "Du und dein Freund tippt denselben Code ein und tippt auf Verbinden. Dann wähle, was du senden willst: das Projekt, Figuren, Blockskripte, Partikel, Hitboxen, Dateien, die Website oder das Lied. Dein Freund wählt, was er nimmt. Es geht direkt von Computer zu Computer.", "Tu e il tuo amico scrivete lo stesso codice e toccate Connetti. Poi scegli cosa inviare: il progetto, personaggi, script a blocchi, particelle, hitbox, file, il sito o la canzone. Il tuo amico sceglie cosa prendere. Va direttamente da computer a computer.", "Sen ve arkadaşın aynı kodu yazıp Bağlan'a dokunun. Sonra ne göndereceğini seç: proje, karakterler, blok betikleri, parçacıklar, hitbox'lar, dosyalar, web sitesi ya da şarkı. Arkadaşın neyi alacağını seçer. Doğrudan bilgisayardan bilgisayara gider.", "Ty i twój znajomy wpisujecie ten sam kod i klikacie Połącz. Potem wybierz, co wysłać: projekt, postacie, skrypty bloków, cząsteczki, hitboxy, pliki, stronę lub piosenkę. Znajomy wybiera, co weźmie. Idzie prosto z komputera do komputera.", "Ти й твій друг вводите той самий код і натискаєте Під'єднатися. Потім вибери, що надіслати: проєкт, персонажів, скрипти блоків, частинки, хітбокси, файли, сайт або пісню. Друг сам вибирає, що взяти. Усе йде напряму з комп'ютера на комп'ютер.", "Kamu dan temanmu mengetik kode yang sama lalu ketuk Hubungkan. Lalu pilih apa yang dikirim: proyek, karakter, skrip blok, partikel, hitbox, file, situs web, atau lagu. Temanmu memilih apa yang diambil. Langsung dari komputer ke komputer.", "Bạn và bạn của bạn gõ cùng một mã rồi chạm Kết nối. Sau đó chọn thứ cần gửi: dự án, nhân vật, kịch bản khối, hạt, hitbox, tệp, trang web hoặc bài hát. Bạn của bạn chọn thứ muốn lấy. Dữ liệu đi thẳng từ máy này sang máy kia.", "Ikaw at ang kaibigan mo ay mag-type ng parehong code at pindutin ang Kumonekta. Pagkatapos piliin kung ano ang ipapadala: ang proyekto, mga karakter, block script, particle, hitbox, file, ang website o ang kanta. Ang kaibigan mo ang pipili kung ano ang kukunin. Diretso ito mula computer papunta sa computer.", "اكتب أنت وصديقك الرمز نفسه واضغطا اتصال. ثم اختر ما تريد إرساله: المشروع أو الشخصيات أو نصوص الكتل أو الجزيئات أو صناديق الاصطدام أو الملفات أو الموقع أو الأغنية. يختار صديقك ما يأخذه. ينتقل مباشرة من حاسوب إلى حاسوب.", "आप और आपका दोस्त एक ही कोड लिखें और कनेक्ट दबाएँ। फिर चुनें क्या भेजना है: प्रोजेक्ट, किरदार, ब्लॉक स्क्रिप्ट, पार्टिकल, हिटबॉक्स, फ़ाइलें, वेबसाइट या गाना। आपका दोस्त चुनता है क्या लेना है। यह सीधे एक कंप्यूटर से दूसरे पर जाता है।", "あなたと友だちが同じコードを入力して「接続」を押します。それから送るものを選びます：プロジェクト、キャラクター、ブロックのスクリプト、パーティクル、ヒットボックス、ファイル、ウェブサイト、曲。何を受け取るかは友だちが選びます。パソコンからパソコンへ直接届きます。", "너와 친구가 같은 코드를 입력하고 연결을 누르세요. 그런 다음 보낼 것을 고르세요: 프로젝트, 캐릭터, 블록 스크립트, 파티클, 히트박스, 파일, 웹사이트 또는 노래. 무엇을 받을지는 친구가 고릅니다. 컴퓨터에서 컴퓨터로 바로 갑니다.", "你和朋友输入同一个代码并点击连接。然后选择要发送的内容：项目、角色、积木脚本、粒子、碰撞框、文件、网站或歌曲。你的朋友选择要接收的内容。数据直接从一台电脑传到另一台电脑。"], "Same code as your friend": ["El mismo código que tu amigo", "Ίδιος κωδικός με τον φίλο σου", "Тот же код, что у друга", "O mesmo código do seu amigo", "Le même code que ton ami", "Derselbe Code wie dein Freund", "Lo stesso codice del tuo amico", "Arkadaşınla aynı kod", "Ten sam kod co znajomy", "Той самий код, що в друга", "Kode yang sama dengan temanmu", "Cùng mã với bạn của bạn", "Parehong code ng kaibigan mo", "نفس رمز صديقك", "दोस्त वाला ही कोड", "友だちと同じコード", "친구와 같은 코드", "和朋友相同的代码"], "Connect": ["Conectar", "Σύνδεση", "Подключиться", "Conectar", "Connecter", "Verbinden", "Connetti", "Bağlan", "Połącz", "Під'єднатися", "Hubungkan", "Kết nối", "Kumonekta", "اتصال", "कनेक्ट", "接続", "연결", "连接"], "Secret code": ["Código secreto", "Μυστικός κωδικός", "Секретный код", "Código secreto", "Code secret", "Geheimcode", "Codice segreto", "Gizli kod", "Tajny kod", "Секретний код", "Kode rahasia", "Mã bí mật", "Lihim na code", "الرمز السري", "गुप्त कोड", "秘密のコード", "비밀 코드", "秘密代码"], "Unlock with the code": ["Desbloquear con el código", "Ξεκλείδωμα με τον κωδικό", "Открыть с кодом", "Desbloquear com o código", "Débloquer avec le code", "Mit dem Code freischalten", "Sblocca con il codice", "Kodla kilidi aç", "Odblokuj kodem", "Відкрити з кодом", "Buka dengan kode", "Mở khóa bằng mã", "I-unlock gamit ang code", "افتح بالرمز", "कोड से अनलॉक करें", "コードで解除", "코드로 잠금 해제", "用代码解锁"]});
       const LANGS = [["en", "English"], ["es", "Español"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["tr", "Türkçe"], ["pl", "Polski"], ["id", "Bahasa Indonesia"], ["vi", "Tiếng Việt"], ["fil", "Filipino"], ["el", "Ελληνικά"], ["ru", "Русский"], ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"]];
       const LCODES = ["es", "el", "ru", "pt", "fr", "de", "it", "tr", "pl", "uk", "id", "vi", "fil", "ar", "hi", "ja", "ko", "zh"]; /* the order of the words in I18N_T */
       /* 🎬 Separate Videos (v9.78) */
