@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.62</div>
+      <div id="studiover">Version 10.63</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -28075,15 +28075,36 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const arg = text.trim().slice(10).trim();
           tx.value = "";
           if (!arg) return rmPick("translate");
+          /* /translate Spanish: hello  =  sends "hola" */
+          const ci = arg.indexOf(":");
+          if (ci > 0) {
+            const l = rmFindLang(arg.slice(0, ci)),
+              say = arg.slice(ci + 1).trim();
+            if (!l) return (tx.value = text), rmSys("🌐 I don't know a language called “" + arg.slice(0, ci).trim() + "”. Type /translate on its own to see the list.");
+            if (!say) return (tx.value = text), rmSys("🌐 Write what to say after the colon, like /translate Spanish: hello");
+            let out = say;
+            if (l.c !== rmLang()) {
+              rmSys("🌐 Translating into " + l.n + "…");
+              out = await rmTranslate(say, rmLang(), l.c);
+              if (!out) {
+                tx.value = text;
+                return rmSys("🌐 This browser couldn't translate that. Tap 🌐 at the top of the chat and tick the translation website, then try again.");
+              }
+            }
+            tx.value = out;
+            RMTR.once = l.c;
+            return rmChatSend();
+          }
           if (/^(off|studio|same|reset)$/i.test(arg)) return rmSetLang("");
           const l = rmFindLang(arg);
           if (!l) return rmSys("🌐 I don't know a language called “" + arg + "”. Type /translate on its own to pick from the list.");
           return rmSetLang(l.c);
         }
-        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n/translate (your language)  the chat shows everything in that language, e.g. /translate Spanish\n📎  send a picture, video, sound or any file (text files go into the box)\n🌐  messages in other languages show in yours");
+        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n/translate (your language)  the chat shows everything in that language, e.g. /translate Spanish\n/translate Spanish: hello  sends “hola”\n📎  send a picture, video, sound or any file (text files go into the box)\n🌐  messages in other languages show in yours");
         if (!text.trim() && !TG.att) return;
-        if (!TG.set.chat && !TG.host) return rmSys("The owner turned the chat off.");
-        const m = { t: "chat", id: Math.random().toString(36).slice(2, 10), from: TG.me, nm: tgName(), at: Date.now(), text: text.slice(0, 5000), lang: rmLang(), to: TG.to && TG.to.length ? TG.to.slice() : null };
+        if (!TG.set.chat && !TG.host) return (RMTR.once = ""), rmSys("The owner turned the chat off.");
+        const m = { t: "chat", id: Math.random().toString(36).slice(2, 10), from: TG.me, nm: tgName(), at: Date.now(), text: text.slice(0, 5000), lang: RMTR.once || rmLang(), to: TG.to && TG.to.length ? TG.to.slice() : null };
+        RMTR.once = "";
         if (TG.editId) {
           const o = TG.chat.find((x) => x.id === TG.editId);
           m.edit = TG.editId;
