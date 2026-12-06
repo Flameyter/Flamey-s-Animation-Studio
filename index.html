@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.37</div>
+      <div id="studiover">Version 10.38</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -26811,7 +26811,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           el = flxEl("div", "flxcnt");
           (card.querySelector(".exbody") || card).appendChild(el);
         }
-        el.textContent = flxCntText(n);
+        el.textContent = flxCntText(n + 1); /* + Flamey himself, who never counts on the counter (v10.38, Flamey: "2 people (including me)") */
       }
       const flxHasKey = () => upgPro() || UPS.unlocked.includes("ext:flamey");
       function flxUnlock() {
