@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.36</div>
+      <div id="studiover">Version 10.37</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -5076,7 +5076,7 @@
             { id: "captions", icon: "💬", name: "Captions", color: "#e0457b", after: "watch", adopt: "cappn" },
             { id: "loader", icon: "📂", name: "Project loader", color: "#2f9e44", after: "settings", adopt: "plpn" },
           ],
-          origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it, or someone Flamey gives the secret code to (type it on this card), or a friend sends the unlock with 🔗 Share data.",
+          origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it, or someone Flamey gives the secret code to (type it on this card, it shows how many people got it), or a friend sends the unlock with 🔗 Share data.",
           instr: "Changes the whole studio. ⚙ Settings: a special check and sign next to your name, and the 🌐 Website slot (build a website from your assets and characters, save it, send it to your other device with a project code, publish it as an HTML file and see its code). 🗄 Manager slot: your studio's data in folders and files, bring back slots, the studio's icon and banner, and a check of which extensions you really use. Rigs: Man, Stickman and Flamey characters with poses, animations and stretch. Voiceover effects: more voices, your own custom voice and Clear background noise. Make assets: corner rounding for boxes, 27 more brushes, and Merge, Mask, Subtract and Filter. Zipper: your extensions and characters as folders. Fonts: more fonts. Watch video: the background takes the video's colour, plus a Dark / Light button. Polisher: polishes by itself every 30 minutes. Imagination: a music maker. Files: the studio's icon and banner. Blocks: = , switch / case and 3 new blocks. Converter, Scenery, Instructions, Menu customizer and Export go away (the Manager can bring them back), and Upgrades becomes an add-on; take this extension off and they all come back.",
         },
         {
@@ -23344,7 +23344,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
           ".pldrop{border:3px dashed #66ffe3;border-radius:14px 18px 12px 16px;padding:22px 12px;text-align:center;margin:8px 0;font-size:18px}.pldrop.on{background:rgba(102,255,227,.15)}",
           "#plpaste{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px;margin:4px 0}",
-          ".flxkey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.flxkey input{flex:0 1 200px}.dslist{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;max-height:260px;overflow:auto}.dsrow{display:flex;align-items:center;gap:4px;cursor:pointer}",
+          ".flxcnt{margin-top:8px;font-size:18px;color:#ffcf4a}.flxkey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.flxkey input{flex:0 1 200px}.dslist{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;max-height:260px;overflow:auto}.dsrow{display:flex;align-items:center;gap:4px;cursor:pointer}",
           ".plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.04)}.plrow.done{opacity:.7}.plrow .lbl{display:inline;margin:0}.plrow button{padding:2px 10px}",
           ".plic{font-size:20px}.plnm{font-weight:700;word-break:break-all}.plmsg{margin-left:auto;color:#66ffe3}.plmsg.bad{color:#ff8a8a}",
           "#capcv{display:block;max-width:100%;border:3px solid #392b6d;border-radius:12px;background:#000;margin:6px 0}",
@@ -26769,18 +26769,55 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
 
       /* ===== 🔑 Secret code for 🔥 Flamey's Official Extension + (v10.36, Flamey: "even if your name isn't Flamey, you can
          still unlock it" with a secret code, never free). Only a SHA-256 of the code is in the page, so it can't be read
-         from the page's code. Unlocked this way it is in UPS.unlocked and no longer needs ⬆ Upgrades (upgNeedsUp) ===== */
-      const FLX_KEYH = "0eb7fcb67e60bed1fdb7eacc27b8cddb4e6831ae0890dc1b2360c0b42dac6870";
+         from the page's code. v10.37: the code is exact (symbols and capitals count), and a shared counter (a free
+         public counter at abacus.jasoncameron.dev, nothing about the person is sent) shows how many people got it;
+         each browser counts once (oss_flxcounted), the username Flamey never counts. Unlocked this way it is in UPS.unlocked and no longer needs ⬆ Upgrades (upgNeedsUp) ===== */
+      const FLX_KEYH = "5f8464cf0bbea4e6f6af5fd2c8cd1f793957d0ec3773eb3e20b53d0bb73321e8";
       async function flxKeyOk(t) {
-        const n = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const n = String(t || "").trim(); /* exact: capitals and symbols count (v10.37) */
         if (!n || !window.crypto || !crypto.subtle) return false;
         const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fas:" + n));
         return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("") === FLX_KEYH;
+      }
+      const FLX_CNT = "https://abacus.jasoncameron.dev/%/flameys-animation-studio/flamey-ext-unlocks";
+      let flxCntV = null,
+        flxCntT = 0;
+      async function flxCount(force) {
+        if (!force && flxCntV != null && Date.now() - flxCntT < 60000) return flxCntV;
+        try {
+          const r = await fetch(FLX_CNT.replace("%", "get"), { cache: "no-store" });
+          if (r.status === 404) flxCntV = 0;
+          else if (r.ok) flxCntV = +(await r.json()).value || 0;
+          flxCntT = Date.now();
+        } catch (e) {}
+        return flxCntV;
+      }
+      async function flxCountHit() {
+        try {
+          if (upgFlamey() || localStorage.getItem("oss_flxcounted")) return;
+          localStorage.setItem("oss_flxcounted", "1");
+          const r = await fetch(FLX_CNT.replace("%", "hit"), { cache: "no-store" });
+          if (r.ok) (flxCntV = +(await r.json()).value || 0), (flxCntT = Date.now());
+        } catch (e) {}
+        flxCountShow();
+      }
+      const flxCntText = (n) => "🔥 " + n.toLocaleString("en-US") + (n === 1 ? " person has" : " people have") + " unlocked this extension";
+      async function flxCountShow() {
+        const n = await flxCount();
+        const card = document.querySelector("#exlist .excard.exthrone");
+        if (!card || n == null) return;
+        let el = card.querySelector(".flxcnt");
+        if (!el) {
+          el = flxEl("div", "flxcnt");
+          (card.querySelector(".exbody") || card).appendChild(el);
+        }
+        el.textContent = flxCntText(n);
       }
       const flxHasKey = () => upgPro() || UPS.unlocked.includes("ext:flamey");
       function flxUnlock() {
         if (!UPS.unlocked.includes("ext:flamey")) UPS.unlocked.push("ext:flamey");
         upgSave();
+        flxCountHit();
         upgPaint();
         if ($("exlist")) exUi();
       }
@@ -26810,6 +26847,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             kb.append(ki, kbt, km);
             (card.querySelector(".exbody") || card).appendChild(kb);
           }
+          if (card) flxCountShow();
           return r;
         };
       }
