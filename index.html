@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.34</div>
+      <div id="studiover">Version 10.35</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -1344,6 +1344,7 @@
     <div id="fwpn" hidden><span></span><div class="pn" id="fwbox"></div></div>
     <div id="fmpn" hidden><span></span><div class="pn" id="fmbox"></div></div>
     <div id="cappn" hidden><span></span><div class="pn" id="capbox"></div></div>
+    <div id="plpn" hidden><span></span><div class="pn" id="plbox"></div></div>
     <div class="wrap" id="wrap" hidden>
       <div class="v v-settings" id="settings" hidden>
         <h2>⚙ Settings</h2>
@@ -5066,6 +5067,7 @@
             { id: "website", icon: "🌐", name: "Website", color: "#1f8fff", after: "settings", adopt: "fwpn" },
             { id: "manager", icon: "🗄", name: "Manager", color: "#5b6b7f", after: "extensions", adopt: "fmpn" },
             { id: "captions", icon: "💬", name: "Captions", color: "#e0457b", after: "watch", adopt: "cappn" },
+            { id: "loader", icon: "📂", name: "Project loader", color: "#2f9e44", after: "settings", adopt: "plpn" },
           ],
           origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it.",
           instr: "Changes the whole studio. ⚙ Settings: a special check and sign next to your name, and the 🌐 Website slot (build a website from your assets and characters, save it, send it to your other device with a project code, publish it as an HTML file and see its code). 🗄 Manager slot: your studio's data in folders and files, bring back slots, the studio's icon and banner, and a check of which extensions you really use. Rigs: Man, Stickman and Flamey characters with poses, animations and stretch. Voiceover effects: more voices, your own custom voice and Clear background noise. Make assets: corner rounding for boxes, 27 more brushes, and Merge, Mask, Subtract and Filter. Zipper: your extensions and characters as folders. Fonts: more fonts. Watch video: the background takes the video's colour, plus a Dark / Light button. Polisher: polishes by itself every 30 minutes. Imagination: a music maker. Files: the studio's icon and banner. Blocks: = , switch / case and 3 new blocks. Converter, Scenery, Instructions, Menu customizer and Export go away (the Manager can bring them back), and Upgrades becomes an add-on; take this extension off and they all come back.",
@@ -23333,6 +23335,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                     ".excard.exthrone{flex-direction:row;flex-wrap:wrap}.excard.exthrone .exban{width:min(420px,100%);flex:0 0 auto;align-self:flex-start}.excard.exthrone .exbody{flex:1 1 280px}",
           ".flxthr{display:inline-block;background:#f5c400;color:#392b6d;font-weight:700;border-radius:8px;padding:1px 8px;margin-left:6px;font-size:12px}",
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
+          ".pldrop{border:3px dashed #66ffe3;border-radius:14px 18px 12px 16px;padding:22px 12px;text-align:center;margin:8px 0;font-size:18px}.pldrop.on{background:rgba(102,255,227,.15)}",
+          "#plpaste{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px;margin:4px 0}",
+          ".plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.04)}.plrow.done{opacity:.7}.plrow .lbl{display:inline;margin:0}.plrow button{padding:2px 10px}",
+          ".plic{font-size:20px}.plnm{font-weight:700;word-break:break-all}.plmsg{margin-left:auto;color:#66ffe3}.plmsg.bad{color:#ff8a8a}",
           "#capcv{display:block;max-width:100%;border:3px solid #392b6d;border-radius:12px;background:#000;margin:6px 0}",
           ".caprow{border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:6px 0;background:rgba(255,255,255,0.04)}.caprow.sel{border-color:#4da6ff}.caprow.now{background:rgba(102,255,227,0.12)}",
           ".caprow .lbl{display:inline;margin:0}.caprow .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.caprow input[type=number]{width:76px !important;flex:none !important;min-width:0}.caprow textarea{width:100%;box-sizing:border-box;resize:vertical;font-size:16px}.captm{opacity:.75;font-size:13px;margin-left:auto}",
@@ -26515,6 +26521,243 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
       if (!SV_VIEWS.includes("captions")) SV_VIEWS.push("captions");
+
+      /* ===== 📂 Project loader slot (v10.35, Flamey: "a project loader that loads JSONs into the studio"): choose, drop
+         or paste any JSON the studio makes; it finds out what each one is (a project, a character, blocks, particles,
+         hitboxes, an extension, a website, a song) and puts it where it belongs ===== */
+      const PL = { items: [] };
+      const PL_KINDS = {
+        project: ["🎬", "Project (replaces the open one)"],
+        character: ["🦴", "Character (added to Rigs)"],
+        blocks: ["🧱", "Block scripts"],
+        particles: ["✨", "Particles"],
+        hitboxes: ["🟪", "Hitboxes"],
+        extension: ["🧩", "Extension"],
+        website: ["🌐", "Website"],
+        song: ["🎹", "Song (Music maker)"],
+      };
+      function plKind(o) {
+        if (!o || typeof o !== "object") return "";
+        if (Array.isArray(o)) {
+          if (o.length && o.every((p) => p && typeof p === "object" && typeof p.id === "string" && !p.pts)) return "particles";
+          return "";
+        }
+        if (Array.isArray(o.layers) && (o.w || o.h || o.fps)) return "project";
+        if (Array.isArray(o.extra) && o.pose && typeof o.pose === "object") return "character";
+        if (Array.isArray(o.scripts)) return "blocks";
+        if (o.id && o.types && EXT.some((x) => x.id === o.id)) return "extension";
+        if (fwOk(o)) return "website";
+        if (o.pats && typeof o.pats === "object") return "song";
+        const v = Object.values(o);
+        if (v.length && v.every((h) => h && typeof h === "object" && (Array.isArray(h.pts) || typeof h.pts === "string") && h.state)) return "hitboxes";
+        return "";
+      }
+      async function plAdd(name, text) {
+        let o = null,
+          err = "";
+        try {
+          o = JSON.parse(String(text).replace(/^﻿/, ""));
+        } catch (e) {
+          err = "not JSON";
+        }
+        const k = err ? "" : plKind(o);
+        PL.items.push({ name, o, kind: k, msg: err || (k ? "" : "the studio doesn't know this JSON"), done: false });
+      }
+      async function plFiles(files) {
+        for (const f of files) {
+          if (f.size > 300 * 1024 * 1024) {
+            PL.items.push({ name: f.name, kind: "", msg: "too big" });
+            continue;
+          }
+          await plAdd(f.name, await f.text());
+        }
+        plUi();
+      }
+      /* a character from its JSON (pictures come back from their data links); always a new character */
+      async function plRig(r) {
+        const rr = { ...r, head: null, blank: true, id: Date.now() + Math.floor(Math.random() * 1000) };
+        if (r.head && r.head.u) rr.head = { u: r.head.u, cv: await img2cv(r.head.u) };
+        rr.extra = [];
+        for (const e of r.extra || []) {
+          const ne = { ...e, img: e.img && e.img.u ? { u: e.img.u, cv: await img2cv(e.img.u) } : null };
+          if (e.looks && e.looks.length) {
+            ne.looks = [];
+            for (const l of e.looks) if (l && l.u) ne.looks.push({ u: l.u, cv: await img2cv(l.u) });
+            if (ne.looks.length) ne.img = ne.looks[0];
+            else delete ne.looks;
+          }
+          rr.extra.push(ne);
+        }
+        rr.hide = r.hide || { head: true, torso: true, arms: true, legs: true };
+        rr.poses = Array.isArray(r.poses) ? r.poses : [];
+        let n = rr.name || "Character",
+          k = 2;
+        while (RIGS.some((q) => q.name === n)) n = (rr.name || "Character") + " " + k++;
+        rr.name = n;
+        RIGS.push(rr);
+        ri = RIGS.length - 1;
+        rgSync();
+        return n;
+      }
+      const plExtOn = (id) => {
+        const x = EXT.find((e) => e.id === id);
+        if (!x) return false;
+        if (!EXI.includes(id)) {
+          if (upgLocked("ext:" + id)) return false;
+          exToggle(x);
+        }
+        return true;
+      };
+      async function plLoad(it) {
+        const o = it.o;
+        if (it.kind === "project") {
+          await load(o);
+          dirty = true;
+          return "opened " + (o.name || "the project");
+        }
+        if (it.kind === "character") return "added " + (await plRig(o)) + " to Rigs";
+        if (it.kind === "blocks") {
+          if (!plExtOn("blocks")) return "needs the 🧱 Blocks extension";
+          BKS = o.scripts.filter((s) => s && Array.isArray(s.b)).map((s) => ({ x: +s.x || 0, y: +s.y || 0, b: s.b.flatMap(bkFix) })).filter((s) => s.b.length);
+          if (o.variables && typeof o.variables === "object") (BKVAR = o.variables), bkVarSave();
+          bkSave();
+          if (document.querySelector(".bkpanel")) bkRender();
+          return BKS.length + " script" + (BKS.length === 1 ? "" : "s");
+        }
+        if (it.kind === "particles") {
+          if (!plExtOn("particles")) return "needs the ✨ Particles extension";
+          PT = o;
+          ptSave();
+          if (typeof ptMenus === "function") ptMenus();
+          return PT.length + " particle" + (PT.length === 1 ? "" : "s");
+        }
+        if (it.kind === "hitboxes") {
+          if (!plExtOn("hitbox")) return "needs the 🟪 Hitbox extension";
+          HB = o;
+          hbSave();
+          return Object.keys(HB).length + " hitbox" + (Object.keys(HB).length === 1 ? "" : "es");
+        }
+        if (it.kind === "extension") {
+          if (!plExtOn(o.id)) return "🔒 " + (o.name || o.id) + " is locked";
+          const d = o.data;
+          if (d && o.id === "particles" && Array.isArray(d)) (PT = d), ptSave();
+          if (d && o.id === "hitbox" && typeof d === "object") (HB = d), hbSave();
+          if (d && o.id === "blocks" && Array.isArray(d.scripts)) await plLoad({ kind: "blocks", o: d });
+          if (d && o.id === "flamey") {
+            if (fwOk(d.website)) (WEB = fwFix(d.website)), fwSave(true);
+            if (d.song && d.song.pats) SONG = flxSongFix(d.song);
+          }
+          return "added " + (o.icon || "") + " " + (o.name || o.id);
+        }
+        if (it.kind === "website") {
+          WEB = fwFix(o);
+          fwSave(true);
+          return "website “" + WEB.title + "”";
+        }
+        if (it.kind === "song") {
+          SONG = flxSongFix(o);
+          try {
+            localStorage.setItem("oss_song", JSON.stringify(SONG));
+          } catch (e) {}
+          dirty = true;
+          return "song loaded";
+        }
+        return "";
+      }
+      async function plRun(list) {
+        /* the project first, so the rest goes into it */
+        list = list.filter((it) => it.kind && !it.done).sort((a, b) => (b.kind === "project") - (a.kind === "project"));
+        if (list.filter((it) => it.kind === "project").length > 1) return say("plmsg", "Pick one project at a time (each one replaces the open project).");
+        if (list.some((it) => it.kind === "project") && !confirm("Open the project? It replaces the one you have open now (keep yours first with the Zipper if you need it).")) return;
+        for (const it of list) {
+          try {
+            it.msg = "✓ " + (await plLoad(it));
+            it.done = !/^needs|locked/.test(it.msg.slice(2));
+          } catch (e) {
+            it.msg = "✗ " + ((e && e.message) || e);
+          }
+          plUi();
+        }
+        doSave();
+        say("plmsg", "Done.");
+      }
+      function plUi() {
+        const box = $("plbox");
+        if (!box) return;
+        box.innerHTML = "";
+        box.appendChild(flxEl("div", "ph", "📂 Project loader"));
+        box.appendChild(flxEl("div", "lbl", "Load JSONs into the studio: projects, characters, block scripts, particles, hitboxes, extensions, websites and songs (from the Zipper, Export project or anywhere). Choose them, drop them here, or paste one."));
+        const drop = flxEl("div", "pldrop", "Drop .json files here");
+        const fi = document.createElement("input");
+        fi.type = "file";
+        fi.multiple = true;
+        fi.accept = ".json,.txt,application/json,text/plain";
+        fi.hidden = true;
+        fi.onchange = () => {
+          const f = [...fi.files];
+          fi.value = "";
+          plFiles(f);
+        };
+        drop.appendChild(flxEl("br"));
+        drop.appendChild(flxBtn("📂 Choose JSON files", () => fi.click(), "g"));
+        drop.appendChild(fi);
+        drop.ondragover = (e) => {
+          e.preventDefault();
+          drop.classList.add("on");
+        };
+        drop.ondragleave = () => drop.classList.remove("on");
+        drop.ondrop = (e) => {
+          e.preventDefault();
+          drop.classList.remove("on");
+          plFiles([...((e.dataTransfer && e.dataTransfer.files) || [])]);
+        };
+        box.appendChild(drop);
+        const ta = document.createElement("textarea");
+        ta.id = "plpaste";
+        ta.rows = 3;
+        ta.placeholder = "…or paste JSON here";
+        box.appendChild(ta);
+        box.appendChild(
+          flxBtn("＋ Add the pasted JSON", async () => {
+            if (!ta.value.trim()) return;
+            await plAdd("Pasted JSON " + (PL.items.length + 1), ta.value);
+            ta.value = "";
+            plUi();
+          }),
+        );
+        const list = flxEl("div");
+        PL.items.forEach((it, i) => {
+          const r = flxEl("div", "plrow" + (it.done ? " done" : "")),
+            kd = PL_KINDS[it.kind];
+          r.append(flxEl("b", "plic", kd ? kd[0] : "❔"), flxEl("span", "plnm", it.name), flxEl("span", "lbl", kd ? kd[1] : ""));
+          if (it.kind && !it.done) r.appendChild(flxBtn("Load", () => plRun([it]), "g"));
+          r.appendChild(
+            flxBtn("✕", () => {
+              PL.items.splice(i, 1);
+              plUi();
+            }),
+          );
+          if (it.msg) r.appendChild(flxEl("span", "plmsg" + (/^✗|know|not JSON|big/.test(it.msg) ? " bad" : ""), it.msg));
+          list.appendChild(r);
+        });
+        box.appendChild(list);
+        const act = flxEl("div", "row");
+        const todo = PL.items.filter((it) => it.kind && !it.done);
+        if (todo.length > 1) act.appendChild(flxBtn("📥 Load all (" + todo.length + ")", () => plRun(PL.items), "on"));
+        if (PL.items.length) act.appendChild(flxBtn("Clear the list", () => ((PL.items = []), plUi())));
+        box.appendChild(act);
+        const m = flxEl("div", "lbl");
+        m.id = "plmsg";
+        box.appendChild(m);
+      }
+      {
+        const _go3 = go;
+        go = function (v) {
+          const r = _go3.apply(this, arguments);
+          if (flxOn() && v === "loader") plUi();
+          return r;
+        };
+      }
 
       flxApply();
     </script>
