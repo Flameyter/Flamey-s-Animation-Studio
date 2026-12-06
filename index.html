@@ -14,7 +14,6 @@
         e.preventDefault();
         window.APPEV = e;
         var b = document.getElementById("appinst");
-        if (b) b.hidden = false;
       });
     </script>
     <style>
@@ -1242,8 +1241,8 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.41</div>
-      <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g" hidden>💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
+      <div id="studiover">Version 10.42</div>
+      <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -27492,18 +27491,30 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const inApp = matchMedia("(display-mode: standalone)").matches || /Electron/i.test(navigator.userAgent) || navigator.standalone === true;
         if (inApp) $("appget").hidden = true;
         if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
-        if (window.APPEV) $("appinst").hidden = false;
+        /* the button always shows (v10.42, Flamey couldn't find it: the browser only offers installing sometimes);
+           without the browser's offer it explains where the browser keeps it, and inside a frame (itch.io,
+           PenguinMod) it opens the studio's own page, where installing works */
         $("appinst").onclick = async () => {
           const e = window.APPEV;
-          if (!e) return;
+          if (!e) {
+            if (window.top !== window.self) {
+              window.open("https://flameyter.github.io/Flamey-s-Animation-Studio/", "_blank", "noopener");
+              return;
+            }
+            const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            alert(
+              ios
+                ? "On iPhone or iPad: tap the Share button (the square with the arrow) in Safari, then “Add to Home Screen”."
+                : "Your browser didn't offer it here yet. In Chrome or Edge:\n• Look for the install icon (a screen with an arrow) at the right end of the address bar, or\n• open the ⋮ menu › “Cast, save and share” › “Install page as app…” (in Edge: ⋯ › Apps › “Install this site as an app”).\nIf it's already installed, open it from your apps. Or use ⬇ The app for Windows, Mac and Linux.",
+            );
+            return;
+          }
           e.prompt();
           try {
             await e.userChoice;
           } catch (x) {}
           window.APPEV = null;
-          $("appinst").hidden = true;
         };
-        addEventListener("appinstalled", () => ($("appinst").hidden = true));
       }
 
       flxApply();
