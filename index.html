@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.65</div>
+      <div id="studiover">Version 10.66</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -2368,7 +2368,7 @@
           <div class="ph">👥 Make it together · live</div>
           <div class="lbl">Work on one project with friends at the same time. One person starts a room and tells the others the code. Only the person holding the pencil can change things; everyone else sees it a moment later. Your project goes straight from computer to computer.</div>
           <label class="sl">Your name<input type="text" id="tgname" maxlength="30" /></label>
-          <div class="row" id="tgout"><button id="tgstart" class="g">Start a room</button><input type="text" id="tgcode" maxlength="8" placeholder="Code" title="Type a code, then Start a room to use it (empty = a random one), or Join to go into that room" style="flex: 0 1 120px; text-transform: uppercase" /><button id="tgjoin">Join</button></div>
+          <div class="row" id="tgout"><button id="tgstart" class="g">Start a room</button><input type="text" id="tgcode" maxlength="20" placeholder="Code" title="Type a code, then Start a room to use it (empty = a random one), or Join to go into that room" style="flex: 0 1 120px; text-transform: uppercase" /><button id="tgjoin">Join</button></div>
           <div id="tgin" hidden>
             <div class="row"><b id="tgshow" style="font-size: 30px; letter-spacing: 3px"></b><button id="tgcopy">Copy code</button><button id="tgleave" class="r">Leave</button></div>
             <div class="row"><span id="tgpen"></span><button id="tgwant" class="on">Take the pencil</button></div>
@@ -12547,6 +12547,13 @@
           } else tgLeave("The room was closed.");
         });
       }
+      /* a room code can have any characters (Flamey typed F@A5); the online id may only have letters and numbers,
+         so a code with other characters is turned into its UTF-8 bytes in hex (plain codes keep their old ids) */
+      const tgClean = (v) => String(v || "").replace(/\s+/g, "").toUpperCase().slice(0, 20);
+      function tgPid(code) {
+        if (/^[A-Z0-9]+$/.test(code)) return "fas-" + code.toLowerCase();
+        return "fas-x" + [...new TextEncoder().encode(code)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
       async function tgOpen(host, code) {
         try {
           localStorage.setItem("oss_tgname", $("tgname").value.trim());
@@ -12554,7 +12561,7 @@
         tgSay("Connecting…");
         await tgLib();
         return new Promise((res, rej) => {
-          const peer = host ? new Peer("fas-" + code.toLowerCase(), tgOpts()) : new Peer(tgOpts());
+          const peer = host ? new Peer(tgPid(code), tgOpts()) : new Peer(tgOpts());
           const fail = (e) => {
             try {
               peer.destroy();
@@ -12581,8 +12588,8 @@
       }
       $("tgstart").onclick = async () => {
         /* a code typed in the Code box is used for the new room (Flamey: it ignored his code); empty = a random one */
-        const typed = $("tgcode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (typed && typed.length < 4) return tgSay("A room code needs at least 4 letters or numbers. Leave the box empty for a random one.");
+        const typed = tgClean($("tgcode").value);
+        if (typed && [...typed].length < 4) return tgSay("A room code needs at least 4 characters. Leave the box empty for a random one.");
         const code = typed || Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
         try {
           await tgOpen(true, code);
@@ -12594,12 +12601,12 @@
         }
       };
       $("tgjoin").onclick = async () => {
-        const code = $("tgcode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const code = tgClean($("tgcode").value);
         if (code.length < 4) return tgSay("Type the room code first.");
         if (!confirm("Joining a room shows the host's project instead of yours. Keep yours first with Export project if you need it. Join?")) return;
         try {
           await tgOpen(false, code);
-          const c = TG.peer.connect("fas-" + code.toLowerCase(), { reliable: true });
+          const c = TG.peer.connect(tgPid(code), { reliable: true });
           TG.conns = [c];
           tgWire(c);
           c.on("open", () => {
