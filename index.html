@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.3</div>
+      <div id="studiover">Version 10.31</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -1343,6 +1343,7 @@
     <!-- 🔥 Flamey's Official Extension +: its two slots take these panels (adopt) -->
     <div id="fwpn" hidden><span></span><div class="pn" id="fwbox"></div></div>
     <div id="fmpn" hidden><span></span><div class="pn" id="fmbox"></div></div>
+    <div id="cappn" hidden><span></span><div class="pn" id="capbox"></div></div>
     <div class="wrap" id="wrap" hidden>
       <div class="v v-settings" id="settings" hidden>
         <h2>⚙ Settings</h2>
@@ -5054,6 +5055,7 @@
           slots: [
             { id: "website", icon: "🌐", name: "Website", color: "#1f8fff", after: "settings", adopt: "fwpn" },
             { id: "manager", icon: "🗄", name: "Manager", color: "#5b6b7f", after: "extensions", adopt: "fmpn" },
+            { id: "captions", icon: "💬", name: "Captions", color: "#e0457b", after: "watch", adopt: "cappn" },
           ],
           origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it.",
           instr: "Changes the whole studio. ⚙ Settings: a special check and sign next to your name, and the 🌐 Website slot (build a website from your assets and characters, save it, send it to your other device with a project code, publish it as an HTML file and see its code). 🗄 Manager slot: your studio's data in folders and files, bring back slots, the studio's icon and banner, and a check of which extensions you really use. Rigs: Man, Stickman and Flamey characters with poses, animations and stretch. Voiceover effects: more voices, your own custom voice and Clear background noise. Make assets: corner rounding for boxes, 27 more brushes, and Merge, Mask, Subtract and Filter. Zipper: your extensions and characters as folders. Fonts: more fonts. Watch video: the background takes the video's colour, plus a Dark / Light button. Polisher: polishes by itself every 30 minutes. Imagination: a music maker. Files: the studio's icon and banner. Blocks: = , switch / case and 3 new blocks. Converter, Scenery, Instructions, Menu customizer and Export go away (the Manager can bring them back), and Upgrades becomes an add-on; take this extension off and they all come back.",
@@ -23265,6 +23267,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                     ".excard.exthrone{flex-direction:row;flex-wrap:wrap}.excard.exthrone .exban{width:min(420px,100%);flex:0 0 auto;align-self:flex-start}.excard.exthrone .exbody{flex:1 1 280px}",
           ".flxthr{display:inline-block;background:#f5c400;color:#392b6d;font-weight:700;border-radius:8px;padding:1px 8px;margin-left:6px;font-size:12px}",
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
+          "#capcv{display:block;max-width:100%;border:3px solid #392b6d;border-radius:12px;background:#000;margin:6px 0}",
+          ".caprow{border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:6px 0;background:rgba(255,255,255,0.04)}.caprow.sel{border-color:#4da6ff}.caprow.now{background:rgba(102,255,227,0.12)}",
+          ".caprow .lbl{display:inline;margin:0}.caprow .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.caprow input[type=number]{width:76px !important;flex:none !important;min-width:0}.caprow textarea{width:100%;box-sizing:border-box;resize:vertical;font-size:16px}.captm{opacity:.75;font-size:13px;margin-left:auto}",
+          ".v-watch:not(.wfake){position:relative}",
+          "#capov{position:absolute;transform:translate(-50%,-100%);background:rgba(8,8,8,.75);color:#fff;padding:2px 10px;border-radius:4px;white-space:pre-wrap;text-align:center;font-family:system-ui,Arial,sans-serif !important;font-weight:600;pointer-events:none;z-index:30;line-height:1.3}",
           ".fwwrap{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0}",
           "#fwprev{flex:1 1 440px;min-width:0;height:min(680px,78vh);border:3px solid #392b6d;border-radius:12px;background:#fff}",
           ".fwside{flex:1 1 260px;max-width:340px;max-height:min(680px,78vh);overflow:auto;border:3px solid #392b6d;border-radius:12px 16px 10px 14px;padding:8px;background:rgba(255,255,255,0.05);box-sizing:border-box}",
@@ -26002,6 +26009,369 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return r;
         };
       }
+
+      /* ===== 💬 Captions slot (v10.31, Flamey: "build captions so we could upload the captions on YouTube, timing exactly
+         on each frame"): each caption runs from one frame to another; times come straight from the frames and the FPS
+         (frame n starts at (n-1)/FPS), moved along by the intro when Intros & Outros joins one in front, so they line
+         up with the exported video. ⬇ .srt / .vtt go to YouTube Studio › Subtitles › Upload file › With timing.
+         Kept in the project (`p.caps`, one list per video with Separate Videos) ===== */
+      let CAPS = {},
+        CAPSEL = -1,
+        CAPPLAY = null,
+        CAPCC = true;
+      try {
+        CAPCC = localStorage.getItem("oss_capcc") !== "0";
+      } catch (e) {}
+      const capKey = () => (svOn() && SV.vids.length > 1 && SV.vids[SV.cur] ? "v" + SV.vids[SV.cur].id : "main");
+      const capList = () => CAPS[capKey()] || (CAPS[capKey()] = []);
+      const capFps = () => +$("fps").value || 8;
+      const capN = () => frames.length;
+      /* frames before the video in the exported file (the intro) */
+      const capOff = () => {
+        try {
+          return ioOn() && IO.intro ? ioLen(IO.intro) : 0;
+        } catch (e) {
+          return 0;
+        }
+      };
+      /* frame f (1 = first) as milliseconds from the start of the exported video */
+      const capMs = (f) => Math.round(((f - 1 + capOff()) / capFps()) * 1000);
+      function capTime(ms, sep) {
+        const H = Math.floor(ms / 3600000),
+          M = Math.floor((ms % 3600000) / 60000),
+          S = Math.floor((ms % 60000) / 1000);
+        return String(H).padStart(2, "0") + ":" + String(M).padStart(2, "0") + ":" + String(S).padStart(2, "0") + sep + String(ms % 1000).padStart(3, "0");
+      }
+      const capSort = () => capList().sort((a, b) => a.f - b.f || a.t - b.t);
+      const capGood = () => capList().filter((c) => String(c.s || "").trim() && c.t >= c.f);
+      function capSrt() {
+        return capGood()
+          .map((c, i) => i + 1 + "\n" + capTime(capMs(c.f), ",") + " --> " + capTime(capMs(c.t + 1), ",") + "\n" + String(c.s).trim() + "\n")
+          .join("\n");
+      }
+      function capVtt() {
+        return "WEBVTT\n\n" + capGood().map((c) => capTime(capMs(c.f), ".") + " --> " + capTime(capMs(c.t + 1), ".") + "\n" + String(c.s).trim() + "\n").join("\n");
+      }
+      /* opening a .srt / .vtt: each time goes to the frame it falls on */
+      function capParse(txt) {
+        const out = [],
+          re = /(\d+):(\d\d):(\d\d)[.,](\d{1,3})\s*-->\s*(\d+):(\d\d):(\d\d)[.,](\d{1,3})[^\n]*\n([\s\S]*?)(?:\n\s*\n|$)/g,
+          ms = (h, m, s, x) => +h * 3600000 + +m * 60000 + +s * 1000 + +String(x).padEnd(3, "0");
+        let m;
+        const fr = (t) => Math.round((t / 1000) * capFps()) - capOff() + 1;
+        while ((m = re.exec(String(txt).replace(/\r/g, "") + "\n\n"))) {
+          const a = fr(ms(m[1], m[2], m[3], m[4])),
+            b = fr(ms(m[5], m[6], m[7], m[8])) - 1;
+          const s = m[9].replace(/<[^>]+>/g, "").trim();
+          if (s) out.push({ f: Math.max(1, a), t: Math.max(Math.max(1, a), b), s });
+        }
+        return out;
+      }
+      const capAt = (f) => capList().filter((c) => f >= c.f && f <= c.t && String(c.s || "").trim());
+      /* the caption drawn under the picture, the way YouTube shows it */
+      function capDraw(ctx, w, h, lines) {
+        if (!lines.length) return;
+        const fs = Math.max(12, Math.round(h * 0.055)),
+          txt = lines.map((c) => String(c.s).trim()).join("\n").split("\n");
+        ctx.save();
+        ctx.font = "600 " + fs + "px system-ui,Arial,sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const lh = fs * 1.3;
+        txt.forEach((t, i) => {
+          const y = h - h * 0.07 - (txt.length - 1 - i) * lh - lh / 2,
+            tw = ctx.measureText(t).width;
+          ctx.fillStyle = "rgba(8,8,8,0.75)";
+          ctx.fillRect(w / 2 - tw / 2 - fs * 0.3, y - lh / 2, tw + fs * 0.6, lh);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(t, w / 2, y);
+        });
+        ctx.restore();
+      }
+      let CAPF = 1;
+      function capShow() {
+        const c = $("capcv");
+        if (!c) return;
+        CAPF = Math.max(1, Math.min(capN(), CAPF));
+        const k = Math.min(1, 640 / CW);
+        if (c.width !== Math.round(CW * k)) (c.width = Math.round(CW * k)), (c.height = Math.round(CH * k));
+        const g = c.getContext("2d"),
+          t = mk2(CW, CH);
+        render(t.getContext("2d"), CAPF - 1, false);
+        g.clearRect(0, 0, c.width, c.height);
+        g.drawImage(t, 0, 0, c.width, c.height);
+        capDraw(g, c.width, c.height, capAt(CAPF));
+        const sl = $("capsl");
+        if (sl) (sl.max = capN()), (sl.value = CAPF);
+        const fl = $("capfl");
+        if (fl) fl.textContent = "Frame " + CAPF + " / " + capN() + " · " + capTime(capMs(CAPF), ".");
+        document.querySelectorAll("#caplist .caprow").forEach((r) => {
+          const c2 = capList()[+r.dataset.i];
+          r.classList.toggle("now", !!c2 && CAPF >= c2.f && CAPF <= c2.t);
+        });
+      }
+      function capGo(f) {
+        CAPF = f;
+        capShow();
+      }
+      function capStop() {
+        clearInterval(CAPPLAY);
+        CAPPLAY = null;
+        const b = $("capplay");
+        if (b) b.textContent = "▶";
+      }
+      function capChanged() {
+        dirty = true;
+      }
+      function capUi() {
+        const box = $("capbox");
+        if (!box) return;
+        capStop();
+        box.innerHTML = "";
+        box.appendChild(flxEl("div", "ph", "💬 Captions"));
+        box.appendChild(flxEl("div", "lbl", "Write what is said and pick the frames it shows on. ⬇ Download the .srt and upload it on YouTube (YouTube Studio › Subtitles › Add › Upload file › With timing): it lines up exactly with the frames of your exported video."));
+        const cv = document.createElement("canvas");
+        cv.id = "capcv";
+        box.appendChild(cv);
+        const r1 = flxEl("div", "row");
+        const sl = document.createElement("input");
+        sl.type = "range";
+        sl.id = "capsl";
+        sl.min = 1;
+        sl.style.flex = "1";
+        sl.oninput = () => capGo(+sl.value);
+        const pl = flxBtn("▶", () => {
+          if (CAPPLAY) return capStop();
+          if (CAPF >= capN()) CAPF = 1;
+          pl.textContent = "⏸";
+          CAPPLAY = setInterval(() => {
+            if (view !== "captions" || CAPF >= capN()) return capStop();
+            capGo(CAPF + 1);
+          }, 1000 / capFps());
+        }, "g");
+        pl.id = "capplay";
+        r1.append(flxBtn("⏮", () => capGo(1)), flxBtn("‹", () => capGo(CAPF - 1)), pl, flxBtn("›", () => capGo(CAPF + 1)), flxBtn("⏭", () => capGo(capN())), sl);
+        box.appendChild(r1);
+        const fl = flxEl("div", "lbl");
+        fl.id = "capfl";
+        box.appendChild(fl);
+        const r2 = flxEl("div", "row");
+        r2.append(
+          flxBtn(
+            "＋ Caption from this frame",
+            () => {
+              const L = capList();
+              L.push({ f: CAPF, t: Math.min(capN(), CAPF + Math.max(1, Math.round(capFps() * 2)) - 1), s: "" });
+              capSort();
+              CAPSEL = L.findIndex((c) => c.f === CAPF && !c.s);
+              capChanged();
+              capListUi(true);
+            },
+            "g",
+          ),
+          flxBtn("⇤ Starts here", () => capSet("f")),
+          flxBtn("⇥ Ends here", () => capSet("t")),
+        );
+        box.appendChild(r2);
+        const list = flxEl("div");
+        list.id = "caplist";
+        box.appendChild(list);
+        const r3 = flxEl("div", "row");
+        const fi = document.createElement("input");
+        fi.type = "file";
+        fi.accept = ".srt,.vtt,text/vtt";
+        fi.hidden = true;
+        fi.onchange = async () => {
+          const f = fi.files && fi.files[0];
+          if (!f) return;
+          const got = capParse(await f.text());
+          fi.value = "";
+          if (!got.length) return say("capmsg", "No captions found in that file.");
+          if (capList().length && !confirm("Replace the " + capList().length + " captions you have with the " + got.length + " in " + f.name + "?")) return;
+          CAPS[capKey()] = got;
+          capChanged();
+          capListUi();
+          say("capmsg", "📂 Opened " + got.length + " captions from " + f.name + ".");
+        };
+        const nm = () => ((PNAME || "captions") + (svOn() && SV.vids.length > 1 && SV.vids[SV.cur] ? " - " + SV.vids[SV.cur].n : "")).replace(/[\\/:*?"<>|]+/g, "").trim() || "captions";
+        r3.append(
+          flxBtn("⬇ Download .srt (YouTube)", () => {
+            if (!capGood().length) return say("capmsg", "Write a caption first.");
+            save(nm() + ".srt", new Blob([capSrt()], { type: "text/plain" }));
+            say("capmsg", "⬇ " + nm() + ".srt: " + capGood().length + " captions.");
+          }, "on"),
+          flxBtn("⬇ .vtt", () => {
+            if (!capGood().length) return say("capmsg", "Write a caption first.");
+            save(nm() + ".vtt", new Blob([capVtt()], { type: "text/vtt" }));
+          }),
+          flxBtn("📋 Copy .srt", async () => {
+            try {
+              await navigator.clipboard.writeText(capSrt());
+              say("capmsg", "Copied.");
+            } catch (e) {
+              say("capmsg", "The clipboard is blocked here: use ⬇ Download.");
+            }
+          }),
+          flxBtn("📂 Open .srt / .vtt", () => fi.click()),
+          fi,
+        );
+        box.appendChild(r3);
+        const cc = document.createElement("label");
+        const ck = document.createElement("input");
+        ck.type = "checkbox";
+        ck.checked = CAPCC;
+        ck.onchange = () => {
+          CAPCC = ck.checked;
+          try {
+            localStorage.setItem("oss_capcc", CAPCC ? "1" : "0");
+          } catch (e) {}
+        };
+        cc.append(ck, document.createTextNode(" Show captions in Watch video (CC). They are never drawn into the exported video: YouTube shows them."));
+        box.appendChild(cc);
+        const m = flxEl("div", "lbl");
+        m.id = "capmsg";
+        box.appendChild(m);
+        if (capOff()) box.appendChild(flxEl("div", "lbl", "The intro (" + capOff() + " frames) comes first in the exported video, so the times start after it."));
+        capListUi();
+      }
+      function capSet(k) {
+        const c = capList()[CAPSEL];
+        if (!c) return say("capmsg", "Pick a caption in the list first.");
+        c[k] = CAPF;
+        if (c.t < c.f) k === "f" ? (c.t = c.f) : (c.f = c.t);
+        capChanged();
+        capListUi();
+      }
+      function capListUi(focus) {
+        const list = $("caplist");
+        if (!list) return;
+        const sel = capList()[CAPSEL];
+        capSort();
+        CAPSEL = capList().indexOf(sel);
+        list.innerHTML = "";
+        if (!capList().length) list.appendChild(flxEl("div", "lbl", "No captions yet. Go to the frame where someone starts talking and tap ＋ Caption from this frame."));
+        capList().forEach((c, i) => {
+          const r = flxEl("div", "caprow" + (i === CAPSEL ? " sel" : ""));
+          r.dataset.i = i;
+          const num = (k) => {
+            const n = document.createElement("input");
+            n.type = "number";
+            n.min = 1;
+            n.max = capN();
+            n.value = c[k];
+            n.title = k === "f" ? "First frame" : "Last frame";
+            n.onchange = () => {
+              c[k] = Math.max(1, Math.min(capN(), Math.round(+n.value) || 1));
+              if (c.t < c.f) k === "f" ? (c.t = c.f) : (c.f = c.t);
+              CAPSEL = i;
+              capChanged();
+              capListUi();
+              capGo(c.f);
+            };
+            return n;
+          };
+          const tx = document.createElement("textarea");
+          tx.value = c.s || "";
+          tx.rows = Math.max(1, Math.min(4, tx.value.split("\n").length));
+          tx.placeholder = "What is said…";
+          tx.oninput = () => {
+            c.s = tx.value;
+            capChanged();
+            capShow();
+          };
+          tx.onfocus = () => {
+            if (CAPSEL !== i) {
+              CAPSEL = i;
+              list.querySelectorAll(".caprow").forEach((q) => q.classList.toggle("sel", +q.dataset.i === i));
+            }
+            if (CAPF < c.f || CAPF > c.t) capGo(c.f);
+          };
+          const tm = flxEl("div", "captm", capTime(capMs(c.f), ".") + " → " + capTime(capMs(c.t + 1), ".") + " · " + (c.t - c.f + 1) + " frame" + (c.t > c.f ? "s" : ""));
+          const top = flxEl("div", "row");
+          top.append(
+            flxEl("span", "lbl", "Frames"),
+            num("f"),
+            flxEl("span", "lbl", "to"),
+            num("t"),
+            flxBtn("▶", () => {
+              CAPSEL = i;
+              capGo(c.f);
+              capListUi();
+            }),
+            flxBtn("🗑", () => {
+              capList().splice(i, 1);
+              CAPSEL = -1;
+              capChanged();
+              capListUi();
+            }),
+            tm,
+          );
+          r.append(top, tx);
+          list.appendChild(r);
+          if (focus && i === CAPSEL) tx.focus();
+        });
+        capShow();
+      }
+      /* Watch video: the caption over the video (CC), never in the export */
+      let CAPWT = 0;
+      function capWatch() {
+        cancelAnimationFrame(CAPWT);
+        let ov = $("capov");
+        const pg = document.querySelector(".v-watch"),
+          wc = $("wc");
+        if (!pg || !wc) return;
+        if (!ov) {
+          ov = flxEl("div");
+          ov.id = "capov";
+          pg.appendChild(ov);
+        }
+        const tick = () => {
+          if (view !== "watch" || !flxOn()) return (ov.hidden = true);
+          let f = cur + 1;
+          if (typeof IO !== "undefined" && IO.flat) f -= IO.flat.off;
+          const on = CAPCC ? capAt(f) : [];
+          ov.hidden = !on.length;
+          if (on.length) {
+            const t = on.map((c) => String(c.s).trim()).join("\n");
+            if (ov.textContent !== t) ov.textContent = t;
+            const a = wc.getBoundingClientRect(),
+              b = pg.getBoundingClientRect();
+            ov.style.left = a.left - b.left + pg.scrollLeft + a.width / 2 + "px";
+            ov.style.top = a.top - b.top + pg.scrollTop + a.height * 0.93 + "px";
+            ov.style.fontSize = Math.max(12, Math.round(a.height * 0.055)) + "px";
+            ov.style.maxWidth = a.width * 0.9 + "px";
+          }
+          CAPWT = requestAnimationFrame(tick);
+        };
+        tick();
+      }
+      {
+        const _go2 = go;
+        go = function (v) {
+          const r = _go2.apply(this, arguments);
+          if (v !== "captions") capStop();
+          if (flxOn() && v === "captions") {
+            CAPF = Math.max(1, Math.min(capN(), cur + 1));
+            capUi();
+          }
+          if (v === "watch") capWatch();
+          return r;
+        };
+        const _pj2 = proj;
+        proj = function () {
+          const p = _pj2.apply(this, arguments);
+          if (Object.values(CAPS).some((l) => l && l.length)) p.caps = CAPS;
+          return p;
+        };
+        const _lm2 = loadMain;
+        loadMain = async function (p) {
+          const r = await _lm2.apply(this, arguments);
+          CAPS = p && p.caps && typeof p.caps === "object" ? p.caps : {};
+          CAPSEL = -1;
+          return r;
+        };
+      }
+      if (!SV_VIEWS.includes("captions")) SV_VIEWS.push("captions");
 
       flxApply();
     </script>
