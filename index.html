@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.68</div>
+      <div id="studiover">Version 10.69</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -27998,8 +27998,799 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         );
       }
       /* ---------- chat ---------- */
-      const RM_TEXT = /\.(txt|json|md|csv|tsv|srt|vtt|xml|html?|css|js|mjs|ts|py|ini|cfg|log|yml|yaml|sb3?json|fas\.txt)$/i;
-      const rmIsText = (f) => /^text\//.test(f.type) || /json|xml|javascript/.test(f.type) || RM_TEXT.test(f.name);
+      /* ---------- 📎 files in the chat (v10.69, Flamey's list): TXT and JSON go into the typing box as words; other code
+         files come as a file with a peek at the code; zips, books (PDF, EPUB), sounds, videos, Scratch (.sb3) and
+         PenguinMod (.pmp) projects, web pages, apps, pictures, GIFs, presentations, Word documents and spreadsheets
+         can be opened and used right in the chat (`rmOpen`, a window over the studio). Nothing in a file can reach the
+         studio: web pages and books open in sandboxed frames, everything else is drawn by the studio itself. ---------- */
+      const RM_EXT = {};
+      [
+        ["text", "txt json"],
+        ["img", "png jpg jpeg gif webp svg bmp ico avif apng"],
+        ["vid", "mp4 webm mov m4v mkv ogv"],
+        ["aud", "mp3 wav ogg m4a aac flac opus weba mid midi"],
+        ["zip", "zip"],
+        ["sb3", "sb3 sb2 pmp sprite3 sprite2"],
+        ["html", "html htm xhtml"],
+        ["pdf", "pdf"],
+        ["epub", "epub"],
+        ["docx", "docx"],
+        ["odt", "odt"],
+        ["pptx", "pptx"],
+        ["odp", "odp"],
+        ["xlsx", "xlsx"],
+        ["csv", "csv tsv"],
+        ["app", "exe msi msix appx apk aab xapk dmg pkg deb rpm appimage ipa jar flatpak snap crx"],
+        ["code", "js mjs cjs ts jsx tsx py css scss less c h cpp hpp cc cs java kt rb go rs php sh bash bat cmd ps1 lua xml yml yaml ini toml cfg conf md sql swift dart r pl vue svelte gd glsl srt vtt log gitignore env"],
+      ].forEach(([k, l]) => l.split(" ").forEach((e) => (RM_EXT[e] = k)));
+      const rmExt = (n) => (/\.([^./\\]+)$/.exec(String(n || "").toLowerCase()) || ["", ""])[1];
+      function rmFKind(name, mime) {
+        const k = RM_EXT[rmExt(name)];
+        if (k) return k;
+        mime = mime || "";
+        if (/^image\//.test(mime)) return "img";
+        if (/^video\//.test(mime)) return "vid";
+        if (/^audio\//.test(mime)) return "aud";
+        if (/^text\/plain$|^application\/json$/.test(mime)) return "text";
+        return "file";
+      }
+      const RM_MIME = { svg: "image/svg+xml", jpg: "image/jpeg", ico: "image/x-icon", mov: "video/quicktime", mkv: "video/x-matroska", m4v: "video/mp4", ogv: "video/ogg", mp3: "audio/mpeg", m4a: "audio/mp4", weba: "audio/webm", mid: "audio/midi", midi: "audio/midi", pdf: "application/pdf", html: "text/html", htm: "text/html", zip: "application/zip", json: "application/json", txt: "text/plain" };
+      function rmMime(name) {
+        const e = rmExt(name),
+          k = RM_EXT[e];
+        if (RM_MIME[e]) return RM_MIME[e];
+        if (k === "img") return "image/" + e;
+        if (k === "vid") return "video/" + e;
+        if (k === "aud") return "audio/" + e;
+        if (k === "code") return "text/plain";
+        return "application/octet-stream";
+      }
+      const RM_KL = { img: "🖼 Picture", vid: "🎞 Video", aud: "🔊 Sound", zip: "🗜 Zip", sb3: "🐱 Scratch project", html: "🌐 Web page", pdf: "📕 Book (PDF)", epub: "📚 Book (EPUB)", docx: "📝 Word document", odt: "📝 Document", pptx: "📊 Presentation", odp: "📊 Presentation", xlsx: "📈 Spreadsheet", csv: "📈 Spreadsheet", app: "💻 App", code: "</> Code", text: "📄 Text", file: "📄 File" };
+      const rmKLabel = (name, k) => (k === "sb3" && /\.pmp$/i.test(name) ? "🐧 PenguinMod project" : k === "sb3" && /sprite/i.test(rmExt(name)) ? "🐱 Scratch sprite" : RM_KL[k] || RM_KL.file);
+      const rmSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+      const rmOpenable = (k) => !["aud", "file"].includes(k);
+      /* the window files open in */
+      let rmMUrls = [];
+      function rmModalClose() {
+        const m = $("rmmodal");
+        if (m) m.remove();
+        rmMUrls.forEach((u) => URL.revokeObjectURL(u));
+        rmMUrls = [];
+      }
+      document.addEventListener(
+        "keydown",
+        (e) => {
+          if (!$("rmmodal")) return;
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            rmModalClose();
+          } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && $("rmmodal").__nav && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) {
+            e.stopPropagation();
+            e.preventDefault();
+            $("rmmodal").__nav(e.key === "ArrowRight" ? 1 : -1);
+          }
+        },
+        true,
+      );
+      function rmModal(title, back) {
+        const keep = rmMUrls;
+        rmMUrls = [];
+        const old = $("rmmodal");
+        if (old) old.remove();
+        if (!back) keep.forEach((u) => URL.revokeObjectURL(u));
+        else rmMUrls = keep; /* opened from inside a zip: its pieces stay until the window closes */
+        const m = rmEl("div", "rmmodal");
+        m.id = "rmmodal";
+        const card = rmEl("div", "rmmcard"),
+          hd = rmEl("div", "rmmhd"),
+          body = rmEl("div", "rmmbody");
+        if (back) hd.appendChild(rmBtn("← Back", back));
+        hd.appendChild(rmEl("b", "", title));
+        const tools = rmEl("span", "rmmtools");
+        hd.append(tools, rmBtn("✕", rmModalClose));
+        card.append(hd, body);
+        m.appendChild(card);
+        m.addEventListener("pointerdown", (e) => e.target === m && rmModalClose());
+        (document.fullscreenElement || document.body).appendChild(m);
+        return { body, tools, m };
+      }
+      const rmUrl = (bytes, type) => {
+        const u = URL.createObjectURL(new Blob([bytes], { type: type || "application/octet-stream" }));
+        rmMUrls.push(u);
+        return u;
+      };
+      const rmDl = (f) => {
+        const a = rmEl("a", "rmdl", "⬇ Download");
+        a.href = f.url;
+        a.download = f.name;
+        return a;
+      };
+      const rmBuf = async (f) => await (await fetch(f.url)).arrayBuffer();
+      const rmTxt = async (f) => await (await fetch(f.url)).text();
+      const rmXml = (t) => new DOMParser().parseFromString(t, "application/xml");
+      const rmTag = (el, q) => (el ? Array.from(el.getElementsByTagName(q)) : []);
+      const rmAt = (el, a) => (el ? el.getAttribute(a) : null);
+      /* a zip's files by path; path(…) joins a relative link to a folder like a web address would */
+      async function rmZip(f) {
+        const list = readZip(await rmBuf(f));
+        const by = {};
+        list.forEach((e) => (by[e.name] = e));
+        const get = async (p) => (by[p] ? by[p].bytes() : null);
+        const text = async (p) => {
+          const b = await get(p);
+          return b ? new TextDecoder().decode(b) : null;
+        };
+        return { list, by, get, text };
+      }
+      const rmPath = (base, rel) => {
+        try {
+          return decodeURIComponent(new URL(rel, "http://z/" + base).pathname.slice(1));
+        } catch (e) {
+          return rel;
+        }
+      };
+      const rmDir = (p) => p.replace(/[^/]*$/, "");
+      async function rmRels(z, p) {
+        const t = await z.text(p),
+          out = {};
+        if (t) rmTag(rmXml(t), "Relationship").forEach((r) => (out[rmAt(r, "Id")] = rmAt(r, "Target")));
+        return out;
+      }
+      function rmFail(body, f, e) {
+        body.innerHTML = "";
+        body.append(rmEl("div", "lbl", "This file couldn't be opened here (" + ((e && e.message) || "it may be damaged") + ")."), rmDl(f));
+      }
+      async function rmOpen(f, back) {
+        const k = rmFKind(f.name, f.mime);
+        const { body, tools, m } = rmModal(rmKLabel(f.name, k) + " · " + f.name, back);
+        tools.appendChild(rmDl(f));
+        body.appendChild(rmEl("div", "lbl", "Opening…"));
+        try {
+          await (RM_VIEW[k] || RM_VIEW.code)(f, body, tools, m);
+        } catch (e) {
+          rmFail(body, f, e);
+        }
+      }
+      const RM_VIEW = {
+        async img(f, body) {
+          body.innerHTML = "";
+          const im = rmEl("img", "rmbig");
+          im.src = f.url;
+          im.title = "Tap to see it at its real size";
+          im.onclick = () => im.classList.toggle("real");
+          body.appendChild(im);
+        },
+        async vid(f, body) {
+          body.innerHTML = "";
+          const v = rmEl("video", "rmbig");
+          v.controls = true;
+          v.src = f.url;
+          body.appendChild(v);
+        },
+        async aud(f, body) {
+          body.innerHTML = "";
+          const v = rmEl("audio");
+          v.controls = true;
+          v.src = f.url;
+          v.style.width = "100%";
+          body.appendChild(v);
+        },
+        async text(f, body, tools) {
+          return RM_VIEW.code(f, body, tools);
+        },
+        async code(f, body, tools) {
+          const t = await rmTxt(f);
+          body.innerHTML = "";
+          const pre = rmEl("pre", "rmcode");
+          const lines = t.split("\n").slice(0, 20000);
+          const w = String(lines.length).length;
+          pre.textContent = lines.map((l, i) => String(i + 1).padStart(w, " ") + "  " + l).join("\n");
+          body.appendChild(pre);
+          tools.prepend(
+            rmBtn("📋 Copy", async () => {
+              try {
+                await navigator.clipboard.writeText(t);
+              } catch (e) {}
+            }),
+          );
+        },
+        async html(f, body, tools) {
+          const t = await rmTxt(f);
+          body.innerHTML = "";
+          const fr = rmEl("iframe", "rmframe");
+          fr.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups");
+          fr.srcdoc = t;
+          const pre = rmEl("pre", "rmcode", t);
+          pre.hidden = true;
+          body.append(fr, pre);
+          tools.prepend(rmBtn("</> Code", () => ((pre.hidden = !pre.hidden), (fr.hidden = !pre.hidden))));
+        },
+        async pdf(f, body) {
+          body.innerHTML = "";
+          const fr = rmEl("iframe", "rmframe");
+          fr.src = f.url;
+          body.append(fr, rmEl("div", "lbl", "Blank? Your browser can't show PDFs here: use ⬇ Download."));
+        },
+        async app(f, body) {
+          const e = rmExt(f.name);
+          const what = { exe: "a Windows app", msi: "a Windows installer", msix: "a Windows app", appx: "a Windows app", apk: "an Android app", aab: "an Android app", xapk: "an Android app", dmg: "a Mac app", pkg: "a Mac installer", deb: "a Linux app (Debian / Chromebook)", rpm: "a Linux app", appimage: "a Linux app", flatpak: "a Linux app", snap: "a Linux app", ipa: "an iPhone app", jar: "a Java app", crx: "a Chrome extension" }[e] || "an app";
+          body.innerHTML = "";
+          body.append(rmEl("div", "rmappbig", "💻"), rmEl("b", "", f.name), rmEl("div", "lbl", "This is " + what + " (" + rmSize(f.size) + "). The studio can't run apps, but you can download it."), rmEl("div", "rmwarn", "⚠ Only open apps from people you really trust. An app can do anything on your computer."));
+          if (/^(apk|aab|xapk|jar|appx|msix|crx)$/.test(e))
+            body.appendChild(rmBtn("🗜 Look inside", () => RM_VIEW.zip(f, body)));
+        },
+        async zip(f, body) {
+          const z = await rmZip(f);
+          body.innerHTML = "";
+          const files = z.list.filter((e) => !e.dir).sort((a, b) => a.name.localeCompare(b.name));
+          body.appendChild(rmEl("div", "lbl", files.length + " files inside, " + rmSize(files.reduce((n, e) => n + e.usize, 0)) + " unpacked. Tap one to open it."));
+          const ul = rmEl("div", "rmzlist");
+          files.slice(0, 3000).forEach((e) => {
+            const n = e.name.split("/").pop(),
+              k = rmFKind(n, ""),
+              r = rmEl("div", "rmzrow");
+            r.append(rmEl("span", "rmzk", (rmKLabel(n, k).split(" ")[0] || "📄") + " "), rmEl("span", "rmzn", e.name), rmEl("span", "rmt", " " + rmSize(e.usize)));
+            const sub = async () => {
+              const b = await e.bytes();
+              const type = rmMime(n);
+              return { name: n, size: e.usize, mime: type, url: rmUrl(b, type) };
+            };
+            if (k !== "file" && e.usize < 60 * 1048576)
+              r.appendChild(
+                rmBtn("Open", async () => {
+                  try {
+                    rmOpen(await sub(), () => rmOpen(f));
+                  } catch (x) {
+                    alert("Couldn't unpack " + n + ".");
+                  }
+                }),
+              );
+            r.appendChild(
+              rmBtn("⬇", async () => {
+                try {
+                  const s = await sub(),
+                    a = rmEl("a");
+                  a.href = s.url;
+                  a.download = n;
+                  a.click();
+                } catch (x) {
+                  alert("Couldn't unpack " + n + ".");
+                }
+              }),
+            );
+            ul.appendChild(r);
+          });
+          body.appendChild(ul);
+        },
+        /* Scratch (.sb3/.sprite3) and PenguinMod (.pmp): the stage and sprites with their costumes, sounds and code size */
+        async sb3(f, body, tools, m) {
+          const z = await rmZip(f);
+          const pj = (await z.text("project.json")) || (await z.text("sprite.json"));
+          if (!pj) throw new Error("no project.json inside");
+          const P = JSON.parse(pj);
+          if (!P.targets && P.objName) throw new Error("this is an old Scratch 2 project");
+          const T = P.targets || [P];
+          const asset = async (a) => {
+            const fn = a.md5ext || a.assetId + "." + a.dataFormat;
+            const b = await z.get(fn);
+            if (!b) return null;
+            const ext = rmExt(fn);
+            return rmUrl(b, ext === "svg" ? "image/svg+xml" : ext === "wav" ? "audio/wav" : ext === "mp3" ? "audio/mpeg" : "image/" + ext);
+          };
+          const nBlocks = (t) => Object.values(t.blocks || {}).filter((b) => b && typeof b === "object" && !Array.isArray(b) && b.opcode && !b.shadow).length;
+          const all = () => {
+            body.innerHTML = "";
+            m.__nav = null;
+            const meta = P.meta || {};
+            body.appendChild(rmEl("div", "lbl", T.filter((t) => !t.isStage).length + " sprites · " + T.reduce((n, t) => n + nBlocks(t), 0) + " blocks · " + T.reduce((n, t) => n + (t.costumes || []).length, 0) + " costumes · " + T.reduce((n, t) => n + (t.sounds || []).length, 0) + " sounds" + (meta.agent || meta.platform ? " · made with " + ((meta.platform && meta.platform.name) || (/PenguinMod/i.test(meta.agent || "") ? "PenguinMod" : "Scratch")) : "") + ". Tap a sprite to see inside."));
+            const g = rmEl("div", "rmsgrid");
+            T.forEach((t) => {
+              const c = rmEl("div", "rmscard");
+              const im = rmEl("img");
+              const cos = (t.costumes || [])[t.currentCostume || 0];
+              if (cos) asset(cos).then((u) => u && (im.src = u));
+              c.append(im, rmEl("b", "", (t.isStage ? "🎭 " : "") + t.name), rmEl("div", "rmt", nBlocks(t) + " blocks"));
+              c.onclick = () => one(t);
+              g.appendChild(c);
+            });
+            body.appendChild(g);
+          };
+          const one = async (t) => {
+            body.innerHTML = "";
+            body.appendChild(rmBtn("← All sprites", all));
+            body.appendChild(rmEl("h3", "", (t.isStage ? "🎭 " : "") + t.name));
+            body.appendChild(rmEl("div", "lbl", nBlocks(t) + " blocks · " + (t.costumes || []).length + (t.isStage ? " backdrops" : " costumes") + " · " + (t.sounds || []).length + " sounds" + (t.isStage ? "" : " · x " + Math.round(t.x || 0) + ", y " + Math.round(t.y || 0) + " · size " + Math.round(t.size || 100) + "% · " + (t.visible === false ? "hidden" : "shown"))));
+            const g = rmEl("div", "rmsgrid");
+            for (const c of t.costumes || []) {
+              const card = rmEl("div", "rmscard"),
+                im = rmEl("img");
+              asset(c).then((u) => u && (im.src = u));
+              card.append(im, rmEl("span", "rmt", c.name));
+              g.appendChild(card);
+            }
+            body.appendChild(g);
+            for (const s of t.sounds || []) {
+              const r = rmEl("div", "rmzrow"),
+                a = rmEl("audio");
+              a.controls = true;
+              asset(s).then((u) => u && (a.src = u));
+              r.append(rmEl("span", "", "🔊 " + s.name + " "), a);
+              body.appendChild(r);
+            }
+            const vars = Object.values(t.variables || {});
+            if (vars.length) body.appendChild(rmEl("div", "lbl", "Variables: " + vars.map((v) => v[0] + " = " + v[1]).join(" · ")));
+          };
+          all();
+        },
+        /* EPUB books: chapter by chapter, with their pictures and styles, no scripts */
+        async epub(f, body, tools, m) {
+          const z = await rmZip(f);
+          const cont = rmXml((await z.text("META-INF/container.xml")) || "");
+          const opfP = rmAt(rmTag(cont, "rootfile")[0], "full-path");
+          if (!opfP) throw new Error("no book inside");
+          const opf = rmXml(await z.text(opfP)),
+            base = rmDir(opfP);
+          const man = {};
+          rmTag(opf, "item").forEach((i) => (man[rmAt(i, "id")] = { href: rmAt(i, "href"), type: rmAt(i, "media-type") }));
+          const spine = rmTag(opf, "itemref")
+            .map((i) => man[rmAt(i, "idref")])
+            .filter((x) => x && /html/.test(x.type || "html"));
+          const title = (rmTag(opf, "dc:title")[0] || {}).textContent || f.name;
+          let i = 0;
+          const fr = rmEl("iframe", "rmframe rmbook");
+          fr.setAttribute("sandbox", "");
+          const nav = rmEl("div", "rmrow"),
+            lab = rmEl("span", "lbl");
+          const go = async (d) => {
+            i = Math.max(0, Math.min(spine.length - 1, i + d));
+            const p = rmPath(base, spine[i].href),
+              dir = rmDir(p);
+            const doc = new DOMParser().parseFromString((await z.text(p)) || "", "text/html");
+            doc.querySelectorAll("script, iframe, object, embed").forEach((e) => e.remove());
+            for (const im of doc.querySelectorAll("img, image")) {
+              const src = im.getAttribute("src") || im.getAttribute("xlink:href") || im.getAttribute("href");
+              const b = src && (await z.get(rmPath(dir, src)));
+              if (b) {
+                /* a data link: the book's frame is sandboxed and can't load blob links */
+                let bin = "";
+                const u8 = new Uint8Array(b);
+                for (let j = 0; j < u8.length; j += 32768) bin += String.fromCharCode.apply(null, u8.subarray(j, j + 32768));
+                const u = "data:" + rmMime(src) + ";base64," + btoa(bin);
+                im.setAttribute(im.tagName.toLowerCase() === "img" ? "src" : "xlink:href", u);
+                if (im.hasAttribute("href")) im.setAttribute("href", u);
+              }
+            }
+            let css = "";
+            for (const l of doc.querySelectorAll('link[rel~="stylesheet"]')) {
+              css += ((await z.text(rmPath(dir, l.getAttribute("href") || ""))) || "") + "\n";
+              l.remove();
+            }
+            fr.srcdoc = "<!doctype html><meta charset=utf-8><style>body{font:18px/1.6 Georgia,serif;max-width:720px;margin:20px auto;padding:0 16px;color:#222;background:#fffdf6}img,svg{max-width:100%;height:auto}</style><style>" + css.replace(/<\//g, "<\\/") + "</style>" + doc.body.innerHTML;
+            lab.textContent = " " + title + " · part " + (i + 1) + " / " + spine.length + " ";
+          };
+          body.innerHTML = "";
+          nav.append(rmBtn("◀", () => go(-1)), lab, rmBtn("▶", () => go(1)));
+          body.append(nav, fr);
+          m.__nav = go;
+          await go(0);
+        },
+        /* Word (.docx): headings, bold / italic / underline, lists, tables and pictures */
+        async docx(f, body) {
+          const z = await rmZip(f);
+          const x = rmXml((await z.text("word/document.xml")) || "");
+          const rels = await rmRels(z, "word/_rels/document.xml.rels");
+          const page = rmEl("div", "rmpage");
+          const runs = async (el, into) => {
+            for (const c of Array.from(el.childNodes)) {
+              if (c.nodeName === "w:hyperlink" || c.nodeName === "w:ins" || c.nodeName === "w:smartTag") await runs(c, into);
+              if (c.nodeName !== "w:r") continue;
+              const pr = rmTag(c, "w:rPr")[0];
+              const on = (t) => {
+                const e = pr && rmTag(pr, t)[0];
+                return !!e && !/^(0|false|none)$/.test(rmAt(e, "w:val") || "");
+              };
+              for (const k of Array.from(c.childNodes)) {
+                if (k.nodeName === "w:t") {
+                  let s = rmEl("span", "", k.textContent);
+                  if (on("w:b")) s.style.fontWeight = "bold";
+                  if (on("w:i")) s.style.fontStyle = "italic";
+                  if (on("w:u")) s.style.textDecoration = "underline";
+                  if (on("w:strike")) s.style.textDecoration = "line-through";
+                  const col = pr && rmAt(rmTag(pr, "w:color")[0], "w:val");
+                  if (col && /^[0-9a-f]{6}$/i.test(col)) s.style.color = "#" + col;
+                  const sz = pr && +rmAt(rmTag(pr, "w:sz")[0], "w:val");
+                  if (sz) s.style.fontSize = sz / 2 + "pt";
+                  into.appendChild(s);
+                } else if (k.nodeName === "w:tab") into.append("\t");
+                else if (k.nodeName === "w:br" || k.nodeName === "w:cr") into.appendChild(rmEl("br"));
+                else if (k.nodeName === "w:drawing" || k.nodeName === "w:pict") {
+                  const bl = rmTag(k, "a:blip")[0],
+                    id = rmAt(bl, "r:embed") || rmAt(rmTag(k, "v:imagedata")[0], "r:id");
+                  const t = id && rels[id];
+                  const b = t && (await z.get(rmPath("word/", t)));
+                  if (b) {
+                    const im = rmEl("img");
+                    im.src = rmUrl(b, rmMime(t));
+                    into.appendChild(im);
+                  }
+                }
+              }
+            }
+          };
+          const para = async (p) => {
+            const st = rmAt(rmTag(p, "w:pStyle")[0], "w:val") || "";
+            const h = /^Title$/i.test(st) ? 1 : +((/Heading\s*(\d)/i.exec(st) || [])[1] || 0);
+            const list = rmTag(p, "w:numPr").length > 0;
+            const e = rmEl(h ? "h" + Math.min(6, h + (/^Title$/i.test(st) ? 0 : 1)) : list ? "li" : "p");
+            const jc = rmAt(rmTag(p, "w:jc")[0], "w:val");
+            if (jc === "center" || jc === "right") e.style.textAlign = jc;
+            if (jc === "both") e.style.textAlign = "justify";
+            await runs(p, e);
+            if (!e.childNodes.length) e.innerHTML = "&nbsp;";
+            return e;
+          };
+          const bodyEl = rmTag(x, "w:body")[0];
+          if (!bodyEl) throw new Error("no document inside");
+          let ul = null;
+          for (const c of Array.from(bodyEl.childNodes)) {
+            if (c.nodeName === "w:p") {
+              const e = await para(c);
+              if (e.tagName === "LI") {
+                if (!ul) page.appendChild((ul = rmEl("ul")));
+                ul.appendChild(e);
+              } else {
+                ul = null;
+                page.appendChild(e);
+              }
+            } else if (c.nodeName === "w:tbl") {
+              ul = null;
+              const tb = rmEl("table", "rmtable");
+              for (const tr of rmTag(c, "w:tr")) {
+                const r = rmEl("tr");
+                for (const tc of rmTag(tr, "w:tc")) {
+                  const td = rmEl("td");
+                  for (const p of rmTag(tc, "w:p")) td.appendChild(await para(p));
+                  r.appendChild(td);
+                }
+                tb.appendChild(r);
+              }
+              page.appendChild(tb);
+            }
+          }
+          body.innerHTML = "";
+          body.appendChild(page);
+        },
+        /* OpenDocument text (.odt): paragraphs, headings and pictures */
+        async odt(f, body) {
+          const z = await rmZip(f);
+          const x = rmXml((await z.text("content.xml")) || "");
+          const page = rmEl("div", "rmpage");
+          const walk = async (el) => {
+            for (const c of Array.from(el.childNodes)) {
+              if (c.nodeName === "text:h" || c.nodeName === "text:p") {
+                const e = rmEl(c.nodeName === "text:h" ? "h" + Math.min(6, +(rmAt(c, "text:outline-level") || 1) + 1) : "p", "", c.textContent || " ");
+                page.appendChild(e);
+                for (const im of rmTag(c, "draw:image")) {
+                  const h = rmAt(im, "xlink:href"),
+                    b = h && (await z.get(h));
+                  if (b) {
+                    const i = rmEl("img");
+                    i.src = rmUrl(b, rmMime(h));
+                    page.appendChild(i);
+                  }
+                }
+              } else if (c.childNodes && c.childNodes.length) await walk(c);
+            }
+          };
+          await walk(rmTag(x, "office:text")[0] || x);
+          body.innerHTML = "";
+          body.appendChild(page);
+        },
+        /* PowerPoint (.pptx): every slide drawn with its text boxes, shapes' colours and pictures where they are */
+        async pptx(f, body, tools, m) {
+          const z = await rmZip(f);
+          const pr = rmXml((await z.text("ppt/presentation.xml")) || "");
+          const sz = rmTag(pr, "p:sldSz")[0];
+          const CX = +rmAt(sz, "cx") || 12192000,
+            CY = +rmAt(sz, "cy") || 6858000;
+          const rels = await rmRels(z, "ppt/_rels/presentation.xml.rels");
+          const slides = rmTag(pr, "p:sldId")
+            .map((s) => rels[rmAt(s, "r:id")])
+            .filter(Boolean)
+            .map((t) => rmPath("ppt/", t));
+          if (!slides.length) throw new Error("no slides inside");
+          const W = 960,
+            H = Math.round((W * CY) / CX),
+            k = W / CX;
+          let i = 0;
+          const stage = rmEl("div", "rmslidewrap"),
+            nav = rmEl("div", "rmrow"),
+            lab = rmEl("span", "lbl");
+          const col = (el) => {
+            const c = el && rmTag(el, "a:srgbClr")[0];
+            return c ? "#" + rmAt(c, "val") : "";
+          };
+          const draw = async (d) => {
+            i = Math.max(0, Math.min(slides.length - 1, i + d));
+            const p = slides[i],
+              x = rmXml((await z.text(p)) || ""),
+              sr = await rmRels(z, rmDir(p) + "_rels/" + p.split("/").pop() + ".rels");
+            const s = rmEl("div", "rmslide");
+            s.style.width = W + "px";
+            s.style.height = H + "px";
+            const bg = rmTag(x, "p:bg")[0];
+            s.style.background = col(bg) || "#fff";
+            /* placeholders with no place of their own take it from the slide's layout, then its master */
+            const phs = [];
+            const phLoad = async (path, rels) => {
+              const lt = Object.values(rels).find((t) => /slide(Layout|Master)\d*\.xml$/.test(t));
+              if (!lt) return;
+              const lp = rmPath(rmDir(path), lt),
+                lx = rmXml((await z.text(lp)) || "");
+              const map = {};
+              for (const sp of rmTag(lx, "p:sp")) {
+                const ph = rmTag(sp, "p:ph")[0],
+                  xf = rmTag(sp, "a:xfrm")[0];
+                if (!ph || !xf) continue;
+                const ty = rmAt(ph, "type") || "body",
+                  ix = rmAt(ph, "idx");
+                if (ix) map["i" + ix] = map["i" + ix] || xf;
+                map["t" + ty] = map["t" + ty] || xf;
+              }
+              phs.push(map);
+              if (/Layout/.test(lt) && phs.length < 2) await phLoad(lp, await rmRels(z, rmDir(lp) + "_rels/" + lp.split("/").pop() + ".rels"));
+            };
+            try {
+              await phLoad(p, sr);
+            } catch (e) {}
+            const phXf = (node) => {
+              const ph = rmTag(node, "p:ph")[0];
+              if (!ph) return null;
+              const ty = rmAt(ph, "type") || "body",
+                ix = rmAt(ph, "idx");
+              const alt = { ctrTitle: "title", subTitle: "body" }[ty];
+              for (const mp of phs) {
+                const xf = (ix && mp["i" + ix]) || mp["t" + ty] || (alt && mp["t" + alt]);
+                if (xf) return xf;
+              }
+              return null;
+            };
+            let flowY = 30;
+            const place = (el, node) => {
+              const xf = Array.from(rmTag(node, "a:xfrm")).find((e) => !/^p:(nvSpPr|nvPicPr)$/.test(e.parentNode && e.parentNode.nodeName)) || phXf(node);
+              const off = xf && rmTag(xf, "a:off")[0],
+                ext = xf && rmTag(xf, "a:ext")[0];
+              if (off && ext) {
+                Object.assign(el.style, { left: +rmAt(off, "x") * k + "px", top: +rmAt(off, "y") * k + "px", width: +rmAt(ext, "cx") * k + "px", height: +rmAt(ext, "cy") * k + "px" });
+              } else {
+                /* a placeholder that takes its place from the slide's layout: put it under the last one */
+                const ph = rmAt(rmTag(node, "p:ph")[0], "type") || "";
+                const tt = /^(title|ctrTitle)$/.test(ph);
+                Object.assign(el.style, { left: "60px", top: (tt ? 30 : Math.max(flowY, 130)) + "px", width: W - 120 + "px" });
+                if (tt) el.style.fontSize = "36px";
+              }
+            };
+            const walk = async (el) => {
+              for (const c of Array.from(el.childNodes)) {
+                if (c.nodeName === "p:sp") {
+                  const box = rmEl("div", "rmsh");
+                  place(box, c);
+                  const pht = rmAt(rmTag(c, "p:ph")[0], "type") || "";
+                  if (/^(title|ctrTitle)$/.test(pht)) box.style.fontSize = "36px";
+                  if (/title|body|subTitle/i.test(pht) || rmTag(c, "p:ph").length) box.style.display = "flex", box.style.flexDirection = "column", box.style.justifyContent = /^(ctrTitle|subTitle)$/.test(pht) ? "center" : pht === "title" ? "center" : "flex-start";
+                  if (/^(ctrTitle|subTitle)$/.test(pht)) box.style.textAlign = "center";
+                  const spPr = rmTag(c, "p:spPr")[0];
+                  const fill = spPr && Array.from(spPr.childNodes).find((n) => n.nodeName === "a:solidFill");
+                  if (fill) box.style.background = col(fill);
+                  if (spPr && rmTag(spPr, "a:prstGeom").some((g) => rmAt(g, "prst") === "ellipse")) box.style.borderRadius = "50%";
+                  for (const ap of rmTag(c, "a:p")) {
+                    const line = rmEl("div");
+                    const algn = rmAt(rmTag(ap, "a:pPr")[0], "algn");
+                    if (algn === "ctr") line.style.textAlign = "center";
+                    if (algn === "r") line.style.textAlign = "right";
+                    for (const r of rmTag(ap, "a:r")) {
+                      const rp = rmTag(r, "a:rPr")[0],
+                        sp = rmEl("span", "", (rmTag(r, "a:t")[0] || {}).textContent || "");
+                      const fs = +rmAt(rp, "sz");
+                      if (fs) sp.style.fontSize = (fs / 100) * 12700 * k + "px";
+                      if (rmAt(rp, "b") === "1") sp.style.fontWeight = "bold";
+                      if (rmAt(rp, "i") === "1") sp.style.fontStyle = "italic";
+                      const cc = col(rp && Array.from(rp.childNodes).find((n) => n.nodeName === "a:solidFill"));
+                      if (cc) sp.style.color = cc;
+                      line.appendChild(sp);
+                    }
+                    if (!line.childNodes.length) line.innerHTML = "&nbsp;";
+                    box.appendChild(line);
+                  }
+                  if (!box.style.height) flowY += 40 * Math.max(1, box.childNodes.length);
+                  s.appendChild(box);
+                } else if (c.nodeName === "p:pic") {
+                  const id = rmAt(rmTag(c, "a:blip")[0], "r:embed"),
+                    t = id && sr[id];
+                  const b = t && (await z.get(rmPath(rmDir(p), t)));
+                  if (b) {
+                    const im = rmEl("img", "rmsh");
+                    im.src = rmUrl(b, rmMime(t));
+                    place(im, c);
+                    s.appendChild(im);
+                  }
+                } else if (c.nodeName === "p:grpSp" || c.nodeName === "p:spTree") await walk(c);
+              }
+            };
+            await walk(rmTag(x, "p:spTree")[0] || x);
+            stage.innerHTML = "";
+            stage.appendChild(s);
+            const fit = () => {
+              const sc = Math.min(1, (stage.clientWidth || W) / W);
+              s.style.transform = "scale(" + sc + ")";
+              stage.style.height = H * sc + "px";
+            };
+            fit();
+            requestAnimationFrame(fit);
+            lab.textContent = " Slide " + (i + 1) + " / " + slides.length + " ";
+          };
+          body.innerHTML = "";
+          nav.append(rmBtn("◀", () => draw(-1)), lab, rmBtn("▶", () => draw(1)));
+          body.append(nav, stage);
+          m.__nav = draw;
+          await draw(0);
+        },
+        /* OpenDocument presentation (.odp): each slide's words and pictures */
+        async odp(f, body, tools, m) {
+          const z = await rmZip(f);
+          const x = rmXml((await z.text("content.xml")) || "");
+          const pages = rmTag(x, "draw:page");
+          if (!pages.length) throw new Error("no slides inside");
+          let i = 0;
+          const out = rmEl("div", "rmpage"),
+            nav = rmEl("div", "rmrow"),
+            lab = rmEl("span", "lbl");
+          const draw = async (d) => {
+            i = Math.max(0, Math.min(pages.length - 1, i + d));
+            out.innerHTML = "";
+            for (const p of rmTag(pages[i], "text:p")) out.appendChild(rmEl("p", "", p.textContent || " "));
+            for (const im of rmTag(pages[i], "draw:image")) {
+              const h = rmAt(im, "xlink:href"),
+                b = h && (await z.get(h));
+              if (b) {
+                const e = rmEl("img");
+                e.src = rmUrl(b, rmMime(h));
+                out.appendChild(e);
+              }
+            }
+            lab.textContent = " Slide " + (i + 1) + " / " + pages.length + " ";
+          };
+          body.innerHTML = "";
+          nav.append(rmBtn("◀", () => draw(-1)), lab, rmBtn("▶", () => draw(1)));
+          body.append(nav, out);
+          m.__nav = draw;
+          await draw(0);
+        },
+        /* Excel (.xlsx): every sheet as a table */
+        async xlsx(f, body) {
+          const z = await rmZip(f);
+          const ss = rmXml((await z.text("xl/sharedStrings.xml")) || "<sst/>");
+          const shared = rmTag(ss, "si").map((si) => rmTag(si, "t").map((t) => t.textContent).join(""));
+          const wb = rmXml((await z.text("xl/workbook.xml")) || "");
+          const rels = await rmRels(z, "xl/_rels/workbook.xml.rels");
+          const sheets = rmTag(wb, "sheet").map((s) => ({ n: rmAt(s, "name"), p: rmPath("xl/", rels[rmAt(s, "r:id")] || "") }));
+          if (!sheets.length) throw new Error("no sheets inside");
+          const tabs = rmEl("div", "rmrow"),
+            out = rmEl("div", "rmtablewrap");
+          const show = async (sh) => {
+            const x = rmXml((await z.text(sh.p)) || "");
+            const grid = [];
+            let maxC = 0;
+            rmTag(x, "c").forEach((c) => {
+              const ref = rmAt(c, "r") || "";
+              const m = /^([A-Z]+)(\d+)$/.exec(ref);
+              if (!m) return;
+              let col = 0;
+              for (const ch of m[1]) col = col * 26 + ch.charCodeAt(0) - 64;
+              const row = +m[2];
+              if (row > 500 || col > 60) return;
+              const t = rmAt(c, "t"),
+                v = (rmTag(c, "v")[0] || {}).textContent || "";
+              const val = t === "s" ? shared[+v] || "" : t === "inlineStr" ? rmTag(c, "t").map((e) => e.textContent).join("") : t === "b" ? (v === "1" ? "TRUE" : "FALSE") : v;
+              (grid[row] = grid[row] || [])[col] = val;
+              maxC = Math.max(maxC, col);
+            });
+            out.innerHTML = "";
+            out.appendChild(rmGrid(grid, maxC));
+          };
+          sheets.forEach((s) => tabs.appendChild(rmBtn(s.n, () => show(s))));
+          body.innerHTML = "";
+          body.append(tabs, out);
+          await show(sheets[0]);
+        },
+        async csv(f, body) {
+          const t = await rmTxt(f);
+          const sep = /\.tsv$/i.test(f.name) ? "\t" : (t.split("\n")[0].match(/;/g) || []).length > (t.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+          const rows = [[]];
+          let cell = "",
+            q = false;
+          for (let i = 0; i < t.length && rows.length <= 500; i++) {
+            const ch = t[i];
+            if (q) {
+              if (ch === '"' && t[i + 1] === '"') (cell += '"'), i++;
+              else if (ch === '"') q = false;
+              else cell += ch;
+            } else if (ch === '"') q = true;
+            else if (ch === sep) rows[rows.length - 1].push(cell), (cell = "");
+            else if (ch === "\n") rows[rows.length - 1].push(cell.replace(/\r$/, "")), (cell = ""), rows.push([]);
+            else cell += ch;
+          }
+          rows[rows.length - 1].push(cell);
+          const grid = [];
+          let maxC = 0;
+          rows.forEach((r, i) => {
+            grid[i + 1] = [undefined, ...r];
+            maxC = Math.max(maxC, r.length);
+          });
+          body.innerHTML = "";
+          const w = rmEl("div", "rmtablewrap");
+          w.appendChild(rmGrid(grid, maxC));
+          body.appendChild(w);
+        },
+      };
+      /* a spreadsheet grid: letters on top, numbers down the side */
+      function rmGrid(grid, maxC) {
+        const tb = rmEl("table", "rmtable rmsheet");
+        const colName = (n) => {
+          let s = "";
+          for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+          return s;
+        };
+        const hr = rmEl("tr");
+        hr.appendChild(rmEl("th"));
+        for (let c = 1; c <= maxC; c++) hr.appendChild(rmEl("th", "", colName(c)));
+        tb.appendChild(hr);
+        for (let r = 1; r < grid.length; r++) {
+          const tr = rmEl("tr");
+          tr.appendChild(rmEl("th", "", String(r)));
+          for (let c = 1; c <= maxC; c++) tr.appendChild(rmEl("td", "", (grid[r] && grid[r][c]) || ""));
+          tb.appendChild(tr);
+        }
+        return tb;
+      }
+      /* the card a file gets in the chat */
+      function rmFileCard(f) {
+        const k = rmFKind(f.name, f.mime);
+        const box = rmEl("div", "rmfcard");
+        if (k === "img") {
+          const im = rmEl("img");
+          im.src = f.url;
+          im.alt = f.name;
+          im.onclick = () => rmOpen(f);
+          box.appendChild(im);
+        } else if (k === "vid" || k === "aud") {
+          const v = rmEl(k === "vid" ? "video" : "audio");
+          v.controls = true;
+          v.src = f.url;
+          box.appendChild(v);
+        }
+        const row = rmEl("div", "rmfrow");
+        row.append(rmEl("span", "rmfk", rmKLabel(f.name, k)), rmEl("span", "rmfn", f.name), rmEl("span", "rmt", " " + rmSize(f.size)));
+        box.appendChild(row);
+        if (k === "code") {
+          const pre = rmEl("pre", "rmcode rmpeek", "…");
+          fetch(f.url)
+            .then((r) => r.text())
+            .then((t) => (pre.textContent = t.split("\n").slice(0, 8).join("\n") + (t.split("\n").length > 8 ? "\n…" : "")))
+            .catch(() => {});
+          box.appendChild(pre);
+        }
+        const btns = rmEl("div", "rmfrow");
+        if (rmOpenable(k) && k !== "vid") btns.appendChild(rmBtn(k === "app" ? "ℹ About this app" : k === "img" ? "🔍 Bigger" : "▶ Open", () => rmOpen(f), "g"));
+        const a = rmEl("a", "rmfile", "⬇ Download");
+        a.href = f.url;
+        a.download = f.name;
+        btns.appendChild(a);
+        box.appendChild(btns);
+        return box;
+      }
+      /* only TXT and JSON are poured into the typing box (a Word file's type has "xml" in it and used to come out as junk) */
+      const rmIsText = (f) => rmFKind(f.name, f.type) === "text";
       function rmKind(mime) {
         if (/^image\//.test(mime)) return "img";
         if (/^video\//.test(mime)) return "vid";
@@ -28024,7 +28815,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         } else {
           if (m.file && m.file.data && !m.file.url) {
             try {
-              m.file.url = URL.createObjectURL(new Blob([m.file.data], { type: m.file.mime || "application/octet-stream" }));
+              if (!m.file.mime || m.file.mime === "application/octet-stream") m.file.mime = rmMime(m.file.name);
+              m.file.url = URL.createObjectURL(new Blob([m.file.data], { type: m.file.mime }));
             } catch (e) {}
             delete m.file.data;
           }
@@ -28123,8 +28915,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           TG.editId = "";
         } else if (TG.att) {
           const f = TG.att;
-          if (!TG.host && !rmFileOk(f.type)) return rmSys("The owner doesn't allow " + RM_KN[rmKind(f.type)] + " in this room.");
-          m.file = { name: f.name, mime: f.type || "application/octet-stream", size: f.size, data: await f.arrayBuffer() };
+          if (!TG.host && !rmFileOk(f.type || rmMime(f.name))) return rmSys("The owner doesn't allow " + RM_KN[rmKind(f.type || rmMime(f.name))] + " in this room.");
+          m.file = { name: f.name, mime: f.type || rmMime(f.name), size: f.size, data: await f.arrayBuffer() };
           TG.att = null;
         }
         tx.value = "";
@@ -28244,25 +29036,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             }
           }
           const f = m.file;
-          if (f && f.url) {
-            const k = rmKind(f.mime);
-            if (k === "img") {
-              const im = rmEl("img");
-              im.src = f.url;
-              im.alt = f.name;
-              im.onclick = () => window.open(f.url, "_blank");
-              d.appendChild(im);
-            } else if (k === "vid" || k === "aud") {
-              const v = rmEl(k === "vid" ? "video" : "audio");
-              v.controls = true;
-              v.src = f.url;
-              d.appendChild(v);
-            }
-            const a = rmEl("a", "rmfile", "⬇ " + f.name + " (" + (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1024)) + " KB") + ")");
-            a.href = f.url;
-            a.download = f.name;
-            d.appendChild(a);
-          }
+          if (f && f.url) d.appendChild(rmFileCard(f));
           L.appendChild(d);
         });
         if (atEnd) L.scrollTop = L.scrollHeight;
@@ -28379,7 +29153,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             } catch (x) {}
           }
           if (f.size > RM_FILE_MAX) return rmSys("That file is too big (more than 8 MB).");
-          if (!TG.host && !rmFileOk(f.type)) return rmSys("The owner doesn't allow " + RM_KN[rmKind(f.type)] + " in this room.");
+          if (!TG.host && !rmFileOk(f.type || rmMime(f.name))) return rmSys("The owner doesn't allow " + RM_KN[rmKind(f.type || rmMime(f.name))] + " in this room.");
           TG.att = f;
           rmChips();
         };
@@ -29272,6 +30046,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ".rmcur{position:fixed;left:0;top:0;pointer-events:none;z-index:9995;transition:transform .09s linear}.rmcur svg{display:block}.rmcur span{position:absolute;left:16px;top:18px;padding:0 7px;border-radius:8px;font-size:13px;color:#fff;white-space:nowrap;border:2px solid #1d1838;text-shadow:0 1px 2px #000}" +
           ".rmdot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:5px;vertical-align:middle;border:2px solid #1d1838}" +
           ".rmlit{position:relative;box-shadow:0 0 0 3px #66ffe3,0 0 16px 4px #66ffe3aa!important}.rmcnt{position:absolute;top:2px;right:4px;background:#ff4d6d;color:#fff;border:2px solid #392b6d;border-radius:10px;padding:0 6px;font-size:13px;line-height:1.4;pointer-events:none;z-index:2}button.blk .rmcnt{position:static;display:inline-block;margin-left:12px;vertical-align:middle;font-size:16px}" +
+          ".rmfcard{margin-top:4px}.rmfrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px}.rmfk{background:#392b6d;border-radius:8px;padding:0 6px;font-size:.85em;white-space:nowrap}.rmfn{word-break:break-all}.rmfrow button{padding:1px 10px}.rmfrow .rmfile{margin:0}" +
+          ".rmcode{font-family:ui-monospace,Consolas,monospace!important;font-size:13px!important;font-weight:400!important;white-space:pre;overflow:auto;background:#0d0b1d;color:#d8f5ee;border-radius:6px;padding:6px 8px;margin:4px 0;tab-size:4}.rmcode *{font-family:inherit!important}.rmpeek{max-height:130px;font-size:11px!important}" +
+          ".rmmodal{position:fixed;inset:0;z-index:9998;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px}.rmmcard{background:#1d1838;color:#ffffeb;border:3px solid #392b6d;border-radius:14px 10px 16px 9px;box-shadow:5px 5px 0 #000a;width:min(1000px,100%);height:min(92vh,100%);display:flex;flex-direction:column;overflow:hidden}" +
+          ".rmmhd{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#392b6d}.rmmhd b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmmtools{display:flex;gap:6px;align-items:center}.rmmbody{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}" +
+          ".rmdl{color:#66ffe3;white-space:nowrap}.rmbig{max-width:100%;max-height:100%;object-fit:contain;margin:auto;cursor:zoom-in}.rmbig.real{max-width:none;max-height:none;cursor:zoom-out}.rmframe{flex:1;min-height:60vh;width:100%;border:0;border-radius:8px;background:#fff}.rmframe[hidden]{display:none}" +
+          ".rmzlist{display:flex;flex-direction:column;gap:2px}.rmzrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 4px;border-radius:6px}.rmzrow:hover{background:#2a2350}.rmzn{flex:1;word-break:break-all}.rmzrow button{padding:1px 10px}" +
+          ".rmsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.rmscard{background:#fff;color:#392b6d;border-radius:10px;padding:6px;text-align:center;cursor:pointer;border:3px solid #392b6d}.rmscard img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}" +
+          ".rmpage{background:#fff;color:#222;border-radius:8px;padding:24px 32px;max-width:820px;width:100%;margin:0 auto;font:16px/1.55 Georgia,serif}body .rmpage h1,body .rmpage h2,body .rmpage h3,body .rmpage h4{color:#1f2a44!important;text-shadow:none!important;-webkit-text-stroke:0!important;background:none!important;border:0!important;padding:0!important;letter-spacing:normal!important}body .rmpage,body .rmpage *{font-family:Georgia,'Times New Roman',serif!important;font-size-adjust:none!important}.rmpage img{max-width:100%;height:auto}.rmpage p{margin:0 0 .6em;white-space:pre-wrap}" +
+          ".rmtable{border-collapse:collapse}.rmtable td,.rmtable th{border:1px solid #bbb;padding:2px 6px;vertical-align:top}.rmtablewrap{overflow:auto;background:#fff;color:#222;border-radius:8px}.rmsheet th{background:#eee;position:sticky;top:0}.rmsheet td{white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}" +
+          ".rmslidewrap{width:100%;overflow:hidden}.rmslide{position:relative;transform-origin:0 0;overflow:hidden;color:#222;box-shadow:0 0 0 2px #392b6d}body .rmslide *,body .rmtable,body .rmtable *{font-family:Arial,Helvetica,sans-serif!important;font-size-adjust:none!important}body .rmrow>.lbl{display:inline-block!important;width:auto!important;flex:0 1 auto!important}.rmsh{position:absolute;box-sizing:border-box;font-size:18px;overflow:hidden}img.rmsh{object-fit:fill}" +
+          ".rmappbig{font-size:64px;text-align:center}.rmwarn{background:#ffcf4a;color:#392b6d;border-radius:8px;padding:6px 10px}.rmbook{min-height:70vh}" +
           ".rmph{margin-top:10px}.rmwho{margin:2px 0}.rmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rmrow input[type=text]{flex:1 1 160px}" +
           ".rmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:6px 0}.rmcard{border:3px solid #392b6d;border-radius:12px 8px 13px 7px;padding:6px;background:#2a2350}.rmcard.win{border-color:#ffcf4a;box-shadow:0 0 12px #ffcf4a88}" +
           ".rmcard img,.rmth0{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#0005;display:block;margin-bottom:4px}.rmtimer{font-size:20px;color:#ffcf4a;margin:4px 0}" +
