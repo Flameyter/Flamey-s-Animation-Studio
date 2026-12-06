@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.32</div>
+      <div id="studiover">Version 10.33</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -17127,7 +17127,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
       $("setwipex").onclick = () => ($("setwiperow").hidden = true);
       $("setwipein").oninput = () => ($("setwipego").disabled = $("setwipein").value.trim().toUpperCase() !== "DELETE");
-      $("setwipein").onkeydown = (e) => e.key === "Enter" && !$("setwipego").disabled && $("setwipego").click();
+      $("setwipein").onkeydown = (e) => {
+        if (e.key === "Enter" && !$("setwipego").disabled) $("setwipego").click();
+      };
       async function wipeAll() {
         restored = false; /* doSave does nothing from now on */
         dirty = false;
@@ -17959,7 +17961,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         $("lkopenmsg").textContent = "Opened " + url.hostname + " in a new tab.";
       }
       $("lkopengo").onclick = lkOpen;
-      $("lkopen").onkeydown = (e) => e.key === "Enter" && lkOpen();
+      $("lkopen").onkeydown = (e) => {
+        if (e.key === "Enter") lkOpen();
+      };
       $("lkgo").onclick = async () => {
         let u = $("lkurl").value.trim();
         if (!u) return say("lkmsg", "Paste a link first.");
