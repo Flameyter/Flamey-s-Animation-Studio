@@ -29,6 +29,14 @@ function make() {
       w.loadFile(path.join(__dirname, "offline", "index.html"));
     }
   });
+  /* there is no menu bar, so Ctrl+R / F5 reload by hand (fresh from the website) */
+  w.webContents.on("before-input-event", (e, i) => {
+    if (i.type !== "keyDown") return;
+    if (i.key === "F5" || ((i.control || i.meta) && i.key.toLowerCase() === "r")) {
+      e.preventDefault();
+      w.webContents.reloadIgnoringCache();
+    }
+  });
   w.loadURL(SITE);
 }
 

@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.67</div>
+      <div id="studiover">Version 10.68</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -29223,6 +29223,36 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return r;
         };
       }
+      /* ---------- 🔄 a newer studio is on GitHub (v10.68, Flamey: Ctrl+R did nothing in the app): every 10 minutes the page
+         asks the website for its version; when it is newer, a bar says so and 🔄 Update now reloads ---------- */
+      (function () {
+        if (!/^https?:$/.test(location.protocol)) return;
+        const mine = ($("studiover").textContent.match(/\d+(\.\d+)*/) || [""])[0];
+        const newer = (a, b) => {
+          const x = a.split(".").map(Number),
+            y = b.split(".").map(Number);
+          for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+          return false;
+        };
+        async function chk() {
+          if (document.hidden || $("updbar")) return;
+          try {
+            const t = await (await fetch(location.pathname + "?updcheck", { cache: "no-store" })).text();
+            const m = t.match(/id="studiover">Version ([\d.]+)</);
+            if (m && newer(m[1], mine)) {
+              const b = rmEl("div", "rmpeekbar");
+              b.id = "updbar";
+              b.style.top = "auto";
+              b.style.bottom = "10px";
+              b.append(rmEl("span", "", "✨ Version " + m[1] + " of the studio is ready (you have " + mine + ")"), rmBtn("🔄 Update now", () => location.reload(), "g"), rmBtn("Later", () => b.remove()));
+              (document.fullscreenElement || document.body).appendChild(b);
+            }
+          } catch (e) {}
+        }
+        setTimeout(chk, 8000);
+        setInterval(chk, 10 * 60000);
+        document.addEventListener("visibilitychange", () => !document.hidden && chk());
+      })();
       /* ---------- looks ---------- */
       {
         const st = document.createElement("style");

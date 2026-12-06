@@ -1,7 +1,7 @@
 /* Flamey's Animation Studio as an app (v10.41): this keeps a copy of the studio so it opens without internet.
    The studio itself is fetched fresh every time there is internet (so updates from GitHub show right away) and the
    saved copy is only used when there isn't. Fonts and the libraries the studio loads are kept after the first time. */
-const C = "fas-app-1";
+const C = "fas-app-1"; /* v2 (v10.68): the studio page is always checked with GitHub, never taken from the browser's own cache */
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(r.url);
   if (u.origin === location.origin) {
     e.respondWith(
-      fetch(r)
+      fetch(r.mode === "navigate" || /\/(index\.html)?$/.test(u.pathname) ? new Request(r.url, { cache: "no-cache", credentials: "same-origin" }) : r)
         .then((res) => keep(r.mode === "navigate" ? new Request("./") : r, res))
         .catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || caches.match("./"))),
     );
