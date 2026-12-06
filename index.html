@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.38</div>
+      <div id="studiover">Version 10.4</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -2369,6 +2369,14 @@
           <div class="row" id="dsout"><input type="text" id="dscode" maxlength="24" placeholder="Same code as your friend" style="flex: 0 1 220px" /><button id="dsgo" class="g">Connect</button></div>
           <div id="dsin" hidden></div>
           <div id="dsmsg" class="lbl"></div>
+          <div class="ph" style="margin-top: 10px">💾 For later</div>
+          <div class="lbl">Your other device isn't on yet? Save the project as a file, put it there (Google Drive, email, a USB stick…) and open it with Export › Open project or the 📂 Project loader. It's the exact same project.</div>
+          <div class="row"><button id="dsfile">💾 Save the project as a file</button></div>
+        </div>
+        <div class="pn" id="wlpn">
+          <div class="ph">🕓 How it was made</div>
+          <div class="lbl">The studio writes down every step of the project: who did it and when. The log goes inside the project, so whoever gets it can see how it was made. For contests: a real project has lots of small steps; a project dropped in from somewhere else gets a ⚠.</div>
+          <div id="wlbox"></div>
         </div>
         <div class="pn" id="pshare">
           <div class="ph">📤 Share a project on GitHub</div>
@@ -23344,6 +23352,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
           ".pldrop{border:3px dashed #66ffe3;border-radius:14px 18px 12px 16px;padding:22px 12px;text-align:center;margin:8px 0;font-size:18px}.pldrop.on{background:rgba(102,255,227,.15)}",
           "#plpaste{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px;margin:4px 0}",
+          ".wlsum{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}.wlbad{color:#ff8a8a;margin:4px 0}.wllist{max-height:320px;overflow:auto;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:6px 0;background:rgba(0,0,0,.15)}.wlrow{padding:2px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:14px}.wlrow.imp{color:#9fd8ff}.wlrow.bad{color:#ff8a8a}",
           ".flxcnt{margin-top:8px;font-size:18px;color:#ffcf4a}.flxkey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.flxkey input{flex:0 1 200px}.dslist{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;max-height:260px;overflow:auto}.dsrow{display:flex;align-items:center;gap:4px;cursor:pointer}",
           ".plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.04)}.plrow.done{opacity:.7}.plrow .lbl{display:inline;margin:0}.plrow button{padding:2px 10px}",
           ".plic{font-size:20px}.plnm{font-weight:700;word-break:break-all}.plmsg{margin-left:auto;color:#66ffe3}.plmsg.bad{color:#ff8a8a}",
@@ -27035,6 +27044,435 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (e.key === "Enter") dsConnect();
       };
 
+      /* ===== 🕓 Work log, "How it was made" (v10.4, Flamey: like Roblox "My Movie", see what the other person did, so
+         contests work without anybody using AI). The studio compares a small count of the project (`wlSig`) after every
+         change and writes the step down with who did it and when (`WL.e` = [{t, w, a, n}], `WL.ms` = active time per
+         person). It is saved in the project (`p.wlog`), so it travels with Share data, rooms, files and the Zipper.
+         Opening a project from somewhere (`load` after start-up, not undo or rooms) is written down too, with ⚠ when
+         that project has no log of its own. It can be faked by editing the file, so it makes cheating harder, not
+         impossible ===== */
+      let WL = { v: 1, e: [], ms: {} };
+      const WL_MAX = 5000;
+      let wlBase = null,
+        wlLast = 0;
+      const wlWho = () => (typeof TG !== "undefined" && TG.peer ? tgName() : UNAME || "Someone");
+      function wlSig() {
+        let fr = 0,
+          it = 0,
+          tx = 0,
+          dv = 0;
+        LAY.forEach((L) =>
+          L.k.forEach((f, i) => {
+            fr = Math.max(fr, i + 1);
+            it += (f.items || []).length;
+            tx += (f.texts || []).length;
+            dv += f.v || 0;
+          }),
+        );
+        const L0 = LAY.find((L) => L.k[cur]) || LAY[0];
+        const f = L0 && L0.k[cur];
+        let bk = 0;
+        const cnt = (l) => (l || []).forEach((b) => (bk++, cnt(b.s), cnt(b.s2), cnt(b.s3)));
+        BKS.forEach((s) => cnt(s.b));
+        return {
+          fr,
+          lay: LAY.length,
+          as: assets.length,
+          rg: RIGS.length,
+          rp: RIGS.reduce((n, r) => n + (r.extra || []).length, 0),
+          it,
+          tx,
+          dv,
+          au: AUD.length,
+          fx: FX.length,
+          cam: JSON.stringify(CAM).length,
+          mk: MARK.length,
+          bk,
+          nm: PNAME,
+          cj: f ? JSON.stringify([f.items, f.texts]) : "",
+          cf: cur,
+        };
+      }
+      function wlAdd(a) {
+        const now = Date.now(),
+          w = wlWho(),
+          L = WL.e[WL.e.length - 1];
+        if (wlLast && now - wlLast < 5 * 60000) WL.ms[w] = (WL.ms[w] || 0) + (now - wlLast);
+        wlLast = now;
+        if (L && L.a === a && L.w === w && now - L.t < 90000) {
+          L.n = (L.n || 1) + 1;
+          L.t = now;
+          return;
+        }
+        WL.e.push({ t: now, w, a });
+        if (WL.e.length > WL_MAX) WL.e.splice(0, WL.e.length - WL_MAX), (WL.cut = (WL.cut || 0) + 1);
+      }
+      function wlTick() {
+        if (!restored || playing || (typeof bkSilent !== "undefined" && bkSilent) || (typeof TG !== "undefined" && TG.applying)) return void (wlBase = null);
+        let s;
+        try {
+          s = wlSig();
+        } catch (e) {
+          return;
+        }
+        const b = wlBase;
+        wlBase = s;
+        if (!b) return;
+        const pl = (n, one, many) => n + " " + (n === 1 ? one : many),
+          F = "frame " + (s.cf + 1);
+        const d = (k) => s[k] - b[k];
+        if (d("fr") > 0) wlAdd("added " + pl(d("fr"), "frame", "frames"));
+        if (d("fr") < 0) wlAdd("deleted " + pl(-d("fr"), "frame", "frames"));
+        if (d("lay")) wlAdd(d("lay") > 0 ? "added a layer" : "deleted a layer");
+        if (d("as") > 0) wlAdd("added the asset “" + ((assets[assets.length - 1] || {}).n || "?") + "”");
+        if (d("as") < 0) wlAdd("deleted an asset");
+        if (d("rg") > 0) wlAdd("made the character “" + ((RIGS[RIGS.length - 1] || {}).name || "?") + "”");
+        if (d("rg") < 0) wlAdd("deleted a character");
+        if (!d("rg") && d("rp")) wlAdd("changed a character's pieces");
+        if (d("it") > 0) wlAdd("put " + pl(d("it"), "thing", "things") + " in the video");
+        if (d("it") < 0) wlAdd("took " + pl(-d("it"), "thing", "things") + " out of the video");
+        if (d("tx") > 0) wlAdd("added text");
+        if (d("tx") < 0) wlAdd("removed text");
+        if (!d("it") && !d("tx") && !d("fr") && s.cf === b.cf && s.cj !== b.cj) wlAdd("moved or changed things on " + F);
+        if (d("dv") > 0) wlAdd("drew on " + F);
+        if (d("au") > 0) wlAdd("added a sound");
+        if (d("au") < 0) wlAdd("removed a sound");
+        if (d("fx") > 0) wlAdd("added an effect");
+        if (d("fx") < 0) wlAdd("removed an effect");
+        if (!d("fr") && s.cam !== b.cam) wlAdd("moved the camera");
+        if (d("mk")) wlAdd(d("mk") > 0 ? "added a marker" : "removed a marker");
+        if (d("bk")) wlAdd("changed block scripts (" + pl(s.bk, "block", "blocks") + ")");
+        if (s.nm !== b.nm) wlAdd("named the project “" + s.nm + "”");
+      }
+      try {
+        wlBase = wlSig();
+      } catch (e) {}
+      setInterval(wlTick, 2000);
+      {
+        const _ds = doSave;
+        doSave = function () {
+          wlTick();
+          return _ds.apply(this, arguments);
+        };
+        const _pj = proj;
+        proj = function () {
+          const p = _pj.apply(this, arguments);
+          p.wlog = WL;
+          return p;
+        };
+        const _lm = loadMain;
+        loadMain = async function (p) {
+          const r = await _lm.apply(this, arguments);
+          const w = p && p.wlog;
+          WL = w && Array.isArray(w.e) ? { v: 1, e: w.e.slice(-WL_MAX), ms: w.ms && typeof w.ms === "object" ? w.ms : {}, cut: w.cut || 0 } : { v: 1, e: [], ms: {} };
+          try {
+            wlBase = wlSig();
+          } catch (e) {
+            wlBase = null;
+          }
+          return r;
+        };
+        /* opening a project from somewhere (a file, a zip, the loader, a friend…), not start-up, undo or a room */
+        const _ld = load;
+        load = async function (p) {
+          const quiet = !restored || (typeof bkSilent !== "undefined" && bkSilent) || (typeof TG !== "undefined" && TG.applying);
+          const r = await _ld.apply(this, arguments);
+          if (!quiet) {
+            const own = p && p.wlog && Array.isArray(p.wlog.e) ? p.wlog.e.length : 0;
+            let fr = 0;
+            LAY.forEach((L) => (fr = Math.max(fr, L.k.length)));
+            WL.e.push({ t: Date.now(), w: wlWho(), a: "opened this project (" + fr + " frames, " + assets.length + " assets)" + (own < 3 ? " ⚠ it came with no work log" : ""), imp: 1, nolog: own < 3 ? 1 : 0 });
+          }
+          return r;
+        };
+        const _np = newProject;
+        newProject = function () {
+          const r = _np.apply(this, arguments);
+          WL = { v: 1, e: [{ t: Date.now(), w: wlWho(), a: "started a new project" }], ms: {} };
+          try {
+            wlBase = wlSig();
+          } catch (e) {}
+          return r;
+        };
+      }
+      const wlTime = (ms) => {
+        const m = Math.round(ms / 60000);
+        return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+      };
+      const wlWhen = (t) => {
+        const d = new Date(t);
+        return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      };
+      const wlLine = (x) => wlWhen(x.t) + " · " + x.w + ": " + x.a + (x.n > 1 ? " ×" + x.n : "");
+      let wlShow = 100;
+      function wlUi() {
+        const box = $("wlbox");
+        if (!box) return;
+        box.innerHTML = "";
+        const E = WL.e,
+          steps = E.reduce((n, x) => n + (x.n || 1), 0),
+          ppl = [...new Set(E.map((x) => x.w))],
+          act = Object.values(WL.ms).reduce((a, b) => a + b, 0),
+          imps = E.filter((x) => x.imp),
+          bad = E.filter((x) => x.nolog);
+        const sum = flxEl("div", "wlsum");
+        sum.append(
+          flxEl("b", "", "📝 " + steps.toLocaleString("en-US") + " step" + (steps === 1 ? "" : "s")),
+          flxEl("span", "", "⏱ " + wlTime(act) + " of work"),
+          flxEl("span", "", "👥 " + (ppl.length ? ppl.map((w) => w + " (" + wlTime(WL.ms[w] || 0) + ")").join(", ") : "nobody yet")),
+        );
+        if (E.length) sum.appendChild(flxEl("span", "", "🗓 started " + wlWhen(E[0].t)));
+        box.appendChild(sum);
+        if (bad.length) box.appendChild(flxEl("div", "wlbad", "⚠ " + bad.length + " time" + (bad.length === 1 ? "" : "s") + " a project with no work log was opened into this one. That part wasn't made here, so it can't be checked."));
+        else if (imps.length) box.appendChild(flxEl("div", "lbl", "📂 Opened from somewhere " + imps.length + " time" + (imps.length === 1 ? "" : "s") + " (with its log)."));
+        const list = flxEl("div", "wllist");
+        E.slice(-wlShow)
+          .reverse()
+          .forEach((x) => list.appendChild(flxEl("div", "wlrow" + (x.nolog ? " bad" : x.imp ? " imp" : ""), wlLine(x))));
+        if (!E.length) list.appendChild(flxEl("div", "lbl", "Nothing yet. Steps show up here while you work."));
+        box.appendChild(list);
+        const row = flxEl("div", "row");
+        if (E.length > wlShow) row.appendChild(flxBtn("Show more", () => ((wlShow += 300), wlUi())));
+        row.appendChild(
+          flxBtn("⬇ Download the log", () => {
+            const t = ["How “" + (PNAME || "this project") + "” was made", steps + " steps · " + wlTime(act) + " of work · " + ppl.join(", "), ""].concat(E.map(wlLine)).join("\n");
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([t], { type: "text/plain" }));
+            a.download = fileSafe(PNAME || "project") + " work log.txt";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          }),
+        );
+        box.appendChild(row);
+      }
+      setInterval(() => view === "linkup" && wlUi(), 4000);
+
+      /* ===== 💾 Save for later (v10.4, Flamey picked the file way): the exact project as a .fas.txt, opened on the other
+         device with Export › Open project or the 📂 Project loader ===== */
+      $("dsfile").onclick = () => {
+        const fn = fileSafe(PNAME || "project") + ".fas.txt";
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(proj())], { type: "text/plain" }));
+        a.download = fn;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        dsSay("💾 Saved “" + fn + "”. Put it on your other device (Google Drive, email, a USB stick…) and open it there with Export › Open project or the 📂 Project loader.");
+      };
+
+      /* ===== 👥 Rooms, v10.4 (Flamey: like "My Movie": up to 12 people, handle lag, share extensions):
+         - at most 12 people (`TG_MAX`): the host says {t:"full"} to the 13th
+         - the pencil holder sends the project as one JSON string, only when it changed, and waits longer between sends
+           when the project is big, the room is full or someone's internet is slow (`tgGap`); a receiver that is still
+           opening one project keeps only the newest one for after (`TG.next`)
+         - the host pings everyone every 3 s and shows each person's ms; 🐢 when someone is slow
+         - extensions are shared: everyone sends the ones they added (`tgExtOwn`), the host sends back all of them
+           together (`TG.extAll`), and everyone gets the missing ones lent for the room (`TG.lent`, also in localStorage
+           `oss_tglent` so they go away even if the page was closed in the room). Locks don't matter while lent. ===== */
+      const TG_MAX = 12;
+      Object.assign(TG, { ping: {}, ext: {}, extAll: [], lent: [], next: null, busy: false, lastS: "", sentT: 0, lastB: 0, tmr: 0, lendT: 0 });
+      const tgLentSave = () => {
+        try {
+          if (TG.lent.length) localStorage.setItem("oss_tglent", JSON.stringify(TG.lent));
+          else localStorage.removeItem("oss_tglent");
+        } catch (e) {}
+      };
+      const tgExtOwn = () => EXI.filter((id) => !TG.lent.includes(id));
+      function tgGap() {
+        const n = Math.max(1, Object.keys(TG.names).length - 1),
+          worst = Math.max(0, ...Object.values(TG.ping));
+        return Math.min(10000, Math.round(800 + ((TG.lastB * n) / 1e6) * 900 + worst * 2));
+      }
+      tgShare = function (force) {
+        if (!TG.peer || TG.pencil !== TG.me || TG.applying) return;
+        const now = Date.now(),
+          gap = tgGap();
+        if (force !== true && now - TG.sentT < gap) {
+          if (!TG.tmr) TG.tmr = setTimeout(() => ((TG.tmr = 0), tgShare(true)), gap - (now - TG.sentT));
+          return;
+        }
+        clearTimeout(TG.tmr);
+        TG.tmr = 0;
+        const s = JSON.stringify(proj());
+        if (s === TG.lastS) return;
+        TG.lastS = s;
+        TG.sentT = now;
+        TG.lastB = s.length;
+        tgSend({ t: "proj", p: s, from: TG.me });
+      };
+      {
+        const _ta = tgApply;
+        tgApply = async function (p) {
+          if (TG.busy) return void (TG.next = p);
+          TG.busy = true;
+          try {
+            const o = typeof p === "string" ? JSON.parse(p) : p;
+            if (typeof p === "string") TG.lastS = p;
+            await _ta.call(this, o);
+          } catch (e) {
+          } finally {
+            TG.busy = false;
+          }
+          if (TG.next) {
+            const n = TG.next;
+            TG.next = null;
+            tgApply(n);
+          }
+        };
+        const _tp = tgPass;
+        tgPass = function (to) {
+          if (TG.pencil === TG.me) tgShare(true);
+          return _tp.apply(this, arguments);
+        };
+      }
+      function tgExtApply(all) {
+        TG.extAll = all.filter((id) => EXT.some((x) => x.id === id));
+        TG.lendT = Date.now();
+        TG.lending = true;
+        try {
+          /* lent ones nobody has any more go away */
+          TG.lent.filter((id) => !TG.extAll.includes(id)).forEach((id) => {
+            const x = EXT.find((e) => e.id === id);
+            TG.lent = TG.lent.filter((i) => i !== id);
+            if (x && EXI.includes(id)) exToggle(x);
+          });
+          EXT.filter((x) => TG.extAll.includes(x.id) && !EXI.includes(x.id)).forEach((x) => {
+            exToggle(x);
+            if (EXI.includes(x.id) && !TG.lent.includes(x.id)) TG.lent.push(x.id);
+          });
+        } finally {
+          TG.lending = false;
+        }
+        tgLentSave();
+        tgUi();
+      }
+      function tgExtHost() {
+        if (!TG.host) return;
+        const all = [...new Set([...tgExtOwn(), ...Object.values(TG.ext).flat()])];
+        tgSend({ t: "exts", list: all });
+        tgExtApply(all);
+      }
+      function tgExtGiveBack() {
+        TG.lending = true;
+        try {
+          TG.lent.forEach((id) => {
+            const x = EXT.find((e) => e.id === id);
+            if (x && EXI.includes(id)) exToggle(x);
+          });
+        } finally {
+          TG.lending = false;
+        }
+        TG.lent = [];
+        TG.extAll = [];
+        tgLentSave();
+      }
+      {
+        const _om = tgOnMsg;
+        tgOnMsg = function (c, m) {
+          if (!m || typeof m !== "object") return;
+          if (m.t === "hello" && TG.host && Object.keys(TG.names).length >= TG_MAX && !TG.names[c.peer]) {
+            try {
+              c.send({ t: "full" });
+            } catch (e) {}
+            return setTimeout(() => c.close(), 400);
+          }
+          if (m.t === "full" && !TG.host) return tgLeave("That room is full (" + TG_MAX + " people). Ask them to start another room.");
+          if (m.t === "ping") return c.send({ t: "pong", at: m.at });
+          if (m.t === "pong" && TG.host) return void (TG.ping[c.peer] = Date.now() - m.at);
+          if (m.t === "pings" && !TG.host) return void ((TG.ping = m.ping || {}), tgUi());
+          if (m.t === "ext" && TG.host) {
+            TG.ext[c.peer] = Array.isArray(m.list) ? m.list : [];
+            return tgExtHost();
+          }
+          if (m.t === "exts" && !TG.host) return tgExtApply(Array.isArray(m.list) ? m.list : []);
+          if (m.t === "flush") {
+            if (TG.pencil === TG.me) {
+              tgShare(true);
+              tgSend({ t: "given" });
+            }
+            return;
+          }
+          const r = _om.apply(this, arguments);
+          if (m.t === "hello" && TG.host) c.send({ t: "exts", list: TG.extAll.length ? TG.extAll : tgExtOwn() });
+          return r;
+        };
+        const _tw = tgWire;
+        tgWire = function (c) {
+          _tw.apply(this, arguments);
+          c.on("open", () => !TG.host && c.send({ t: "ext", list: tgExtOwn() }));
+          c.on("close", () => {
+            if (TG.host) {
+              delete TG.ext[c.peer];
+              delete TG.ping[c.peer];
+              tgExtHost();
+            }
+          });
+        };
+        const _tl = tgLeave;
+        tgLeave = function () {
+          const r = _tl.apply(this, arguments);
+          clearTimeout(TG.tmr);
+          Object.assign(TG, { ping: {}, ext: {}, next: null, lastS: "", sentT: 0, tmr: 0 });
+          tgExtGiveBack();
+          return r;
+        };
+        const _tu = tgUi;
+        tgUi = function () {
+          _tu.apply(this, arguments);
+          if (!TG.peer) return;
+          const n = Object.keys(TG.names).length,
+            ms = (id) => (id === TG.me && TG.host ? "" : TG.ping[id] != null ? " · " + TG.ping[id] + " ms" : "");
+          $("tgppl").textContent = "👥 " + n + "/" + TG_MAX + ": " + Object.entries(TG.names).map(([id, nm]) => nm + ms(id)).join(", ");
+          const slow = Object.values(TG.ping).some((v) => v > 600);
+          let w = $("tglag");
+          if (!w) {
+            w = flxEl("div", "lbl");
+            w.id = "tglag";
+            $("tgppl").after(w);
+          }
+          const lent = TG.lent.map((id) => (EXT.find((x) => x.id === id) || {}).icon || "").join(" ");
+          w.textContent = (slow ? "🐢 Someone's internet is slow, so changes reach everyone a bit later. " : "") + (TG.lent.length ? "🧩 Lent to you for this room: " + lent : "");
+        };
+        setInterval(() => {
+          if (!TG.peer || !TG.host) return;
+          tgSend({ t: "ping", at: Date.now() });
+          tgSend({ t: "pings", ping: TG.ping });
+          tgUi();
+        }, 3000);
+        /* your own extension changes go to the room */
+        const _et = exToggle;
+        exToggle = function (x) {
+          const r = _et.apply(this, arguments);
+          if (TG.peer && !TG.lending) {
+            if (x && TG.lent.includes(x.id) && !EXI.includes(x.id)) (TG.lent = TG.lent.filter((i) => i !== x.id)), tgLentSave();
+            if (TG.host) tgExtHost();
+            else tgSend({ t: "ext", list: tgExtOwn() });
+          }
+          return r;
+        };
+        /* a lent 🔥 extension doesn't jump to Settings */
+        const _g = go;
+        go = function (v) {
+          if (v === "settings" && Date.now() - TG.lendT < 400) return;
+          return _g.apply(this, arguments);
+        };
+        /* lent extensions left over from a room that was closed with the page */
+        try {
+          const left = JSON.parse(localStorage.getItem("oss_tglent") || "[]");
+          if (Array.isArray(left) && left.length) {
+            TG.lent = left;
+            tgExtGiveBack();
+          }
+        } catch (e) {}
+      }
+      {
+        const _go = go;
+        go = function (v) {
+          const r = _go.apply(this, arguments);
+          if (v === "linkup") wlUi();
+          return r;
+        };
+      }
+
       flxApply();
     </script>
     <script>
@@ -27049,6 +27487,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Piece layers on this frame · top of the list is in front": ["Capas de piezas en este fotograma · lo de arriba va delante", "Στρώσεις κομματιών σε αυτό το καρέ · το πάνω είναι μπροστά", "Слои частей в этом кадре · верхняя впереди", "Camadas das peças neste quadro · o de cima fica à frente", "Calques des pièces sur cette image · le haut de la liste est devant", "Teil-Ebenen in diesem Bild · oben ist vorne", "Livelli dei pezzi in questo fotogramma · in alto è davanti", "Bu karedeki parça katmanları · listenin üstü öndedir", "Warstwy części w tej klatce · góra listy jest z przodu", "Шари частин у цьому кадрі · верхня попереду", "Lapisan bagian di bingkai ini · atas daftar ada di depan", "Lớp các mảnh ở khung này · trên cùng là ở trước", "Mga layer ng piraso sa frame na ito · ang nasa itaas ay nasa harap", "طبقات القطع في هذا الإطار · أعلى القائمة في الأمام", "इस फ़्रेम में टुकड़ों की परतें · सूची में ऊपर वाला आगे है", "このフレームのパーツのレイヤー · 上が手前", "이 프레임의 조각 레이어 · 목록 위쪽이 앞", "这一帧的部件图层 · 列表上方在前"], "Show this piece on this frame": ["Mostrar esta pieza en este fotograma", "Εμφάνιση αυτού του κομματιού σε αυτό το καρέ", "Показать эту часть в этом кадре", "Mostrar esta peça neste quadro", "Montrer cette pièce sur cette image", "Dieses Teil in diesem Bild zeigen", "Mostra questo pezzo in questo fotogramma", "Bu parçayı bu karede göster", "Pokaż tę część w tej klatce", "Показати цю частину в цьому кадрі", "Tampilkan bagian ini di bingkai ini", "Hiện mảnh này ở khung này", "Ipakita ang pirasong ito sa frame na ito", "إظهار هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा दिखाएँ", "このフレームでこのパーツを見せる", "이 프레임에서 이 조각 보이기", "在这一帧显示这个部件"], "Hide this piece on this frame": ["Ocultar esta pieza en este fotograma", "Απόκρυψη αυτού του κομματιού σε αυτό το καρέ", "Скрыть эту часть в этом кадре", "Esconder esta peça neste quadro", "Cacher cette pièce sur cette image", "Dieses Teil in diesem Bild ausblenden", "Nascondi questo pezzo in questo fotogramma", "Bu parçayı bu karede gizle", "Ukryj tę część w tej klatce", "Сховати цю частину в цьому кадрі", "Sembunyikan bagian ini di bingkai ini", "Ẩn mảnh này ở khung này", "Itago ang pirasong ito sa frame na ito", "إخفاء هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा छिपाएँ", "このフレームでこのパーツを隠す", "이 프레임에서 이 조각 숨기기", "在这一帧隐藏这个部件"], "Tap a piece to pick it, then move it with the buttons.": ["Toca una pieza para elegirla y muévela con los botones.", "Πάτησε ένα κομμάτι για να το διαλέξεις και μετακίνησέ το με τα κουμπιά.", "Нажми на часть, чтобы выбрать её, и двигай кнопками.", "Toque numa peça para escolhê-la e mova com os botões.", "Touche une pièce pour la choisir, puis déplace-la avec les boutons.", "Tippe ein Teil an, um es zu wählen, und bewege es mit den Knöpfen.", "Tocca un pezzo per sceglierlo, poi spostalo con i pulsanti.", "Seçmek için bir parçaya dokun, sonra düğmelerle taşı.", "Dotknij części, aby ją wybrać, i przesuń ją przyciskami.", "Торкнися частини, щоб вибрати її, і рухай кнопками.", "Ketuk bagian untuk memilihnya, lalu pindahkan dengan tombol.", "Chạm vào một mảnh để chọn, rồi dời nó bằng các nút.", "I-tap ang piraso para piliin, saka ilipat gamit ang mga button.", "انقر على قطعة لاختيارها ثم حرّكها بالأزرار.", "किसी टुकड़े को चुनने के लिए टैप करें, फिर बटनों से खिसकाएँ।", "パーツをタップして選び、ボタンで動かしてね。", "조각을 눌러 고른 다음 버튼으로 옮기세요.", "点一个部件选中它，再用按钮移动。"], "Forget this frame's order and hidden pieces, and stack them the way Rigs has them": ["Olvidar el orden y las piezas ocultas de este fotograma y apilarlas como en Esqueletos", "Ξέχασε τη σειρά και τα κρυμμένα κομμάτια αυτού του καρέ και στοίβαξέ τα όπως στους Σκελετούς", "Забыть порядок и скрытые части этого кадра и сложить их как в Скелетах", "Esquecer a ordem e as peças escondidas deste quadro e empilhá-las como nos Esqueletos", "Oublier l'ordre et les pièces cachées de cette image et les empiler comme dans Squelettes", "Reihenfolge und ausgeblendete Teile dieses Bildes vergessen und wie in Rigs stapeln", "Dimentica l'ordine e i pezzi nascosti di questo fotogramma e impilali come in Rig", "Bu karenin sırasını ve gizli parçalarını unut, Rigs'teki gibi diz", "Zapomnij kolejność i ukryte części tej klatki i ułóż je jak w Szkieletach", "Забути порядок і сховані частини цього кадру й скласти їх як у Скелетах", "Lupakan urutan dan bagian tersembunyi di bingkai ini, susun seperti di Rig", "Bỏ thứ tự và các mảnh bị ẩn của khung này, xếp như trong Khung xương", "Kalimutan ang ayos at nakatagong piraso ng frame na ito at isalansan gaya ng sa Rigs", "تجاهل ترتيب هذا الإطار وقطعه المخفية ورتّبها كما في الهياكل", "इस फ़्रेम का क्रम और छिपे टुकड़े भूलकर रिग्स जैसा रखें", "このフレームの順番と隠したパーツをやめて、リグと同じにする", "이 프레임의 순서와 숨긴 조각을 지우고 리그처럼 쌓기", "忘掉这一帧的顺序和隐藏的部件，按骨骼中的方式叠放"], "This character has no pieces yet.": ["Este personaje todavía no tiene piezas.", "Αυτός ο χαρακτήρας δεν έχει ακόμα κομμάτια.", "У этого персонажа пока нет частей.", "Este personagem ainda não tem peças.", "Ce personnage n'a pas encore de pièces.", "Diese Figur hat noch keine Teile.", "Questo personaggio non ha ancora pezzi.", "Bu karakterin henüz parçası yok.", "Ta postać nie ma jeszcze części.", "Цей персонаж ще не має частин.", "Karakter ini belum punya bagian.", "Nhân vật này chưa có mảnh nào.", "Wala pang piraso ang karakter na ito.", "ليس لهذه الشخصية قطع بعد.", "इस किरदार में अभी कोई टुकड़ा नहीं है।", "このキャラにはまだパーツがありません。", "이 캐릭터에는 아직 조각이 없어요.", "这个角色还没有部件。"]}); /* 📘 Piece layers in Edit video (v9.91) */
       Object.assign(I18N_T, {"Delete ALL progress": ["Borrar TODO el progreso", "Διαγραφή ΟΛΗΣ της προόδου", "Удалить ВЕСЬ прогресс", "Apagar TODO o progresso", "Effacer TOUTE la progression", "GESAMTEN Fortschritt löschen", "Elimina TUTTI i progressi", "TÜM ilerlemeyi sil", "Usuń CAŁY postęp", "Видалити ВЕСЬ прогрес", "Hapus SEMUA kemajuan", "Xóa TOÀN BỘ tiến trình", "Burahin ang LAHAT ng progreso", "حذف كل التقدم", "सारी प्रगति मिटाएँ", "すべての進み具合を消す", "모든 진행 상황 삭제", "删除全部进度"], "Deletes everything the studio saved in this browser: the project, all videos, assets, characters, files, blocks, extensions, energy, your username and settings. The studio then starts over like the very first time. This can't be undone, so use Export project or the Zipper first if you want to keep anything.": ["Borra todo lo que el estudio guardó en este navegador: el proyecto, todos los videos, recursos, personajes, archivos, bloques, extensiones, energía, tu nombre de usuario y los ajustes. Luego el estudio empieza de nuevo como la primera vez. No se puede deshacer, así que usa Exportar proyecto o el Zipper antes si quieres guardar algo.", "Διαγράφει ό,τι έχει αποθηκεύσει το στούντιο σε αυτόν τον περιηγητή: το έργο, όλα τα βίντεο, στοιχεία, χαρακτήρες, αρχεία, μπλοκ, επεκτάσεις, ενέργεια, το όνομα χρήστη και τις ρυθμίσεις. Μετά το στούντιο ξεκινά από την αρχή σαν την πρώτη φορά. Δεν αναιρείται, οπότε χρησιμοποίησε πρώτα Εξαγωγή έργου ή το Zipper αν θέλεις να κρατήσεις κάτι.", "Удаляет всё, что студия сохранила в этом браузере: проект, все видео, ассеты, персонажей, файлы, блоки, расширения, энергию, имя пользователя и настройки. Потом студия начинается заново, как в первый раз. Это нельзя отменить, поэтому сначала используй Экспорт проекта или Zipper, если хочешь что-то сохранить.", "Apaga tudo o que o estúdio guardou neste navegador: o projeto, todos os vídeos, recursos, personagens, arquivos, blocos, extensões, energia, seu nome de usuário e as configurações. Depois o estúdio começa de novo como na primeira vez. Não dá para desfazer, então use Exportar projeto ou o Zipper antes se quiser guardar algo.", "Efface tout ce que le studio a enregistré dans ce navigateur : le projet, toutes les vidéos, ressources, personnages, fichiers, blocs, extensions, l'énergie, ton nom d'utilisateur et les réglages. Le studio recommence ensuite comme la toute première fois. C'est définitif, alors utilise Exporter le projet ou le Zipper avant si tu veux garder quelque chose.", "Löscht alles, was das Studio in diesem Browser gespeichert hat: das Projekt, alle Videos, Assets, Figuren, Dateien, Blöcke, Erweiterungen, Energie, deinen Benutzernamen und die Einstellungen. Danach fängt das Studio wie beim allerersten Mal neu an. Das lässt sich nicht rückgängig machen, also nutze vorher Projekt exportieren oder den Zipper, wenn du etwas behalten willst.", "Elimina tutto ciò che lo studio ha salvato in questo browser: il progetto, tutti i video, risorse, personaggi, file, blocchi, estensioni, energia, il tuo nome utente e le impostazioni. Poi lo studio ricomincia come la prima volta. Non si può annullare, quindi usa prima Esporta progetto o lo Zipper se vuoi tenere qualcosa.", "Stüdyonun bu tarayıcıda kaydettiği her şeyi siler: proje, tüm videolar, varlıklar, karakterler, dosyalar, bloklar, eklentiler, enerji, kullanıcı adın ve ayarlar. Sonra stüdyo ilk seferdeki gibi baştan başlar. Geri alınamaz, bir şey saklamak istiyorsan önce Projeyi dışa aktar'ı veya Zipper'ı kullan.", "Usuwa wszystko, co studio zapisało w tej przeglądarce: projekt, wszystkie filmy, zasoby, postacie, pliki, bloki, rozszerzenia, energię, nazwę użytkownika i ustawienia. Potem studio zaczyna od nowa jak za pierwszym razem. Nie da się tego cofnąć, więc najpierw użyj Eksportu projektu lub Zippera, jeśli chcesz coś zachować.", "Видаляє все, що студія зберегла в цьому браузері: проєкт, усі відео, ресурси, персонажів, файли, блоки, розширення, енергію, ім'я користувача й налаштування. Потім студія починається заново, як уперше. Це не можна скасувати, тож спершу скористайся Експортом проєкту або Zipper, якщо хочеш щось зберегти.", "Menghapus semua yang disimpan studio di browser ini: proyek, semua video, aset, karakter, file, blok, ekstensi, energi, nama pengguna, dan pengaturan. Lalu studio mulai lagi seperti pertama kali. Ini tidak bisa dibatalkan, jadi pakai Ekspor proyek atau Zipper dulu kalau ingin menyimpan sesuatu.", "Xóa mọi thứ studio đã lưu trong trình duyệt này: dự án, tất cả video, tài nguyên, nhân vật, tệp, khối, tiện ích mở rộng, năng lượng, tên người dùng và cài đặt. Sau đó studio bắt đầu lại như lần đầu tiên. Không thể hoàn tác, nên hãy dùng Xuất dự án hoặc Zipper trước nếu muốn giữ lại gì đó.", "Binubura ang lahat ng na-save ng studio sa browser na ito: ang proyekto, lahat ng video, asset, karakter, file, block, extension, enerhiya, username mo at mga setting. Pagkatapos ay magsisimula ulit ang studio na parang unang beses. Hindi na ito maibabalik, kaya gamitin muna ang I-export ang proyekto o ang Zipper kung may gusto kang itago.", "يحذف كل ما حفظه الاستوديو في هذا المتصفح: المشروع وكل الفيديوهات والأصول والشخصيات والملفات والكتل والإضافات والطاقة واسم المستخدم والإعدادات. ثم يبدأ الاستوديو من جديد كأول مرة. لا يمكن التراجع عن ذلك، لذا استخدم تصدير المشروع أو Zipper أولًا إن أردت الاحتفاظ بشيء.", "स्टूडियो ने इस ब्राउज़र में जो कुछ भी सहेजा है सब मिटा देता है: प्रोजेक्ट, सारे वीडियो, एसेट, किरदार, फ़ाइलें, ब्लॉक, एक्सटेंशन, ऊर्जा, आपका यूज़रनेम और सेटिंग्स। फिर स्टूडियो पहली बार की तरह नए सिरे से शुरू होता है। इसे वापस नहीं किया जा सकता, इसलिए कुछ रखना हो तो पहले प्रोजेक्ट एक्सपोर्ट या Zipper इस्तेमाल करें।", "スタジオがこのブラウザに保存したものをすべて消します：プロジェクト、すべての動画、素材、キャラクター、ファイル、ブロック、拡張機能、エネルギー、ユーザー名、設定。そのあとスタジオは初めてのときのように最初から始まります。元に戻せないので、残したいものがあれば先にプロジェクトの書き出しかZipperを使ってください。", "스튜디오가 이 브라우저에 저장한 모든 것을 지웁니다: 프로젝트, 모든 영상, 에셋, 캐릭터, 파일, 블록, 확장 기능, 에너지, 사용자 이름과 설정. 그런 다음 스튜디오가 처음처럼 다시 시작됩니다. 되돌릴 수 없으니 남기고 싶은 것이 있으면 먼저 프로젝트 내보내기나 Zipper를 사용하세요.", "删除工作室在此浏览器中保存的一切：项目、所有视频、素材、角色、文件、积木、扩展、能量、你的用户名和设置。然后工作室会像第一次那样重新开始。此操作无法撤销，如果想保留什么，请先使用导出项目或 Zipper。"], "Type DELETE to be sure:": ["Escribe DELETE para estar seguro:", "Γράψε DELETE για σιγουριά:", "Напиши DELETE, чтобы подтвердить:", "Digite DELETE para ter certeza:", "Tape DELETE pour confirmer :", "Tippe DELETE zur Sicherheit:", "Scrivi DELETE per conferma:", "Emin olmak için DELETE yaz:", "Wpisz DELETE, aby potwierdzić:", "Напиши DELETE, щоб підтвердити:", "Ketik DELETE untuk memastikan:", "Gõ DELETE để chắc chắn:", "I-type ang DELETE para sigurado:", "اكتب DELETE للتأكيد:", "पक्का करने के लिए DELETE लिखें:", "確認のため DELETE と入力:", "확인하려면 DELETE를 입력하세요:", "输入 DELETE 以确认："], "Delete everything": ["Borrar todo", "Διαγραφή όλων", "Удалить всё", "Apagar tudo", "Tout effacer", "Alles löschen", "Elimina tutto", "Her şeyi sil", "Usuń wszystko", "Видалити все", "Hapus semua", "Xóa tất cả", "Burahin lahat", "حذف كل شيء", "सब मिटाएँ", "すべて消す", "모두 삭제", "全部删除"], "Deleting everything…": ["Borrando todo…", "Διαγραφή όλων…", "Удаляю всё…", "Apagando tudo…", "Effacement de tout…", "Alles wird gelöscht…", "Elimino tutto…", "Her şey siliniyor…", "Usuwam wszystko…", "Видаляю все…", "Menghapus semua…", "Đang xóa tất cả…", "Binubura lahat…", "جارٍ حذف كل شيء…", "सब मिटाया जा रहा है…", "すべて消しています…", "모두 삭제하는 중…", "正在全部删除…"]});
       Object.assign(I18N_T, {"Share data with a friend": ["Compartir datos con un amigo", "Κοινοποίηση δεδομένων με φίλο", "Поделиться данными с другом", "Compartilhar dados com um amigo", "Partager des données avec un ami", "Daten mit einem Freund teilen", "Condividi dati con un amico", "Bir arkadaşla veri paylaş", "Udostępnij dane znajomemu", "Поділитися даними з другом", "Bagikan data dengan teman", "Chia sẻ dữ liệu với bạn", "Magbahagi ng data sa kaibigan", "شارك البيانات مع صديق", "किसी दोस्त के साथ डेटा शेयर करें", "友だちとデータを共有", "친구와 데이터 공유", "与朋友共享数据"], "You and your friend type the same code and tap Connect. Then pick what to send: the project, characters, block scripts, particles, hitboxes, files, the website or the song. Your friend chooses what to take. It goes straight from computer to computer.": ["Tú y tu amigo escriben el mismo código y tocan Conectar. Luego elige qué enviar: el proyecto, personajes, scripts de bloques, partículas, hitboxes, archivos, el sitio web o la canción. Tu amigo elige qué tomar. Va directo de computadora a computadora.", "Εσύ και ο φίλος σου γράφετε τον ίδιο κωδικό και πατάτε Σύνδεση. Μετά διάλεξε τι θα στείλεις: το έργο, χαρακτήρες, σενάρια μπλοκ, σωματίδια, hitboxes, αρχεία, τον ιστότοπο ή το τραγούδι. Ο φίλος σου διαλέγει τι θα πάρει. Πηγαίνει κατευθείαν από υπολογιστή σε υπολογιστή.", "Ты и твой друг вводите один и тот же код и нажимаете Подключиться. Потом выбери, что отправить: проект, персонажей, скрипты блоков, частицы, хитбоксы, файлы, сайт или песню. Друг сам выбирает, что взять. Всё идёт напрямую с компьютера на компьютер.", "Você e seu amigo digitam o mesmo código e tocam em Conectar. Depois escolha o que enviar: o projeto, personagens, scripts de blocos, partículas, hitboxes, arquivos, o site ou a música. Seu amigo escolhe o que pegar. Vai direto de computador para computador.", "Toi et ton ami tapez le même code et appuyez sur Connecter. Choisis ensuite quoi envoyer : le projet, des personnages, des scripts de blocs, des particules, des hitbox, des fichiers, le site ou la chanson. Ton ami choisit ce qu'il prend. Ça va directement d'un ordinateur à l'autre.", "Du und dein Freund tippt denselben Code ein und tippt auf Verbinden. Dann wähle, was du senden willst: das Projekt, Figuren, Blockskripte, Partikel, Hitboxen, Dateien, die Website oder das Lied. Dein Freund wählt, was er nimmt. Es geht direkt von Computer zu Computer.", "Tu e il tuo amico scrivete lo stesso codice e toccate Connetti. Poi scegli cosa inviare: il progetto, personaggi, script a blocchi, particelle, hitbox, file, il sito o la canzone. Il tuo amico sceglie cosa prendere. Va direttamente da computer a computer.", "Sen ve arkadaşın aynı kodu yazıp Bağlan'a dokunun. Sonra ne göndereceğini seç: proje, karakterler, blok betikleri, parçacıklar, hitbox'lar, dosyalar, web sitesi ya da şarkı. Arkadaşın neyi alacağını seçer. Doğrudan bilgisayardan bilgisayara gider.", "Ty i twój znajomy wpisujecie ten sam kod i klikacie Połącz. Potem wybierz, co wysłać: projekt, postacie, skrypty bloków, cząsteczki, hitboxy, pliki, stronę lub piosenkę. Znajomy wybiera, co weźmie. Idzie prosto z komputera do komputera.", "Ти й твій друг вводите той самий код і натискаєте Під'єднатися. Потім вибери, що надіслати: проєкт, персонажів, скрипти блоків, частинки, хітбокси, файли, сайт або пісню. Друг сам вибирає, що взяти. Усе йде напряму з комп'ютера на комп'ютер.", "Kamu dan temanmu mengetik kode yang sama lalu ketuk Hubungkan. Lalu pilih apa yang dikirim: proyek, karakter, skrip blok, partikel, hitbox, file, situs web, atau lagu. Temanmu memilih apa yang diambil. Langsung dari komputer ke komputer.", "Bạn và bạn của bạn gõ cùng một mã rồi chạm Kết nối. Sau đó chọn thứ cần gửi: dự án, nhân vật, kịch bản khối, hạt, hitbox, tệp, trang web hoặc bài hát. Bạn của bạn chọn thứ muốn lấy. Dữ liệu đi thẳng từ máy này sang máy kia.", "Ikaw at ang kaibigan mo ay mag-type ng parehong code at pindutin ang Kumonekta. Pagkatapos piliin kung ano ang ipapadala: ang proyekto, mga karakter, block script, particle, hitbox, file, ang website o ang kanta. Ang kaibigan mo ang pipili kung ano ang kukunin. Diretso ito mula computer papunta sa computer.", "اكتب أنت وصديقك الرمز نفسه واضغطا اتصال. ثم اختر ما تريد إرساله: المشروع أو الشخصيات أو نصوص الكتل أو الجزيئات أو صناديق الاصطدام أو الملفات أو الموقع أو الأغنية. يختار صديقك ما يأخذه. ينتقل مباشرة من حاسوب إلى حاسوب.", "आप और आपका दोस्त एक ही कोड लिखें और कनेक्ट दबाएँ। फिर चुनें क्या भेजना है: प्रोजेक्ट, किरदार, ब्लॉक स्क्रिप्ट, पार्टिकल, हिटबॉक्स, फ़ाइलें, वेबसाइट या गाना। आपका दोस्त चुनता है क्या लेना है। यह सीधे एक कंप्यूटर से दूसरे पर जाता है।", "あなたと友だちが同じコードを入力して「接続」を押します。それから送るものを選びます：プロジェクト、キャラクター、ブロックのスクリプト、パーティクル、ヒットボックス、ファイル、ウェブサイト、曲。何を受け取るかは友だちが選びます。パソコンからパソコンへ直接届きます。", "너와 친구가 같은 코드를 입력하고 연결을 누르세요. 그런 다음 보낼 것을 고르세요: 프로젝트, 캐릭터, 블록 스크립트, 파티클, 히트박스, 파일, 웹사이트 또는 노래. 무엇을 받을지는 친구가 고릅니다. 컴퓨터에서 컴퓨터로 바로 갑니다.", "你和朋友输入同一个代码并点击连接。然后选择要发送的内容：项目、角色、积木脚本、粒子、碰撞框、文件、网站或歌曲。你的朋友选择要接收的内容。数据直接从一台电脑传到另一台电脑。"], "Same code as your friend": ["El mismo código que tu amigo", "Ίδιος κωδικός με τον φίλο σου", "Тот же код, что у друга", "O mesmo código do seu amigo", "Le même code que ton ami", "Derselbe Code wie dein Freund", "Lo stesso codice del tuo amico", "Arkadaşınla aynı kod", "Ten sam kod co znajomy", "Той самий код, що в друга", "Kode yang sama dengan temanmu", "Cùng mã với bạn của bạn", "Parehong code ng kaibigan mo", "نفس رمز صديقك", "दोस्त वाला ही कोड", "友だちと同じコード", "친구와 같은 코드", "和朋友相同的代码"], "Connect": ["Conectar", "Σύνδεση", "Подключиться", "Conectar", "Connecter", "Verbinden", "Connetti", "Bağlan", "Połącz", "Під'єднатися", "Hubungkan", "Kết nối", "Kumonekta", "اتصال", "कनेक्ट", "接続", "연결", "连接"], "Secret code": ["Código secreto", "Μυστικός κωδικός", "Секретный код", "Código secreto", "Code secret", "Geheimcode", "Codice segreto", "Gizli kod", "Tajny kod", "Секретний код", "Kode rahasia", "Mã bí mật", "Lihim na code", "الرمز السري", "गुप्त कोड", "秘密のコード", "비밀 코드", "秘密代码"], "Unlock with the code": ["Desbloquear con el código", "Ξεκλείδωμα με τον κωδικό", "Открыть с кодом", "Desbloquear com o código", "Débloquer avec le code", "Mit dem Code freischalten", "Sblocca con il codice", "Kodla kilidi aç", "Odblokuj kodem", "Відкрити з кодом", "Buka dengan kode", "Mở khóa bằng mã", "I-unlock gamit ang code", "افتح بالرمز", "कोड से अनलॉक करें", "コードで解除", "코드로 잠금 해제", "用代码解锁"]});
+      Object.assign(I18N_T, {"For later": ["Para después", "Για αργότερα", "На потом", "Para depois", "Pour plus tard", "Für später", "Per dopo", "Sonrası için", "Na później", "На потім", "Untuk nanti", "Để sau", "Para mamaya", "لوقت لاحق", "बाद के लिए", "あとで", "나중에", "以后用"], "Your other device isn't on yet? Save the project as a file, put it there (Google Drive, email, a USB stick…) and open it with Export › Open project or the 📂 Project loader. It's the exact same project.": ["¿Tu otro dispositivo aún no está encendido? Guarda el proyecto como archivo, llévalo allí (Google Drive, correo, una memoria USB…) y ábrelo con Exportar › Abrir proyecto o el 📂 Cargador de proyectos. Es exactamente el mismo proyecto.", "Η άλλη σου συσκευή δεν είναι ανοιχτή ακόμα; Αποθήκευσε το έργο ως αρχείο, βάλ' το εκεί (Google Drive, email, USB…) και άνοιξέ το με Εξαγωγή › Άνοιγμα έργου ή με τον 📂 Φορτωτή έργων. Είναι ακριβώς το ίδιο έργο.", "Другое устройство ещё не включено? Сохрани проект как файл, перенеси его туда (Google Диск, почта, флешка…) и открой через Экспорт › Открыть проект или 📂 Загрузчик проектов. Это точно тот же проект.", "Seu outro dispositivo ainda não está ligado? Salve o projeto como arquivo, leve-o para lá (Google Drive, e-mail, pen drive…) e abra com Exportar › Abrir projeto ou o 📂 Carregador de projetos. É exatamente o mesmo projeto.", "Ton autre appareil n'est pas encore allumé ? Enregistre le projet comme fichier, mets-le dessus (Google Drive, e-mail, clé USB…) et ouvre-le avec Exporter › Ouvrir un projet ou le 📂 Chargeur de projets. C'est exactement le même projet.", "Dein anderes Gerät ist noch nicht an? Speichere das Projekt als Datei, bring sie dorthin (Google Drive, E-Mail, USB-Stick…) und öffne sie mit Exportieren › Projekt öffnen oder dem 📂 Projekt-Lader. Es ist genau dasselbe Projekt.", "L'altro dispositivo non è ancora acceso? Salva il progetto come file, portalo lì (Google Drive, e-mail, chiavetta USB…) e aprilo con Esporta › Apri progetto o con il 📂 Caricatore di progetti. È esattamente lo stesso progetto.", "Diğer cihazın henüz açık değil mi? Projeyi dosya olarak kaydet, oraya koy (Google Drive, e-posta, USB bellek…) ve Dışa aktar › Proje aç ya da 📂 Proje yükleyici ile aç. Tamamen aynı proje.", "Twoje drugie urządzenie nie jest jeszcze włączone? Zapisz projekt jako plik, przenieś go tam (Dysk Google, e-mail, pendrive…) i otwórz przez Eksport › Otwórz projekt albo 📂 Ładowarkę projektów. To dokładnie ten sam projekt.", "Інший пристрій ще не ввімкнений? Збережи проєкт як файл, перенеси його туди (Google Диск, пошта, флешка…) і відкрий через Експорт › Відкрити проєкт або 📂 Завантажувач проєктів. Це точно той самий проєкт.", "Perangkat lainmu belum menyala? Simpan proyek sebagai file, pindahkan ke sana (Google Drive, email, flashdisk…) lalu buka dengan Ekspor › Buka proyek atau 📂 Pemuat proyek. Proyeknya persis sama.", "Thiết bị kia của bạn chưa bật? Lưu dự án thành tệp, đưa sang đó (Google Drive, email, USB…) rồi mở bằng Xuất › Mở dự án hoặc 📂 Trình tải dự án. Đó chính xác là cùng một dự án.", "Hindi pa bukas ang isa mong device? I-save ang proyekto bilang file, ilagay doon (Google Drive, email, USB…) at buksan gamit ang I-export › Buksan ang proyekto o ang 📂 Project loader. Eksaktong parehong proyekto ito.", "جهازك الآخر ليس مشغلًا بعد؟ احفظ المشروع كملف، وانقله إليه (Google Drive أو البريد أو ذاكرة USB…) وافتحه من تصدير › فتح مشروع أو من 📂 محمّل المشاريع. إنه المشروع نفسه تمامًا.", "आपका दूसरा डिवाइस अभी चालू नहीं है? प्रोजेक्ट को फ़ाइल के रूप में सहेजें, उसे वहाँ ले जाएँ (Google Drive, ईमेल, USB…) और एक्सपोर्ट › प्रोजेक्ट खोलें या 📂 प्रोजेक्ट लोडर से खोलें। यह बिल्कुल वही प्रोजेक्ट है।", "もう一つの端末がまだ使えない？プロジェクトをファイルとして保存し、そちらに移して（Google ドライブ、メール、USBメモリ…）、書き出し › プロジェクトを開く か 📂 プロジェクトローダーで開いてください。まったく同じプロジェクトです。", "다른 기기가 아직 켜져 있지 않나요? 프로젝트를 파일로 저장해 그쪽으로 옮기고(구글 드라이브, 이메일, USB…) 내보내기 › 프로젝트 열기나 📂 프로젝트 로더로 여세요. 완전히 같은 프로젝트입니다.", "另一台设备还没开？把项目保存为文件，放到那台设备上（Google 云端硬盘、邮件、U 盘…），再用 导出 › 打开项目 或 📂 项目加载器 打开。完全是同一个项目。"], "Save the project as a file": ["Guardar el proyecto como archivo", "Αποθήκευση του έργου ως αρχείο", "Сохранить проект как файл", "Salvar o projeto como arquivo", "Enregistrer le projet comme fichier", "Projekt als Datei speichern", "Salva il progetto come file", "Projeyi dosya olarak kaydet", "Zapisz projekt jako plik", "Зберегти проєкт як файл", "Simpan proyek sebagai file", "Lưu dự án thành tệp", "I-save ang proyekto bilang file", "احفظ المشروع كملف", "प्रोजेक्ट को फ़ाइल के रूप में सहेजें", "プロジェクトをファイルとして保存", "프로젝트를 파일로 저장", "将项目保存为文件"], "How it was made": ["Cómo se hizo", "Πώς φτιάχτηκε", "Как это сделано", "Como foi feito", "Comment il a été fait", "Wie es gemacht wurde", "Come è stato fatto", "Nasıl yapıldı", "Jak to powstało", "Як це зроблено", "Cara pembuatannya", "Nó được làm thế nào", "Paano ito ginawa", "كيف صُنع", "यह कैसे बना", "どうやって作られたか", "어떻게 만들어졌나", "制作过程"], "The studio writes down every step of the project: who did it and when. The log goes inside the project, so whoever gets it can see how it was made. For contests: a real project has lots of small steps; a project dropped in from somewhere else gets a ⚠.": ["El estudio anota cada paso del proyecto: quién lo hizo y cuándo. El registro va dentro del proyecto, así que quien lo reciba puede ver cómo se hizo. Para concursos: un proyecto real tiene muchos pasos pequeños; un proyecto traído de otro lado recibe un ⚠.", "Το στούντιο σημειώνει κάθε βήμα του έργου: ποιος το έκανε και πότε. Το ημερολόγιο μπαίνει μέσα στο έργο, οπότε όποιος το πάρει βλέπει πώς φτιάχτηκε. Για διαγωνισμούς: ένα αληθινό έργο έχει πολλά μικρά βήματα· ένα έργο που ήρθε από αλλού παίρνει ⚠.", "Студия записывает каждый шаг проекта: кто сделал и когда. Журнал хранится внутри проекта, так что любой, кто его получит, увидит, как он сделан. Для конкурсов: у настоящего проекта много маленьких шагов; проект, принесённый откуда-то ещё, получает ⚠.", "O estúdio anota cada passo do projeto: quem fez e quando. O registro vai dentro do projeto, então quem o receber vê como foi feito. Para concursos: um projeto de verdade tem muitos passos pequenos; um projeto trazido de outro lugar recebe um ⚠.", "Le studio note chaque étape du projet : qui l'a faite et quand. Le journal est dans le projet, donc celui qui le reçoit voit comment il a été fait. Pour les concours : un vrai projet a plein de petites étapes ; un projet venu d'ailleurs reçoit un ⚠.", "Das Studio schreibt jeden Schritt des Projekts auf: wer ihn gemacht hat und wann. Das Protokoll steckt im Projekt, also sieht jeder, der es bekommt, wie es gemacht wurde. Für Wettbewerbe: Ein echtes Projekt hat viele kleine Schritte; ein Projekt, das von woanders kommt, bekommt ein ⚠.", "Lo studio annota ogni passo del progetto: chi l'ha fatto e quando. Il registro sta dentro il progetto, quindi chi lo riceve vede come è stato fatto. Per i concorsi: un progetto vero ha tanti piccoli passi; un progetto arrivato da fuori riceve un ⚠.", "Stüdyo projenin her adımını yazar: kim yaptı ve ne zaman. Kayıt projenin içinde durur, böylece onu alan herkes nasıl yapıldığını görür. Yarışmalar için: gerçek bir projede birçok küçük adım olur; başka yerden getirilen bir proje ⚠ alır.", "Studio zapisuje każdy krok projektu: kto go zrobił i kiedy. Dziennik jest w projekcie, więc każdy, kto go dostanie, zobaczy, jak powstał. Na konkursy: prawdziwy projekt ma mnóstwo małych kroków; projekt wrzucony skądinąd dostaje ⚠.", "Студія записує кожен крок проєкту: хто зробив і коли. Журнал зберігається в проєкті, тож кожен, хто його отримає, побачить, як він зроблений. Для конкурсів: справжній проєкт має багато маленьких кроків; проєкт, принесений звідкись, отримує ⚠.", "Studio mencatat setiap langkah proyek: siapa yang melakukannya dan kapan. Catatannya ada di dalam proyek, jadi siapa pun yang menerimanya bisa melihat cara pembuatannya. Untuk kontes: proyek asli punya banyak langkah kecil; proyek yang dimasukkan dari tempat lain mendapat ⚠.", "Studio ghi lại từng bước của dự án: ai làm và khi nào. Nhật ký nằm trong dự án, nên ai nhận được cũng xem được nó được làm thế nào. Cho cuộc thi: dự án thật có rất nhiều bước nhỏ; dự án mang từ nơi khác vào sẽ bị ⚠.", "Isinusulat ng studio ang bawat hakbang ng proyekto: sino ang gumawa at kailan. Nasa loob ng proyekto ang log, kaya makikita ng sinumang makakuha nito kung paano ito ginawa. Para sa mga paligsahan: maraming maliliit na hakbang ang totoong proyekto; ang proyektong galing sa ibang lugar ay may ⚠.", "يدوّن الاستوديو كل خطوة في المشروع: من قام بها ومتى. السجل محفوظ داخل المشروع، فيرى كل من يحصل عليه كيف صُنع. للمسابقات: المشروع الحقيقي فيه خطوات صغيرة كثيرة؛ والمشروع الذي جاء من مكان آخر يحصل على ⚠.", "स्टूडियो प्रोजेक्ट का हर कदम लिखता है: किसने किया और कब। लॉग प्रोजेक्ट के अंदर रहता है, इसलिए जिसे भी यह मिले वह देख सकता है कि यह कैसे बना। प्रतियोगिताओं के लिए: असली प्रोजेक्ट में बहुत सारे छोटे कदम होते हैं; कहीं और से लाए गए प्रोजेक्ट पर ⚠ लगता है।", "スタジオはプロジェクトのすべての手順を記録します：だれがいつしたか。記録はプロジェクトの中に入るので、受け取った人はどうやって作られたかを見られます。コンテスト向け：本物のプロジェクトには小さな手順がたくさんあります。よそから持ち込まれたプロジェクトには ⚠ が付きます。", "스튜디오는 프로젝트의 모든 단계를 기록합니다: 누가, 언제 했는지. 기록은 프로젝트 안에 들어가므로 받은 사람은 어떻게 만들어졌는지 볼 수 있습니다. 대회용: 진짜 프로젝트에는 작은 단계가 많고, 다른 곳에서 가져온 프로젝트에는 ⚠가 붙습니다.", "工作室会记下项目的每一步：谁做的、什么时候做的。记录保存在项目里，所以拿到项目的人都能看到它是怎么做出来的。用于比赛：真正的项目有很多小步骤；从别处直接放进来的项目会被标上 ⚠。"]});
       const LANGS = [["en", "English"], ["es", "Español"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["tr", "Türkçe"], ["pl", "Polski"], ["id", "Bahasa Indonesia"], ["vi", "Tiếng Việt"], ["fil", "Filipino"], ["el", "Ελληνικά"], ["ru", "Русский"], ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"]];
       const LCODES = ["es", "el", "ru", "pt", "fr", "de", "it", "tr", "pl", "uk", "id", "vi", "fil", "ar", "hi", "ja", "ko", "zh"]; /* the order of the words in I18N_T */
       /* 🎬 Separate Videos (v9.78) */
