@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.5</div>
+      <div id="studiover">Version 10.51</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -1367,11 +1367,6 @@
           <button id="setupicx" hidden>Remove picture</button>
         </div>
         <div class="lbl" style="margin-bottom: 14px">Shown on the main menu, and filled into every “your name” box (Video sharer, Share a project, Make it together, Extension creator) and the Credits outro.</div>
-        <div class="lbl">☁ Google Drive sync</div>
-        <div class="lbl">Keep your project the same on every device: it's saved in your own Google Drive, and every device where you sign in with the same Google account gets the newest one by itself.</div>
-        <div class="row" id="gdrow" style="align-items: center"><button id="gdin" class="g">Sign in with Google</button><button id="gdnow" hidden>☁ Sync now</button><button id="gdout" hidden>Sign out</button><label style="display: flex; align-items: center; gap: 4px"><input type="checkbox" id="gdauto" checked /> Sync by itself</label></div>
-        <label class="sl" id="gdcrow">Google client ID (from Google Cloud, ends in .apps.googleusercontent.com)<input type="text" id="gdclient" maxlength="120" autocomplete="off" /></label>
-        <div class="lbl" id="gdmsg" style="margin-bottom: 14px"></div>
         <div class="lbl">🌐 Language</div>
         <label class="sl">Words in the studio · your own texts, names and blocks stay as you wrote them<select id="setlang"></select></label>
         <div class="lbl" style="margin-top: 14px">🔤 Studio font</div>
@@ -23368,7 +23363,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           "#fwbox textarea,#fmbox textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px}",
           ".pldrop{border:3px dashed #66ffe3;border-radius:14px 18px 12px 16px;padding:22px 12px;text-align:center;margin:8px 0;font-size:18px}.pldrop.on{background:rgba(102,255,227,.15)}",
           "#plpaste{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace !important;font-size:12px;margin:4px 0}",
-          "#gdchip{position:fixed;right:12px;bottom:12px;z-index:9998;padding:6px 14px}",
           ".wlsum{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}.wlbad{color:#ff8a8a;margin:4px 0}.wllist{max-height:320px;overflow:auto;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:6px 0;background:rgba(0,0,0,.15)}.wlrow{padding:2px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:14px}.wlrow.imp{color:#9fd8ff}.wlrow.bad{color:#ff8a8a}",
           ".flxcnt{margin-top:8px;font-size:18px;color:#ffcf4a}.flxkey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.flxkey input{flex:0 1 200px}.dslist{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;max-height:260px;overflow:auto}.dsrow{display:flex;align-items:center;gap:4px;cursor:pointer}",
           ".plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px solid #392b6d;border-radius:10px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.04)}.plrow.done{opacity:.7}.plrow .lbl{display:inline;margin:0}.plrow button{padding:2px 10px}",
@@ -26721,7 +26715,22 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         box.innerHTML = "";
         box.appendChild(flxEl("div", "ph", "📂 Project loader"));
         box.appendChild(flxEl("div", "lbl", "Load JSONs into the studio: projects, characters, block scripts, particles, hitboxes, extensions, websites and songs (from the Zipper, Export project or anywhere). Choose them, drop them here, or paste one."));
-        const drop = flxEl("div", "pldrop", "Drop .json files here");
+        /* moving a project to another device (v10.51, Flamey: "let's just use the Project loader" instead of Google Drive):
+           save it here, open the file with the Project loader on the other device */
+        const mv = flxEl("div", "row");
+        mv.append(
+          flxBtn("💾 Save this project for another device", () => {
+            const fn = fileSafe(PNAME || "project") + ".fas.txt";
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(proj())], { type: "text/plain" }));
+            a.download = fn;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            say("plmsg", "💾 Saved “" + fn + "”. Put it on your other device (Google Drive, email, a USB stick…), then open the 📂 Project loader there and choose or drop the file.");
+          }),
+        );
+        box.appendChild(mv);
+        const drop = flxEl("div", "pldrop", "Drop .json or .fas.txt files here");
         const fi = document.createElement("input");
         fi.type = "file";
         fi.multiple = true;
@@ -27523,315 +27532,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
 
-      /* ===== ☁ Google Drive sync (v10.5, Flamey: "both devices are separate", picked Google Drive). Settings › ☁ Google
-         Drive sync. Sign in with Google (Google Identity Services token popup, scope drive.file = only files the studio
-         made); the open project is kept as one file "Flamey's Animation Studio project.json" (appProperties fas=project)
-         in the person's own Drive. GDS (localStorage oss_gd) = {on, id, rev = Drive's modifiedTime at the last sync,
-         dirty = changed here since, auto}. Changes upload 15 s after saving; every 60 s (and when the page comes back)
-         a newer Drive file from another device opens by itself when nothing here changed; if both changed it asks
-         (and saves this device's one as a file first). Tokens last an hour and need a tap to get (a popup), so after
-         a reload the first tap anywhere reconnects (`gdFirst`), or the ☁ chip. The OAuth client ID is public:
-         GD_CLIENT_DEF, or pasted in Settings (oss_gdclient) until it is filled in. The downloaded desktop app can't sign
-         in to Google (Google blocks sign-in inside apps like that); the browser-installed app can. ===== */
-      const GD_CLIENT_DEF = "";
-      const GD_API = "https://www.googleapis.com/drive/v3",
-        GD_UP = "https://www.googleapis.com/upload/drive/v3";
-      const GD = { tok: null, exp: 0, lib: null, busy: false, timer: 0, applying: false };
-      let GDS = { auto: true };
-      try {
-        GDS = { auto: true, ...(JSON.parse(localStorage.getItem("oss_gd") || "{}") || {}) };
-      } catch (e) {}
-      const gdSave = () => {
-        try {
-          localStorage.setItem("oss_gd", JSON.stringify(GDS));
-        } catch (e) {}
-      };
-      const gdClient = () => {
-        if (GD_CLIENT_DEF) return GD_CLIENT_DEF;
-        try {
-          return (localStorage.getItem("oss_gdclient") || "").trim();
-        } catch (e) {
-          return "";
-        }
-      };
-      const gdDesk = () => /Electron/i.test(navigator.userAgent);
-      const gdSay = (t) => {
-        if ($("gdmsg")) $("gdmsg").textContent = t;
-      };
-      const gdLibOk = () => !!(window.google && google.accounts && google.accounts.oauth2);
-      function gdLib() {
-        if (gdLibOk()) return Promise.resolve();
-        return (
-          GD.lib ||
-          (GD.lib = new Promise((res, rej) => {
-            const s = document.createElement("script");
-            s.src = "https://accounts.google.com/gsi/client";
-            s.async = true;
-            s.onload = res;
-            s.onerror = () => {
-              GD.lib = null;
-              rej(new Error("Couldn't reach Google. Check your internet."));
-            };
-            document.head.appendChild(s);
-          }))
-        );
-      }
-      /* the popup must open straight from a tap, so the library has to be loaded already */
-      function gdAsk(prompt) {
-        return new Promise((res, rej) => {
-          if (!gdLibOk()) return rej(new Error("Google isn't ready yet. Tap again in a moment."));
-          const c = google.accounts.oauth2.initTokenClient({
-            client_id: gdClient(),
-            scope: "https://www.googleapis.com/auth/drive.file",
-            callback: (r) => {
-              if (r && r.access_token) {
-                GD.tok = r.access_token;
-                GD.exp = Date.now() + (+r.expires_in || 3600) * 1000;
-                GDS.on = true;
-                gdSave();
-                gdUi();
-                res(GD.tok);
-              } else rej(new Error((r && (r.error_description || r.error)) || "Google didn't sign you in."));
-            },
-            error_callback: (e) => rej(new Error(e && e.type === "popup_closed" ? "The Google window was closed." : e && e.type === "popup_failed_to_open" ? "The browser blocked Google's window. Allow pop-ups for this site and try again." : "Google didn't sign you in.")),
-          });
-          c.requestAccessToken({ prompt: prompt || "" });
-        });
-      }
-      const gdLive = () => !!GD.tok && Date.now() < GD.exp - 60000;
-      async function gdFetch(url, opt) {
-        if (!gdLive()) throw new Error("Tap ☁ Sync now to connect to Google Drive again.");
-        const r = await fetch(url, { ...(opt || {}), headers: { ...((opt && opt.headers) || {}), Authorization: "Bearer " + GD.tok } });
-        if (r.status === 401) {
-          GD.tok = null;
-          gdUi();
-          throw new Error("Google signed you out. Tap ☁ Sync now.");
-        }
-        if (!r.ok) {
-          let m = "";
-          try {
-            m = ((await r.json()).error || {}).message || "";
-          } catch (e) {}
-          const err = new Error("Google Drive said " + r.status + (m ? ": " + m : ""));
-          err.status = r.status;
-          throw err;
-        }
-        return r;
-      }
-      async function gdFind() {
-        if (GDS.id) {
-          try {
-            const j = await (await gdFetch(GD_API + "/files/" + GDS.id + "?fields=id,modifiedTime,trashed,size")).json();
-            if (!j.trashed) return j;
-          } catch (e) {
-            if (e.status !== 404) throw e;
-          }
-        }
-        const q = encodeURIComponent("appProperties has { key='fas' and value='project' } and trashed=false");
-        const j = await (await gdFetch(GD_API + "/files?q=" + q + "&orderBy=modifiedTime%20desc&pageSize=5&fields=files(id,modifiedTime,size)")).json();
-        const f = (j.files || [])[0] || null;
-        GDS.id = f ? f.id : "";
-        gdSave();
-        return f;
-      }
-      async function gdUp() {
-        const body = JSON.stringify(proj());
-        const meta = { name: "Flamey's Animation Studio project.json", mimeType: "application/json" };
-        const isNew = !GDS.id;
-        if (isNew) {
-          meta.appProperties = { fas: "project" };
-          meta.description = "Your project from Flamey's Animation Studio, kept the same on every device. The studio updates it by itself.";
-        }
-        let j;
-        if (body.length < 4.5e6) {
-          const b = "fas" + Math.random().toString(36).slice(2);
-          const data = new Blob(["--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + b + "\r\nContent-Type: application/json\r\n\r\n", body, "\r\n--" + b + "--"]);
-          j = await (
-            await gdFetch(GD_UP + "/files" + (isNew ? "" : "/" + GDS.id) + "?uploadType=multipart&fields=id,modifiedTime", { method: isNew ? "POST" : "PATCH", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: data })
-          ).json();
-        } else {
-          const r = await gdFetch(GD_UP + "/files" + (isNew ? "" : "/" + GDS.id) + "?uploadType=resumable&fields=id,modifiedTime", {
-            method: isNew ? "POST" : "PATCH",
-            headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/json" },
-            body: JSON.stringify(meta),
-          });
-          const loc = r.headers.get("Location");
-          if (!loc) throw new Error("Google Drive didn't take the upload. Try again.");
-          j = await (await gdFetch(loc, { method: "PUT", headers: { "Content-Type": "application/json" }, body })).json();
-        }
-        GDS.id = j.id;
-        GDS.rev = j.modifiedTime;
-        GDS.dirty = false;
-        GDS.at = Date.now();
-        gdSave();
-      }
-      async function gdDown(f) {
-        const p = JSON.parse(await (await gdFetch(GD_API + "/files/" + f.id + "?alt=media")).text());
-        GD.applying = true;
-        try {
-          const keep = cur,
-            v = view;
-          await bkLoadQuiet(p);
-          cur = Math.max(0, Math.min(keep, frames.length - 1));
-          if (view !== v) go(v);
-          ui();
-          idbSet("proj", { t: Date.now(), p: proj(), ed: edState() });
-        } finally {
-          GD.applying = false;
-        }
-        GDS.rev = f.modifiedTime;
-        GDS.dirty = false;
-        GDS.at = Date.now();
-        gdSave();
-      }
-      function gdBackup() {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(proj())], { type: "text/plain" }));
-        a.download = fileSafe(PNAME || "project") + " (this device, before sync).fas.txt";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      }
-      async function gdSync(quiet) {
-        if (GD.busy || !gdLive()) return;
-        if (typeof TG !== "undefined" && TG.peer) return gdSay("☁ Sync waits while you're in a Make it together room.");
-        GD.busy = true;
-        gdUi();
-        if (!quiet) gdSay("☁ Syncing…");
-        try {
-          const f = await gdFind();
-          if (!f) {
-            await gdUp();
-            gdSay("☁ Your project is now in your Google Drive. Sign in on your other devices to get it there.");
-          } else if (!GDS.rev) {
-            /* first time on this device and Drive already has one */
-            if (confirm("Your Google Drive already has a project from another device.\n\nOK = open it here (this device's project is saved as a file first)\nCancel = put this device's project on Drive instead")) {
-              gdBackup();
-              await gdDown(f);
-              gdSay("☁ Opened your project from Google Drive.");
-            } else {
-              await gdUp();
-              gdSay("☁ This device's project is now the one in your Google Drive.");
-            }
-          } else if (f.modifiedTime !== GDS.rev) {
-            if (!GDS.dirty) {
-              await gdDown(f);
-              gdSay("☁ Opened the newest version from your other device.");
-            } else if (confirm("Your project changed on another device AND on this one.\n\nOK = open the other device's version (this device's version is saved as a file first)\nCancel = keep this device's version and put it on Drive")) {
-              gdBackup();
-              await gdDown(f);
-              gdSay("☁ Opened the other device's version. This device's version was saved as a file.");
-            } else {
-              await gdUp();
-              gdSay("☁ Kept this device's version and put it on Drive.");
-            }
-          } else if (GDS.dirty) {
-            await gdUp();
-            if (!quiet) gdSay("☁ Saved to your Google Drive.");
-            else gdSay("☁ Saved to Google Drive at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".");
-          } else if (!quiet) gdSay("☁ Up to date with your Google Drive.");
-        } catch (e) {
-          gdSay("☁ " + ((e && e.message) || e));
-        } finally {
-          GD.busy = false;
-          gdUi();
-        }
-      }
-      async function gdConnect(prompt) {
-        if (gdDesk()) return gdSay("☁ Google doesn't let this downloaded app sign in. Use 💻 Install the app from Chrome or Edge instead: that app can sync with Google Drive.");
-        if (!gdClient()) return gdSay("☁ Google Drive sync isn't set up yet (it needs the studio's Google client ID).");
-        try {
-          await gdAsk(prompt);
-          await gdSync();
-        } catch (e) {
-          gdSay("☁ " + ((e && e.message) || e));
-        }
-      }
-      function gdUi() {
-        if (!$("gdin")) return;
-        const live = gdLive();
-        $("gdin").hidden = live;
-        $("gdin").textContent = GDS.on ? "☁ Connect again" : "Sign in with Google";
-        $("gdnow").hidden = !live;
-        $("gdnow").disabled = GD.busy;
-        $("gdout").hidden = !GDS.on;
-        $("gdauto").checked = GDS.auto !== false;
-        $("gdcrow").hidden = !!GD_CLIENT_DEF;
-        let chip = $("gdchip");
-        const want = GDS.on && !live && !gdDesk() && !!gdClient();
-        if (want && !chip) {
-          chip = document.createElement("button");
-          chip.id = "gdchip";
-          chip.textContent = "☁ Sync";
-          chip.title = "Connect to Google Drive to keep this project the same on your devices";
-          chip.onclick = () => gdConnect();
-        }
-        if (want) (document.fullscreenElement || document.body).appendChild(chip);
-        else if (chip) chip.remove();
-      }
-      $("gdin").onclick = () => {
-        gdLib().then(
-          () => gdConnect(GDS.on ? "" : "select_account"),
-          (e) => gdSay("☁ " + e.message),
-        );
-      };
-      $("gdnow").onclick = () => gdSync();
-      $("gdout").onclick = () => {
-        if (!confirm("Stop syncing this device with Google Drive? Your project stays here and in your Drive.")) return;
-        try {
-          if (GD.tok && gdLibOk()) google.accounts.oauth2.revoke(GD.tok, () => {});
-        } catch (e) {}
-        GD.tok = null;
-        GDS = { auto: GDS.auto };
-        gdSave();
-        gdUi();
-        gdSay("☁ Signed out. This device doesn't sync any more.");
-      };
-      $("gdauto").onchange = () => {
-        GDS.auto = $("gdauto").checked;
-        gdSave();
-      };
-      $("gdclient").value = gdClient();
-      $("gdclient").onchange = () => {
-        try {
-          localStorage.setItem("oss_gdclient", $("gdclient").value.trim());
-        } catch (e) {}
-        gdUi();
-      };
-      /* changes here: remember them, upload 15 s later */
-      {
-        const _ds = doSave;
-        doSave = function () {
-          const changed = dirty; /* only real changes count (doSave also runs when the page hides) */
-          const r = _ds.apply(this, arguments);
-          if (changed && GDS.on && !GD.applying && restored && !(typeof TG !== "undefined" && TG.applying)) {
-            if (!GDS.dirty) (GDS.dirty = true), gdSave();
-            clearTimeout(GD.timer);
-            if (GDS.auto !== false && gdLive()) GD.timer = setTimeout(() => gdSync(true), 15000);
-          }
-          return r;
-        };
-      }
-      /* another device's newer version comes in by itself */
-      const gdPoll = () => {
-        if (GDS.on && GDS.auto !== false && gdLive() && !GD.busy && !playing && !document.hidden && restored) gdSync(true);
-      };
-      setInterval(gdPoll, 60000);
-      document.addEventListener("visibilitychange", () => !document.hidden && setTimeout(gdPoll, 800));
-      /* after a reload: the first tap anywhere reconnects (Google's window needs a tap to open) */
-      if (GDS.on && gdClient() && !gdDesk()) {
-        gdLib().catch(() => {});
-        const gdFirst = (e) => {
-          if (gdLive() || !gdLibOk()) return;
-          removeEventListener("pointerdown", gdFirst, true);
-          if (e.target && e.target.closest && e.target.closest("#gdin,#gdout,#gdchip")) return;
-          gdAsk("")
-            .then(() => gdSync(true))
-            .catch((x) => gdSay("☁ " + ((x && x.message) || x)));
-        };
-        addEventListener("pointerdown", gdFirst, true);
-      }
-      gdUi();
-
       flxApply();
     </script>
     <script>
@@ -27848,7 +27548,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Share data with a friend": ["Compartir datos con un amigo", "Κοινοποίηση δεδομένων με φίλο", "Поделиться данными с другом", "Compartilhar dados com um amigo", "Partager des données avec un ami", "Daten mit einem Freund teilen", "Condividi dati con un amico", "Bir arkadaşla veri paylaş", "Udostępnij dane znajomemu", "Поділитися даними з другом", "Bagikan data dengan teman", "Chia sẻ dữ liệu với bạn", "Magbahagi ng data sa kaibigan", "شارك البيانات مع صديق", "किसी दोस्त के साथ डेटा शेयर करें", "友だちとデータを共有", "친구와 데이터 공유", "与朋友共享数据"], "You and your friend type the same code and tap Connect. Then pick what to send: the project, characters, block scripts, particles, hitboxes, files, the website or the song. Your friend chooses what to take. It goes straight from computer to computer.": ["Tú y tu amigo escriben el mismo código y tocan Conectar. Luego elige qué enviar: el proyecto, personajes, scripts de bloques, partículas, hitboxes, archivos, el sitio web o la canción. Tu amigo elige qué tomar. Va directo de computadora a computadora.", "Εσύ και ο φίλος σου γράφετε τον ίδιο κωδικό και πατάτε Σύνδεση. Μετά διάλεξε τι θα στείλεις: το έργο, χαρακτήρες, σενάρια μπλοκ, σωματίδια, hitboxes, αρχεία, τον ιστότοπο ή το τραγούδι. Ο φίλος σου διαλέγει τι θα πάρει. Πηγαίνει κατευθείαν από υπολογιστή σε υπολογιστή.", "Ты и твой друг вводите один и тот же код и нажимаете Подключиться. Потом выбери, что отправить: проект, персонажей, скрипты блоков, частицы, хитбоксы, файлы, сайт или песню. Друг сам выбирает, что взять. Всё идёт напрямую с компьютера на компьютер.", "Você e seu amigo digitam o mesmo código e tocam em Conectar. Depois escolha o que enviar: o projeto, personagens, scripts de blocos, partículas, hitboxes, arquivos, o site ou a música. Seu amigo escolhe o que pegar. Vai direto de computador para computador.", "Toi et ton ami tapez le même code et appuyez sur Connecter. Choisis ensuite quoi envoyer : le projet, des personnages, des scripts de blocs, des particules, des hitbox, des fichiers, le site ou la chanson. Ton ami choisit ce qu'il prend. Ça va directement d'un ordinateur à l'autre.", "Du und dein Freund tippt denselben Code ein und tippt auf Verbinden. Dann wähle, was du senden willst: das Projekt, Figuren, Blockskripte, Partikel, Hitboxen, Dateien, die Website oder das Lied. Dein Freund wählt, was er nimmt. Es geht direkt von Computer zu Computer.", "Tu e il tuo amico scrivete lo stesso codice e toccate Connetti. Poi scegli cosa inviare: il progetto, personaggi, script a blocchi, particelle, hitbox, file, il sito o la canzone. Il tuo amico sceglie cosa prendere. Va direttamente da computer a computer.", "Sen ve arkadaşın aynı kodu yazıp Bağlan'a dokunun. Sonra ne göndereceğini seç: proje, karakterler, blok betikleri, parçacıklar, hitbox'lar, dosyalar, web sitesi ya da şarkı. Arkadaşın neyi alacağını seçer. Doğrudan bilgisayardan bilgisayara gider.", "Ty i twój znajomy wpisujecie ten sam kod i klikacie Połącz. Potem wybierz, co wysłać: projekt, postacie, skrypty bloków, cząsteczki, hitboxy, pliki, stronę lub piosenkę. Znajomy wybiera, co weźmie. Idzie prosto z komputera do komputera.", "Ти й твій друг вводите той самий код і натискаєте Під'єднатися. Потім вибери, що надіслати: проєкт, персонажів, скрипти блоків, частинки, хітбокси, файли, сайт або пісню. Друг сам вибирає, що взяти. Усе йде напряму з комп'ютера на комп'ютер.", "Kamu dan temanmu mengetik kode yang sama lalu ketuk Hubungkan. Lalu pilih apa yang dikirim: proyek, karakter, skrip blok, partikel, hitbox, file, situs web, atau lagu. Temanmu memilih apa yang diambil. Langsung dari komputer ke komputer.", "Bạn và bạn của bạn gõ cùng một mã rồi chạm Kết nối. Sau đó chọn thứ cần gửi: dự án, nhân vật, kịch bản khối, hạt, hitbox, tệp, trang web hoặc bài hát. Bạn của bạn chọn thứ muốn lấy. Dữ liệu đi thẳng từ máy này sang máy kia.", "Ikaw at ang kaibigan mo ay mag-type ng parehong code at pindutin ang Kumonekta. Pagkatapos piliin kung ano ang ipapadala: ang proyekto, mga karakter, block script, particle, hitbox, file, ang website o ang kanta. Ang kaibigan mo ang pipili kung ano ang kukunin. Diretso ito mula computer papunta sa computer.", "اكتب أنت وصديقك الرمز نفسه واضغطا اتصال. ثم اختر ما تريد إرساله: المشروع أو الشخصيات أو نصوص الكتل أو الجزيئات أو صناديق الاصطدام أو الملفات أو الموقع أو الأغنية. يختار صديقك ما يأخذه. ينتقل مباشرة من حاسوب إلى حاسوب.", "आप और आपका दोस्त एक ही कोड लिखें और कनेक्ट दबाएँ। फिर चुनें क्या भेजना है: प्रोजेक्ट, किरदार, ब्लॉक स्क्रिप्ट, पार्टिकल, हिटबॉक्स, फ़ाइलें, वेबसाइट या गाना। आपका दोस्त चुनता है क्या लेना है। यह सीधे एक कंप्यूटर से दूसरे पर जाता है।", "あなたと友だちが同じコードを入力して「接続」を押します。それから送るものを選びます：プロジェクト、キャラクター、ブロックのスクリプト、パーティクル、ヒットボックス、ファイル、ウェブサイト、曲。何を受け取るかは友だちが選びます。パソコンからパソコンへ直接届きます。", "너와 친구가 같은 코드를 입력하고 연결을 누르세요. 그런 다음 보낼 것을 고르세요: 프로젝트, 캐릭터, 블록 스크립트, 파티클, 히트박스, 파일, 웹사이트 또는 노래. 무엇을 받을지는 친구가 고릅니다. 컴퓨터에서 컴퓨터로 바로 갑니다.", "你和朋友输入同一个代码并点击连接。然后选择要发送的内容：项目、角色、积木脚本、粒子、碰撞框、文件、网站或歌曲。你的朋友选择要接收的内容。数据直接从一台电脑传到另一台电脑。"], "Same code as your friend": ["El mismo código que tu amigo", "Ίδιος κωδικός με τον φίλο σου", "Тот же код, что у друга", "O mesmo código do seu amigo", "Le même code que ton ami", "Derselbe Code wie dein Freund", "Lo stesso codice del tuo amico", "Arkadaşınla aynı kod", "Ten sam kod co znajomy", "Той самий код, що в друга", "Kode yang sama dengan temanmu", "Cùng mã với bạn của bạn", "Parehong code ng kaibigan mo", "نفس رمز صديقك", "दोस्त वाला ही कोड", "友だちと同じコード", "친구와 같은 코드", "和朋友相同的代码"], "Connect": ["Conectar", "Σύνδεση", "Подключиться", "Conectar", "Connecter", "Verbinden", "Connetti", "Bağlan", "Połącz", "Під'єднатися", "Hubungkan", "Kết nối", "Kumonekta", "اتصال", "कनेक्ट", "接続", "연결", "连接"], "Secret code": ["Código secreto", "Μυστικός κωδικός", "Секретный код", "Código secreto", "Code secret", "Geheimcode", "Codice segreto", "Gizli kod", "Tajny kod", "Секретний код", "Kode rahasia", "Mã bí mật", "Lihim na code", "الرمز السري", "गुप्त कोड", "秘密のコード", "비밀 코드", "秘密代码"], "Unlock with the code": ["Desbloquear con el código", "Ξεκλείδωμα με τον κωδικό", "Открыть с кодом", "Desbloquear com o código", "Débloquer avec le code", "Mit dem Code freischalten", "Sblocca con il codice", "Kodla kilidi aç", "Odblokuj kodem", "Відкрити з кодом", "Buka dengan kode", "Mở khóa bằng mã", "I-unlock gamit ang code", "افتح بالرمز", "कोड से अनलॉक करें", "コードで解除", "코드로 잠금 해제", "用代码解锁"]});
       Object.assign(I18N_T, {"For later": ["Para después", "Για αργότερα", "На потом", "Para depois", "Pour plus tard", "Für später", "Per dopo", "Sonrası için", "Na później", "На потім", "Untuk nanti", "Để sau", "Para mamaya", "لوقت لاحق", "बाद के लिए", "あとで", "나중에", "以后用"], "Your other device isn't on yet? Save the project as a file, put it there (Google Drive, email, a USB stick…) and open it with Export › Open project or the 📂 Project loader. It's the exact same project.": ["¿Tu otro dispositivo aún no está encendido? Guarda el proyecto como archivo, llévalo allí (Google Drive, correo, una memoria USB…) y ábrelo con Exportar › Abrir proyecto o el 📂 Cargador de proyectos. Es exactamente el mismo proyecto.", "Η άλλη σου συσκευή δεν είναι ανοιχτή ακόμα; Αποθήκευσε το έργο ως αρχείο, βάλ' το εκεί (Google Drive, email, USB…) και άνοιξέ το με Εξαγωγή › Άνοιγμα έργου ή με τον 📂 Φορτωτή έργων. Είναι ακριβώς το ίδιο έργο.", "Другое устройство ещё не включено? Сохрани проект как файл, перенеси его туда (Google Диск, почта, флешка…) и открой через Экспорт › Открыть проект или 📂 Загрузчик проектов. Это точно тот же проект.", "Seu outro dispositivo ainda não está ligado? Salve o projeto como arquivo, leve-o para lá (Google Drive, e-mail, pen drive…) e abra com Exportar › Abrir projeto ou o 📂 Carregador de projetos. É exatamente o mesmo projeto.", "Ton autre appareil n'est pas encore allumé ? Enregistre le projet comme fichier, mets-le dessus (Google Drive, e-mail, clé USB…) et ouvre-le avec Exporter › Ouvrir un projet ou le 📂 Chargeur de projets. C'est exactement le même projet.", "Dein anderes Gerät ist noch nicht an? Speichere das Projekt als Datei, bring sie dorthin (Google Drive, E-Mail, USB-Stick…) und öffne sie mit Exportieren › Projekt öffnen oder dem 📂 Projekt-Lader. Es ist genau dasselbe Projekt.", "L'altro dispositivo non è ancora acceso? Salva il progetto come file, portalo lì (Google Drive, e-mail, chiavetta USB…) e aprilo con Esporta › Apri progetto o con il 📂 Caricatore di progetti. È esattamente lo stesso progetto.", "Diğer cihazın henüz açık değil mi? Projeyi dosya olarak kaydet, oraya koy (Google Drive, e-posta, USB bellek…) ve Dışa aktar › Proje aç ya da 📂 Proje yükleyici ile aç. Tamamen aynı proje.", "Twoje drugie urządzenie nie jest jeszcze włączone? Zapisz projekt jako plik, przenieś go tam (Dysk Google, e-mail, pendrive…) i otwórz przez Eksport › Otwórz projekt albo 📂 Ładowarkę projektów. To dokładnie ten sam projekt.", "Інший пристрій ще не ввімкнений? Збережи проєкт як файл, перенеси його туди (Google Диск, пошта, флешка…) і відкрий через Експорт › Відкрити проєкт або 📂 Завантажувач проєктів. Це точно той самий проєкт.", "Perangkat lainmu belum menyala? Simpan proyek sebagai file, pindahkan ke sana (Google Drive, email, flashdisk…) lalu buka dengan Ekspor › Buka proyek atau 📂 Pemuat proyek. Proyeknya persis sama.", "Thiết bị kia của bạn chưa bật? Lưu dự án thành tệp, đưa sang đó (Google Drive, email, USB…) rồi mở bằng Xuất › Mở dự án hoặc 📂 Trình tải dự án. Đó chính xác là cùng một dự án.", "Hindi pa bukas ang isa mong device? I-save ang proyekto bilang file, ilagay doon (Google Drive, email, USB…) at buksan gamit ang I-export › Buksan ang proyekto o ang 📂 Project loader. Eksaktong parehong proyekto ito.", "جهازك الآخر ليس مشغلًا بعد؟ احفظ المشروع كملف، وانقله إليه (Google Drive أو البريد أو ذاكرة USB…) وافتحه من تصدير › فتح مشروع أو من 📂 محمّل المشاريع. إنه المشروع نفسه تمامًا.", "आपका दूसरा डिवाइस अभी चालू नहीं है? प्रोजेक्ट को फ़ाइल के रूप में सहेजें, उसे वहाँ ले जाएँ (Google Drive, ईमेल, USB…) और एक्सपोर्ट › प्रोजेक्ट खोलें या 📂 प्रोजेक्ट लोडर से खोलें। यह बिल्कुल वही प्रोजेक्ट है।", "もう一つの端末がまだ使えない？プロジェクトをファイルとして保存し、そちらに移して（Google ドライブ、メール、USBメモリ…）、書き出し › プロジェクトを開く か 📂 プロジェクトローダーで開いてください。まったく同じプロジェクトです。", "다른 기기가 아직 켜져 있지 않나요? 프로젝트를 파일로 저장해 그쪽으로 옮기고(구글 드라이브, 이메일, USB…) 내보내기 › 프로젝트 열기나 📂 프로젝트 로더로 여세요. 완전히 같은 프로젝트입니다.", "另一台设备还没开？把项目保存为文件，放到那台设备上（Google 云端硬盘、邮件、U 盘…），再用 导出 › 打开项目 或 📂 项目加载器 打开。完全是同一个项目。"], "Save the project as a file": ["Guardar el proyecto como archivo", "Αποθήκευση του έργου ως αρχείο", "Сохранить проект как файл", "Salvar o projeto como arquivo", "Enregistrer le projet comme fichier", "Projekt als Datei speichern", "Salva il progetto come file", "Projeyi dosya olarak kaydet", "Zapisz projekt jako plik", "Зберегти проєкт як файл", "Simpan proyek sebagai file", "Lưu dự án thành tệp", "I-save ang proyekto bilang file", "احفظ المشروع كملف", "प्रोजेक्ट को फ़ाइल के रूप में सहेजें", "プロジェクトをファイルとして保存", "프로젝트를 파일로 저장", "将项目保存为文件"], "How it was made": ["Cómo se hizo", "Πώς φτιάχτηκε", "Как это сделано", "Como foi feito", "Comment il a été fait", "Wie es gemacht wurde", "Come è stato fatto", "Nasıl yapıldı", "Jak to powstało", "Як це зроблено", "Cara pembuatannya", "Nó được làm thế nào", "Paano ito ginawa", "كيف صُنع", "यह कैसे बना", "どうやって作られたか", "어떻게 만들어졌나", "制作过程"], "The studio writes down every step of the project: who did it and when. The log goes inside the project, so whoever gets it can see how it was made. For contests: a real project has lots of small steps; a project dropped in from somewhere else gets a ⚠.": ["El estudio anota cada paso del proyecto: quién lo hizo y cuándo. El registro va dentro del proyecto, así que quien lo reciba puede ver cómo se hizo. Para concursos: un proyecto real tiene muchos pasos pequeños; un proyecto traído de otro lado recibe un ⚠.", "Το στούντιο σημειώνει κάθε βήμα του έργου: ποιος το έκανε και πότε. Το ημερολόγιο μπαίνει μέσα στο έργο, οπότε όποιος το πάρει βλέπει πώς φτιάχτηκε. Για διαγωνισμούς: ένα αληθινό έργο έχει πολλά μικρά βήματα· ένα έργο που ήρθε από αλλού παίρνει ⚠.", "Студия записывает каждый шаг проекта: кто сделал и когда. Журнал хранится внутри проекта, так что любой, кто его получит, увидит, как он сделан. Для конкурсов: у настоящего проекта много маленьких шагов; проект, принесённый откуда-то ещё, получает ⚠.", "O estúdio anota cada passo do projeto: quem fez e quando. O registro vai dentro do projeto, então quem o receber vê como foi feito. Para concursos: um projeto de verdade tem muitos passos pequenos; um projeto trazido de outro lugar recebe um ⚠.", "Le studio note chaque étape du projet : qui l'a faite et quand. Le journal est dans le projet, donc celui qui le reçoit voit comment il a été fait. Pour les concours : un vrai projet a plein de petites étapes ; un projet venu d'ailleurs reçoit un ⚠.", "Das Studio schreibt jeden Schritt des Projekts auf: wer ihn gemacht hat und wann. Das Protokoll steckt im Projekt, also sieht jeder, der es bekommt, wie es gemacht wurde. Für Wettbewerbe: Ein echtes Projekt hat viele kleine Schritte; ein Projekt, das von woanders kommt, bekommt ein ⚠.", "Lo studio annota ogni passo del progetto: chi l'ha fatto e quando. Il registro sta dentro il progetto, quindi chi lo riceve vede come è stato fatto. Per i concorsi: un progetto vero ha tanti piccoli passi; un progetto arrivato da fuori riceve un ⚠.", "Stüdyo projenin her adımını yazar: kim yaptı ve ne zaman. Kayıt projenin içinde durur, böylece onu alan herkes nasıl yapıldığını görür. Yarışmalar için: gerçek bir projede birçok küçük adım olur; başka yerden getirilen bir proje ⚠ alır.", "Studio zapisuje każdy krok projektu: kto go zrobił i kiedy. Dziennik jest w projekcie, więc każdy, kto go dostanie, zobaczy, jak powstał. Na konkursy: prawdziwy projekt ma mnóstwo małych kroków; projekt wrzucony skądinąd dostaje ⚠.", "Студія записує кожен крок проєкту: хто зробив і коли. Журнал зберігається в проєкті, тож кожен, хто його отримає, побачить, як він зроблений. Для конкурсів: справжній проєкт має багато маленьких кроків; проєкт, принесений звідкись, отримує ⚠.", "Studio mencatat setiap langkah proyek: siapa yang melakukannya dan kapan. Catatannya ada di dalam proyek, jadi siapa pun yang menerimanya bisa melihat cara pembuatannya. Untuk kontes: proyek asli punya banyak langkah kecil; proyek yang dimasukkan dari tempat lain mendapat ⚠.", "Studio ghi lại từng bước của dự án: ai làm và khi nào. Nhật ký nằm trong dự án, nên ai nhận được cũng xem được nó được làm thế nào. Cho cuộc thi: dự án thật có rất nhiều bước nhỏ; dự án mang từ nơi khác vào sẽ bị ⚠.", "Isinusulat ng studio ang bawat hakbang ng proyekto: sino ang gumawa at kailan. Nasa loob ng proyekto ang log, kaya makikita ng sinumang makakuha nito kung paano ito ginawa. Para sa mga paligsahan: maraming maliliit na hakbang ang totoong proyekto; ang proyektong galing sa ibang lugar ay may ⚠.", "يدوّن الاستوديو كل خطوة في المشروع: من قام بها ومتى. السجل محفوظ داخل المشروع، فيرى كل من يحصل عليه كيف صُنع. للمسابقات: المشروع الحقيقي فيه خطوات صغيرة كثيرة؛ والمشروع الذي جاء من مكان آخر يحصل على ⚠.", "स्टूडियो प्रोजेक्ट का हर कदम लिखता है: किसने किया और कब। लॉग प्रोजेक्ट के अंदर रहता है, इसलिए जिसे भी यह मिले वह देख सकता है कि यह कैसे बना। प्रतियोगिताओं के लिए: असली प्रोजेक्ट में बहुत सारे छोटे कदम होते हैं; कहीं और से लाए गए प्रोजेक्ट पर ⚠ लगता है।", "スタジオはプロジェクトのすべての手順を記録します：だれがいつしたか。記録はプロジェクトの中に入るので、受け取った人はどうやって作られたかを見られます。コンテスト向け：本物のプロジェクトには小さな手順がたくさんあります。よそから持ち込まれたプロジェクトには ⚠ が付きます。", "스튜디오는 프로젝트의 모든 단계를 기록합니다: 누가, 언제 했는지. 기록은 프로젝트 안에 들어가므로 받은 사람은 어떻게 만들어졌는지 볼 수 있습니다. 대회용: 진짜 프로젝트에는 작은 단계가 많고, 다른 곳에서 가져온 프로젝트에는 ⚠가 붙습니다.", "工作室会记下项目的每一步：谁做的、什么时候做的。记录保存在项目里，所以拿到项目的人都能看到它是怎么做出来的。用于比赛：真正的项目有很多小步骤；从别处直接放进来的项目会被标上 ⚠。"]});
       Object.assign(I18N_T, {"Install the app": ["Instalar la app", "Εγκατάσταση της εφαρμογής", "Установить приложение", "Instalar o app", "Installer l'appli", "App installieren", "Installa l'app", "Uygulamayı yükle", "Zainstaluj aplikację", "Встановити застосунок", "Pasang aplikasinya", "Cài đặt ứng dụng", "I-install ang app", "ثبّت التطبيق", "ऐप इंस्टॉल करें", "アプリをインストール", "앱 설치", "安装应用"], "The app for Windows, Mac and Linux": ["La app para Windows, Mac y Linux", "Η εφαρμογή για Windows, Mac και Linux", "Приложение для Windows, Mac и Linux", "O app para Windows, Mac e Linux", "L'appli pour Windows, Mac et Linux", "Die App für Windows, Mac und Linux", "L'app per Windows, Mac e Linux", "Windows, Mac ve Linux uygulaması", "Aplikacja na Windows, Mac i Linux", "Застосунок для Windows, Mac і Linux", "Aplikasi untuk Windows, Mac, dan Linux", "Ứng dụng cho Windows, Mac và Linux", "Ang app para sa Windows, Mac at Linux", "التطبيق لـ Windows وMac وLinux", "Windows, Mac और Linux के लिए ऐप", "Windows・Mac・Linux 用アプリ", "Windows, Mac, Linux용 앱", "适用于 Windows、Mac 和 Linux 的应用"]});
-      Object.assign(I18N_T, {"Google Drive sync": ["Sincronizar con Google Drive", "Συγχρονισμός με Google Drive", "Синхронизация с Google Диском", "Sincronizar com o Google Drive", "Synchro Google Drive", "Google-Drive-Sync", "Sincronizzazione con Google Drive", "Google Drive eşitleme", "Synchronizacja z Dyskiem Google", "Синхронізація з Google Диском", "Sinkronisasi Google Drive", "Đồng bộ Google Drive", "Pag-sync sa Google Drive", "المزامنة مع Google Drive", "Google Drive सिंक", "Google ドライブ同期", "Google 드라이브 동기화", "Google 云端硬盘同步"], "Keep your project the same on every device: it's saved in your own Google Drive, and every device where you sign in with the same Google account gets the newest one by itself.": ["Mantén tu proyecto igual en todos tus dispositivos: se guarda en tu propio Google Drive, y cada dispositivo donde inicies sesión con la misma cuenta de Google recibe el más nuevo solo.", "Κράτα το έργο σου ίδιο σε κάθε συσκευή: αποθηκεύεται στο δικό σου Google Drive, και κάθε συσκευή όπου συνδέεσαι με τον ίδιο λογαριασμό Google παίρνει μόνη της το πιο νέο.", "Пусть проект будет одинаковым на всех устройствах: он хранится в твоём Google Диске, и каждое устройство, где ты вошёл в тот же аккаунт Google, само получает самую новую версию.", "Mantenha seu projeto igual em todos os dispositivos: ele fica no seu próprio Google Drive, e todo dispositivo em que você entrar com a mesma conta Google recebe o mais novo sozinho.", "Garde ton projet identique sur tous tes appareils : il est enregistré dans ton propre Google Drive, et chaque appareil connecté au même compte Google reçoit tout seul la version la plus récente.", "Halte dein Projekt auf allen Geräten gleich: Es wird in deinem eigenen Google Drive gespeichert, und jedes Gerät, auf dem du mit demselben Google-Konto angemeldet bist, bekommt von selbst das neueste.", "Tieni il progetto uguale su ogni dispositivo: è salvato nel tuo Google Drive, e ogni dispositivo dove accedi con lo stesso account Google riceve da solo il più recente.", "Projen her cihazda aynı kalsın: kendi Google Drive'ına kaydedilir ve aynı Google hesabıyla giriş yaptığın her cihaz en yenisini kendiliğinden alır.", "Miej ten sam projekt na każdym urządzeniu: zapisuje się na Twoim Dysku Google, a każde urządzenie, na którym zalogujesz się tym samym kontem Google, samo dostaje najnowszy.", "Нехай проєкт буде однаковим на всіх пристроях: він зберігається у твоєму Google Диску, і кожен пристрій, де ти ввійшов у той самий акаунт Google, сам отримує найновішу версію.", "Jaga proyekmu tetap sama di setiap perangkat: disimpan di Google Drive milikmu, dan setiap perangkat yang masuk dengan akun Google yang sama mendapat versi terbaru dengan sendirinya.", "Giữ dự án giống nhau trên mọi thiết bị: nó được lưu trong Google Drive của bạn, và mọi thiết bị đăng nhập cùng tài khoản Google sẽ tự nhận bản mới nhất.", "Panatilihing pareho ang proyekto mo sa bawat device: naka-save ito sa sarili mong Google Drive, at bawat device na naka-sign in sa parehong Google account ay kusang nakakakuha ng pinakabago.", "اجعل مشروعك متطابقًا على كل أجهزتك: يُحفظ في Google Drive الخاص بك، وكل جهاز تسجّل فيه الدخول بحساب Google نفسه يحصل على الأحدث تلقائيًا.", "अपना प्रोजेक्ट हर डिवाइस पर एक जैसा रखें: यह आपकी अपनी Google Drive में सहेजा जाता है, और जिस भी डिवाइस पर आप उसी Google खाते से साइन इन करें, उसे सबसे नया अपने आप मिल जाता है।", "どの端末でもプロジェクトを同じに：あなた自身の Google ドライブに保存され、同じ Google アカウントでログインした端末は自動で最新版を受け取ります。", "모든 기기에서 프로젝트를 똑같이: 내 Google 드라이브에 저장되고, 같은 Google 계정으로 로그인한 기기는 자동으로 최신 버전을 받습니다.", "让项目在每台设备上都一样：它保存在你自己的 Google 云端硬盘中，用同一个 Google 账号登录的设备都会自动获得最新版本。"], "Sign in with Google": ["Iniciar sesión con Google", "Σύνδεση με Google", "Войти через Google", "Entrar com o Google", "Se connecter avec Google", "Mit Google anmelden", "Accedi con Google", "Google ile giriş yap", "Zaloguj się przez Google", "Увійти через Google", "Masuk dengan Google", "Đăng nhập bằng Google", "Mag-sign in gamit ang Google", "تسجيل الدخول بحساب Google", "Google से साइन इन करें", "Google でログイン", "Google로 로그인", "使用 Google 登录"], "Sync now": ["Sincronizar ahora", "Συγχρονισμός τώρα", "Синхронизировать", "Sincronizar agora", "Synchroniser", "Jetzt synchronisieren", "Sincronizza ora", "Şimdi eşitle", "Synchronizuj teraz", "Синхронізувати", "Sinkronkan sekarang", "Đồng bộ ngay", "I-sync ngayon", "زامن الآن", "अभी सिंक करें", "今すぐ同期", "지금 동기화", "立即同步"], "Sign out": ["Cerrar sesión", "Αποσύνδεση", "Выйти", "Sair", "Se déconnecter", "Abmelden", "Esci", "Çıkış yap", "Wyloguj", "Вийти", "Keluar", "Đăng xuất", "Mag-sign out", "تسجيل الخروج", "साइन आउट", "ログアウト", "로그아웃", "退出登录"], "Sync by itself": ["Sincronizar solo", "Αυτόματος συγχρονισμός", "Синхронизировать само", "Sincronizar sozinho", "Synchroniser tout seul", "Von selbst synchronisieren", "Sincronizza da solo", "Kendiliğinden eşitle", "Synchronizuj samo", "Синхронізувати само", "Sinkron otomatis", "Tự đồng bộ", "Kusang mag-sync", "زامن تلقائيًا", "अपने आप सिंक करें", "自動で同期", "자동 동기화", "自动同步"]});
       const LANGS = [["en", "English"], ["es", "Español"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["tr", "Türkçe"], ["pl", "Polski"], ["id", "Bahasa Indonesia"], ["vi", "Tiếng Việt"], ["fil", "Filipino"], ["el", "Ελληνικά"], ["ru", "Русский"], ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"]];
       const LCODES = ["es", "el", "ru", "pt", "fr", "de", "it", "tr", "pl", "uk", "id", "vi", "fil", "ar", "hi", "ja", "ko", "zh"]; /* the order of the words in I18N_T */
       /* 🎬 Separate Videos (v9.78) */
