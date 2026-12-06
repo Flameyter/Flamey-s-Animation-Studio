@@ -1231,7 +1231,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.33</div>
+      <div id="studiover">Version 10.34</div>
     </div>
 
     <div id="bar" class="bar" hidden>
@@ -25922,6 +25922,80 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
 
       /* ===== 🗜 Zipper: extensions/ (each added extension as a .json, to get them back later) and characters/<name>/
          (each piece of each character as a picture, plus the character's .json) ===== */
+      /* every look of a piece as one looping GIF with a see-through background, one look per frame at the video's FPS */
+      function flxLooksGif(cvs) {
+        const w = Math.max(1, ...cvs.map((c) => c.width)),
+          h = Math.max(1, ...cvs.map((c) => c.height)),
+          k = Math.min(1, 600 / Math.max(w, h)),
+          W = Math.max(1, Math.round(w * k)),
+          H = Math.max(1, Math.round(h * k)),
+          imgs = cvs.map((c) => {
+            const t = mk2(W, H),
+              x = t.getContext("2d");
+            x.drawImage(c, (W - c.width * k) / 2, (H - c.height * k) / 2, c.width * k, c.height * k);
+            return x.getImageData(0, 0, W, H);
+          });
+        /* the colours come only from what you can see */
+        const vis = imgs.map((im) => {
+          const d = new Uint8ClampedArray(im.data);
+          let f = -1;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] >= 128) { f = i; break; }
+          if (f >= 0) for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 128) (d[i] = d[f]), (d[i + 1] = d[f + 1]), (d[i + 2] = d[f + 2]);
+          return { data: d };
+        });
+        const { pal } = gifPalette(vis),
+          T = 255,
+          cache = new Map(),
+          near = (r, g, b) => {
+            const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+            let v = cache.get(key);
+            if (v === undefined) {
+              let bd = 1e9;
+              v = 0;
+              for (let i = 0; i < T; i++) {
+                const dr = pal[i * 3] - r,
+                  dg = pal[i * 3 + 1] - g,
+                  db = pal[i * 3 + 2] - b,
+                  dd = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+                if (dd < bd) (bd = dd), (v = i);
+              }
+              cache.set(key, v);
+            }
+            return v;
+          },
+          o = [],
+          w16 = (n) => o.push(n & 255, (n >> 8) & 255),
+          delay = Math.max(2, Math.round(100 / (+$("fps").value || 8)));
+        o.push(...[..."GIF89a"].map((c) => c.charCodeAt(0)));
+        w16(W);
+        w16(H);
+        o.push(0xf7, T, 0);
+        for (let i = 0; i < 768; i++) o.push(pal[i]);
+        o.push(0x21, 0xff, 0x0b, ...[..."NETSCAPE2.0"].map((c) => c.charCodeAt(0)), 3, 1, 0, 0, 0);
+        imgs.forEach((im) => {
+          /* disposal 2: each look is cleared before the next, so see-through parts never pile up */
+          o.push(0x21, 0xf9, 4, 0x09);
+          w16(delay);
+          o.push(T, 0, 0x2c);
+          w16(0);
+          w16(0);
+          w16(W);
+          w16(H);
+          o.push(0, 8);
+          const d = im.data,
+            ix = new Uint8Array(W * H);
+          for (let i = 0; i < W * H; i++) ix[i] = d[i * 4 + 3] < 128 ? T : near(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+          const z = gifLzw(ix);
+          for (let i = 0; i < z.length; i += 255) {
+            const n = Math.min(255, z.length - i);
+            o.push(n);
+            for (let j = 0; j < n; j++) o.push(z[i + j]);
+          }
+          o.push(0);
+        });
+        o.push(0x3b);
+        return Uint8Array.from(o);
+      }
       function flxZipFiles(uniq, zsafe, enc) {
         if (!flxOn()) return [];
         const out = [], u8 = (u) => {
@@ -25937,8 +26011,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           (r.extra || []).forEach((e) => {
             const name = zsafe((typeof pcName === "function" ? pcName(e, r) : e.name) || e.id) || e.id;
             try {
-              if (e.img && e.img.cv) out.push({ name: uniq(dir, name, ".png"), data: u8(e.img.u || e.img.cv.toDataURL()) });
-              (e.looks || []).forEach((lk, i) => i && lk && lk.cv && out.push({ name: uniq(dir, name + " look " + (i + 1), ".png"), data: u8(lk.u || lk.cv.toDataURL()) }));
+              /* a piece with more than one look is one moving GIF of all its looks (Flamey: "an arm with 13 looks
+                 should be a gif"); one look stays a .png */
+              const lks = (e.looks || []).filter((lk) => lk && lk.cv);
+              if (lks.length > 1) out.push({ name: uniq(dir, name, ".gif"), data: flxLooksGif(lks.map((lk) => lk.cv)) });
+              else if (e.img && e.img.cv) out.push({ name: uniq(dir, name, ".png"), data: u8(e.img.u || e.img.cv.toDataURL()) });
               if (!e.img && e.shape !== "image") {
                 /* a line or dot bone: drawn on its own */
                 const c = mk2(Math.max(8, Math.round(e.w + 8)), Math.max(8, Math.round((e.len || 0) + e.w + 8))), x = c.getContext("2d");
