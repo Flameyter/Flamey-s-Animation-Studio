@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.6</div>
+      <div id="studiover">Version 10.61</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -27838,6 +27838,112 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         document.querySelectorAll(".rmcur").forEach((e) => !TG.curs[e.id.slice(4)] && e.remove());
       };
       setInterval(() => TG.peer && rmCurAll(), 1000);
+      /* ---------- 🌐 chat translation (Flamey: people from other countries understand each other): every message carries
+         the sender's studio language (`lang`); others get it in their own language. First the browser's own translator
+         (Chrome's Translator, on the computer); if it can't, and the person turned it on, the free MyMemory website. */
+      const rmLang = () => (typeof LANG === "string" && LANG) || "en";
+      const RMTR = { on: true, web: false, warned: false };
+      try {
+        RMTR.on = localStorage.getItem("oss_chattr") !== "0";
+        RMTR.web = localStorage.getItem("oss_chattrweb") === "1";
+      } catch (e) {}
+      function rmLName(c) {
+        try {
+          const l = typeof LANGS !== "undefined" && LANGS.find((x) => x[0] === c);
+          if (l) return l[1];
+          return new Intl.DisplayNames([rmLang()], { type: "language" }).of(c) || c;
+        } catch (e) {
+          return c;
+        }
+      }
+      const rmTrs = {};
+      /* the browser's translator can wait forever (no language pack, no tap yet): give up after a while */
+      const rmLate = (pr, ms) => Promise.race([pr, new Promise((r) => setTimeout(() => r(null), ms))]);
+      function rmBuiltIn(from, to) {
+        if (!("Translator" in self)) return Promise.resolve(null);
+        const k = from + ">" + to;
+        if (!rmTrs[k])
+          rmTrs[k] = (async () => {
+            try {
+              const o = { sourceLanguage: from, targetLanguage: to };
+              const av = await rmLate(Translator.availability(o), 4000);
+              if (!av || av === "unavailable") return null;
+              const t = await rmLate(Translator.create(o), 8000);
+              if (!t) delete rmTrs[k];
+              return t;
+            } catch (e) {
+              delete rmTrs[k]; /* e.g. it needs a tap to get the language first: try again next time */
+              return null;
+            }
+          })();
+        return rmTrs[k];
+      }
+      const rmWebCode = (c) => ({ fil: "tl", zh: "zh-CN" })[c] || c;
+      async function rmTranslate(text, from, to) {
+        const t = await rmBuiltIn(from, to);
+        if (t) {
+          try {
+            const out = await rmLate(t.translate(text), 8000);
+            if (out) return out;
+          } catch (e) {}
+        }
+        if (!RMTR.web) return null;
+        try {
+          const r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text.slice(0, 500)) + "&langpair=" + encodeURIComponent(rmWebCode(from) + "|" + rmWebCode(to)));
+          const j = await r.json();
+          const out = j && j.responseData && j.responseData.translatedText;
+          if (out && +j.responseStatus === 200) return out;
+        } catch (e) {}
+        return null;
+      }
+      async function rmTr(m) {
+        if (!RMTR.on || !m || m.sys || m.from === TG.me || !m.text || !m.lang || m.lang === rmLang()) return;
+        const text = m.text;
+        const out = await rmTranslate(text, m.lang, rmLang());
+        if (m.text !== text) return; /* it was edited meanwhile */
+        if (out && out.trim() && out.trim() !== text.trim()) {
+          m.tr = out;
+          rmChatList();
+        } else if (!out && !RMTR.warned) {
+          RMTR.warned = true;
+          rmSys("🌐 " + rmName(m.from) + " writes in " + rmLName(m.lang) + ", but this browser can't translate by itself. Tap 🌐 at the top of the chat to use a free translation website.");
+        }
+      }
+      function rmTrPanel() {
+        const box = $("rmpick");
+        box.innerHTML = "";
+        box.hidden = false;
+        box.appendChild(rmEl("b", "", "🌐 Translation"));
+        const ck = (txt, get, set) => {
+          const l = rmEl("label", "chk"),
+            cb = rmEl("input");
+          cb.type = "checkbox";
+          cb.checked = get();
+          cb.onchange = () => set(cb.checked);
+          l.append(cb, " " + txt);
+          box.appendChild(l);
+        };
+        ck("Show everyone's messages in " + rmLName(rmLang()) + " (your studio language)", () => RMTR.on, (v) => {
+          RMTR.on = v;
+          try {
+            localStorage.setItem("oss_chattr", v ? "1" : "0");
+          } catch (e) {}
+        });
+        ck("When this browser can't translate, use the free MyMemory website (the message's words are sent there to be translated)", () => RMTR.web, (v) => {
+          RMTR.web = v;
+          RMTR.warned = false;
+          try {
+            localStorage.setItem("oss_chattrweb", v ? "1" : "0");
+          } catch (e) {}
+        });
+        box.appendChild(rmEl("div", "lbl", "Change your language in ⚙ Settings › 🌐 Language. 🌐 under a message switches between the translation and what they really wrote."));
+        box.appendChild(
+          rmBtn("Done", () => {
+            box.hidden = true;
+            TG.chat.forEach((m) => !m.tr && rmTr(m));
+          }, "g"),
+        );
+      }
       /* ---------- chat ---------- */
       const RM_TEXT = /\.(txt|json|md|csv|tsv|srt|vtt|xml|html?|css|js|mjs|ts|py|ini|cfg|log|yml|yaml|sb3?json|fas\.txt)$/i;
       const rmIsText = (f) => /^text\//.test(f.type) || /json|xml|javascript/.test(f.type) || RM_TEXT.test(f.name);
@@ -27858,6 +27964,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (o) {
             o.text = m.text;
             o.edited = true;
+            o.tr = "";
+            if (m.lang) o.lang = m.lang;
+            rmTr(o);
           }
         } else {
           if (m.file && m.file.data && !m.file.url) {
@@ -27872,6 +27981,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             if (old.file && old.file.url) URL.revokeObjectURL(old.file.url);
           }
           if (TG.chatMin && m.from !== TG.me) TG.unread++;
+          rmTr(m);
         }
         rmChatList();
       }
@@ -27919,10 +28029,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           rmChips();
           return tx.focus();
         }
-        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n📎  send a picture, video, sound or any file (text files go into the box)");
+        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n📎  send a picture, video, sound or any file (text files go into the box)\n🌐  messages in other languages show in yours");
         if (!text.trim() && !TG.att) return;
         if (!TG.set.chat && !TG.host) return rmSys("The owner turned the chat off.");
-        const m = { t: "chat", id: Math.random().toString(36).slice(2, 10), from: TG.me, nm: tgName(), at: Date.now(), text: text.slice(0, 5000), to: TG.to && TG.to.length ? TG.to.slice() : null };
+        const m = { t: "chat", id: Math.random().toString(36).slice(2, 10), from: TG.me, nm: tgName(), at: Date.now(), text: text.slice(0, 5000), lang: rmLang(), to: TG.to && TG.to.length ? TG.to.slice() : null };
         if (TG.editId) {
           const o = TG.chat.find((x) => x.id === TG.editId);
           m.edit = TG.editId;
@@ -28031,7 +28141,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (m.to && m.to.length) hd.appendChild(rmEl("span", "rmt", " · 🔒 " + (m.from === TG.me ? "to " + m.to.map(rmName).join(", ") : "private")));
           if (m.edited) hd.appendChild(rmEl("span", "rmt", " · edited"));
           d.appendChild(hd);
-          if (m.text) d.appendChild(rmEl("div", "rmx", m.text));
+          if (m.text) {
+            d.appendChild(rmEl("div", "rmx", m.tr && !m.orig ? m.tr : m.text));
+            if (m.tr) {
+              const a = rmEl("span", "rmtrl", m.orig ? "🌐 Show translation" : "🌐 From " + rmLName(m.lang) + " · show what they wrote");
+              a.onclick = () => ((m.orig = !m.orig), rmChatList());
+              d.appendChild(a);
+            }
+          }
           const f = m.file;
           if (f && f.url) {
             const k = rmKind(f.mime);
@@ -28063,7 +28180,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const w = rmEl("div", "rmchat");
         w.id = "rmchat";
         w.innerHTML =
-          '<div class="rmhd"><b>💬 Chat</b><span id="rmscope" class="rmt"></span><button id="rmmin" title="Make it small">–</button></div>' +
+          '<div class="rmhd"><b>💬 Chat</b><span id="rmscope" class="rmt"></span><button id="rmtrb" title="Translation">🌐</button><button id="rmmin" title="Make it small">–</button></div>' +
           '<div id="rmlist" class="rmlist"></div><div id="rmhint" class="rmhint" hidden></div><div id="rmpick" class="rmpick" hidden></div><div id="rmchips" class="rmchips"></div>' +
           '<div class="rmin"><button id="rmatt" title="Send a file">📎</button><textarea id="rmtx" rows="1" maxlength="20000" placeholder="Say something… ( / for commands)"></textarea><button id="rmsend" class="g">Send</button></div>' +
           '<input type="file" id="rmfile" hidden />';
@@ -28073,6 +28190,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         document.body.append(w, b);
         b.onclick = () => ((TG.chatMin = false), (TG.unread = 0), rmChatUi(), $("rmtx").focus());
         $("rmmin").onclick = () => ((TG.chatMin = true), rmChatUi());
+        $("rmtrb").onclick = rmTrPanel;
         $("rmsend").onclick = rmChatSend;
         $("rmatt").onclick = () => $("rmfile").click();
         $("rmfile").onchange = async (e) => {
@@ -28910,7 +29028,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ".rmlist{flex:1;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px}" +
           ".rmm{background:#2a2350;border-radius:9px 6px 10px 5px;padding:4px 8px;max-width:92%;align-self:flex-start;word-break:break-word}.rmm.me{background:#24406b;align-self:flex-end}" +
           ".rmm.sys{background:none;color:#9fe;font-size:.9em;text-align:center;align-self:center;white-space:pre-wrap}" +
-          ".rmx{white-space:pre-wrap}.rmn{font-weight:700}.rmt{opacity:.65;font-size:.85em}" +
+          ".rmx{white-space:pre-wrap}.rmtrl{display:block;font-size:.8em;color:#66ffe3;cursor:pointer;opacity:.85}.rmn{font-weight:700}.rmt{opacity:.65;font-size:.85em}" +
           ".rmm img,.rmm video{max-width:100%;max-height:220px;border-radius:6px;display:block;margin-top:3px;cursor:pointer}.rmm audio{width:100%;margin-top:3px}.rmfile{display:block;color:#66ffe3;font-size:.9em;margin-top:2px}" +
           ".rmin{display:flex;gap:4px;padding:6px;align-items:flex-end}.rmin textarea{flex:1;resize:none;min-height:36px;max-height:120px;font:inherit}" +
           ".rmchips{display:flex;flex-wrap:wrap;gap:4px;padding:0 6px}.rmchip{background:#66ffe3;color:#392b6d;border-radius:10px;padding:1px 8px;font-size:.9em;cursor:pointer}" +
@@ -29016,7 +29134,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (e.innerHTML !== t) e.innerHTML = t;
         });
       }
-      const trSkip = (el) => !el || !!el.closest("script,style,.fpv,.bkpanel,[contenteditable],#folist .fpv,.i18h");
+      const trSkip = (el) => !el || !!el.closest("script,style,.fpv,.bkpanel,[contenteditable],#folist .fpv,.i18h,.rmlist");
       function trNode(n) {
         const cur = n.nodeValue;
         let rec = TRN.get(n);
