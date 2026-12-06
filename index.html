@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.52</div>
+      <div id="studiover">Version 10.6</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -2375,6 +2375,24 @@
             <div class="lbl" id="tgppl"></div>
           </div>
           <div id="tgmsg" class="lbl"></div>
+        </div>
+        <div class="pn" id="thpn">
+          <div class="ph">🖼 Thumbnail</div>
+          <div class="lbl">Design the picture people see before they watch your video, like a YouTube thumbnail. It's saved in the project, so everyone in your room (or your contest group) works on the same one. Tap ✅ It's finished when it's done.</div>
+          <canvas id="thcv" width="640" height="360"></canvas>
+          <label class="sl">Title on the picture<input type="text" id="tht" maxlength="80" /></label>
+          <label class="sl">Picture from frame <span id="thfn"></span><input type="range" id="thf" min="1" max="1" value="1" /></label>
+          <div class="row">
+            <label class="sl">Text size<input type="range" id="thsz" min="30" max="180" value="96" /></label>
+            <label class="sl">Text colour<input type="color" id="thc" value="#ffffff" /></label>
+            <label class="sl">Outline<input type="color" id="thoc" value="#000000" /></label>
+          </div>
+          <div class="row">
+            <label class="sl">Where the words go<select id="thpos"><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></label>
+            <label class="sl">Font<select id="thff"><option>Gaegu</option><option>Archivo</option><option>Impact</option><option>Arial</option><option>Comic Sans MS</option></select></label>
+          </div>
+          <div class="row"><button id="thdone" class="g">✅ It's finished</button><button id="thdl">⬇ Download thumbnail (PNG)</button></div>
+          <div id="thmsg" class="lbl"></div>
         </div>
         <div class="pn" id="dspn">
           <div class="ph">🔗 Share data with a friend</div>
@@ -27638,6 +27656,1277 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       flxApply();
     </script>
     <script>
+      /* ===== 👥 Rooms v10.6 (Flamey's ideas): everyone's cursor (colour = the average colour of their picture), a chat
+         (text, pictures, videos, sounds, any file; text-like files are poured into the typing box; commands /private,
+         /edit, /copy, /help), which slot everyone is in, the owner's room settings (who can edit, chat and files, max
+         people, the Settings slot itself), contests (the owner makes groups of 1 or 2, each group makes its own video,
+         the group is named after its video, groups can only look at each other's videos, chat and extensions are split
+         per group, the owner helps any group) and the 🖼 Thumbnail maker (saved in the project as `p.thumb`).
+         Every room is private (only people with the code get in) and nobody can be kicked.
+         Messages all go through the host like the rest of the room: me, cur, chat, sys, room, wish, gget, peek, peekp,
+         gmeta. ===== */
+      const RM_DEF = () => ({ edit: "all", allow: [], chat: true, files: { img: true, vid: true, aud: true, other: true }, max: 12 });
+      const RM_GRP = () => ({ on: false, groups: [], pen: {}, end: 0, win: "", help: "", host: "", over: false });
+      Object.assign(TG, { set: RM_DEF(), where: {}, col: {}, curs: {}, chat: [], unread: 0, grp: RM_GRP(), wish: {}, gp: {}, gn: {}, gth: {}, gWant: {}, plan: {}, peek: null, peekNext: null, to: null, editId: "", att: null, metaK: "", chatMin: false });
+      const RM_FILE_MAX = 8 * 1024 * 1024;
+      const rmEl = (tag, cls, txt) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (txt != null) e.textContent = txt;
+        return e;
+      };
+      const rmBtn = (txt, fn, cls) => {
+        const b = rmEl("button", cls || "", txt);
+        b.onclick = fn;
+        return b;
+      };
+      const rmHost = () => (TG.host ? TG.me : (TG.conns[0] && TG.conns[0].peer) || "");
+      const rmName = (id) => TG.names[id] || "Someone";
+      function rmGrpOf(id) {
+        const G = TG.grp;
+        if (!G.on) return "";
+        if (id && id === G.host && G.help) return G.help;
+        const g = G.groups.find((x) => x.ids.includes(id));
+        return g ? g.id : "";
+      }
+      const rmMyG = () => rmGrpOf(TG.me);
+      const rmGroup = (g) => TG.grp.groups.find((x) => x.id === g);
+      function rmMembers(g) {
+        const G = rmGroup(g);
+        if (!G) return [];
+        const m = G.ids.slice();
+        if (TG.grp.help === g && TG.grp.host && !m.includes(TG.grp.host)) m.push(TG.grp.host);
+        return m;
+      }
+      const rmGName = (g) => ((TG.gn[g] && TG.gn[g].n) || "").trim() || (rmGroup(g) || {}).n || "A group";
+      const rmOver = () => TG.grp.on && TG.grp.end && Date.now() > TG.grp.end;
+      function rmCanEdit(id) {
+        if (TG.grp.on) return !!rmGrpOf(id) && !rmOver();
+        return id === rmHost() || TG.set.edit === "all" || TG.set.allow.includes(id);
+      }
+      function rmSendTo(id, m) {
+        const c = TG.conns.find((x) => x.peer === id);
+        if (c && c.open) {
+          try {
+            c.send(m);
+          } catch (e) {}
+        }
+      }
+      function rmSlot(v) {
+        if (!v) return "🏠 Main menu";
+        const b = document.querySelector('button.blk[data-go="' + v + '"]') || document.querySelector('button.tab[data-go="' + v + '"]');
+        return b ? b.textContent.replace(/\s+/g, " ").trim() : v;
+      }
+      /* the colour of your cursor: the average colour of your picture (no picture: one made from your name) */
+      function rmHashCol(s) {
+        let h = 0;
+        for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        return "hsl(" + (h % 360) + ",80%,55%)";
+      }
+      async function rmMyCol() {
+        if (!UPIC) return rmHashCol(tgName());
+        try {
+          const im = new Image();
+          im.src = UPIC;
+          await im.decode();
+          const c = document.createElement("canvas");
+          c.width = c.height = 16;
+          const x = c.getContext("2d");
+          x.drawImage(im, 0, 0, 16, 16);
+          const d = x.getImageData(0, 0, 16, 16).data;
+          let r = 0,
+            g = 0,
+            b = 0,
+            n = 0;
+          for (let i = 0; i < d.length; i += 4)
+            if (d[i + 3] > 40) {
+              r += d[i];
+              g += d[i + 1];
+              b += d[i + 2];
+              n++;
+            }
+          if (!n) return rmHashCol(tgName());
+          const hx = (v) => Math.round(v / n).toString(16).padStart(2, "0");
+          return "#" + hx(r) + hx(g) + hx(b);
+        } catch (e) {
+          return rmHashCol(tgName());
+        }
+      }
+      /* ---------- the host passes things on ---------- */
+      function rmRoom(extra) {
+        if (!TG.host) return;
+        TG.grp.host = TG.me;
+        tgSend(Object.assign({ t: "room", set: TG.set, where: TG.where, col: TG.col, grp: TG.grp, wish: TG.wish, gn: TG.gn }, extra || {}));
+        rmUiAll();
+      }
+      async function rmMe() {
+        if (!TG.peer) return;
+        const col = await rmMyCol();
+        TG.col[TG.me] = col;
+        TG.where[TG.me] = view || "";
+        if (TG.host) rmRoom();
+        else tgSend({ t: "me", v: view || "", col });
+      }
+      /* ---------- cursors ---------- */
+      let rmCurT = 0;
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!TG.peer || TG.peek) return;
+          const now = Date.now();
+          if (now - rmCurT < 70) return;
+          rmCurT = now;
+          let k = "",
+            x = e.clientX / innerWidth,
+            y = e.clientY / innerHeight;
+          const t = e.target;
+          if (t && t.tagName === "CANVAS" && t.id) {
+            const r = t.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+              k = t.id;
+              x = (e.clientX - r.left) / r.width;
+              y = (e.clientY - r.top) / r.height;
+            }
+          }
+          const m = { t: "cur", from: TG.me, v: view || "", k, x: Math.round(x * 1e4) / 1e4, y: Math.round(y * 1e4) / 1e4 };
+          if (TG.host) rmHostCur(m);
+          else tgSend(m);
+        },
+        { passive: true },
+      );
+      function rmHostCur(m) {
+        const g = rmGrpOf(m.from);
+        TG.conns.forEach((c) => c.peer !== m.from && rmGrpOf(c.peer) === g && rmSendTo(c.peer, m));
+        if (m.from !== TG.me && rmMyG() === g) rmCurGot(m);
+      }
+      function rmCurGot(m) {
+        TG.curs[m.from] = Object.assign(m, { at: Date.now() });
+        rmCurDraw(m.from);
+      }
+      function rmCurDraw(id) {
+        const m = TG.curs[id];
+        let el = document.getElementById("rmc_" + id);
+        const show = m && TG.peer && !TG.peek && TG.names[id] && m.v === (view || "") && Date.now() - m.at < 10000 && rmGrpOf(id) === rmMyG();
+        if (!show) {
+          if (el) el.remove();
+          return;
+        }
+        const col = TG.col[id] || rmHashCol(rmName(id));
+        if (!el) {
+          el = rmEl("div", "rmcur");
+          el.id = "rmc_" + id;
+          el.innerHTML = '<svg width="22" height="22" viewBox="0 0 22 22"><path d="M2 2 L2 19 L7 14 L11 21 L14 19.5 L10 13 L17 13 Z" stroke="#1d1838" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>';
+        }
+        el.querySelector("path").setAttribute("fill", col);
+        const sp = el.querySelector("span");
+        sp.textContent = rmName(id);
+        sp.style.background = col;
+        let px = m.x * innerWidth,
+          py = m.y * innerHeight;
+        const tgt = m.k && document.getElementById(m.k);
+        if (tgt && tgt.getClientRects().length) {
+          const r = tgt.getBoundingClientRect();
+          px = r.left + m.x * r.width;
+          py = r.top + m.y * r.height;
+        }
+        el.style.transform = "translate(" + Math.round(px) + "px," + Math.round(py) + "px)";
+        const box = document.fullscreenElement || document.body;
+        if (el.parentNode !== box) box.appendChild(el);
+      }
+      const rmCurAll = () => {
+        Object.keys(TG.curs).forEach(rmCurDraw);
+        document.querySelectorAll(".rmcur").forEach((e) => !TG.curs[e.id.slice(4)] && e.remove());
+      };
+      setInterval(() => TG.peer && rmCurAll(), 1000);
+      /* ---------- chat ---------- */
+      const RM_TEXT = /\.(txt|json|md|csv|tsv|srt|vtt|xml|html?|css|js|mjs|ts|py|ini|cfg|log|yml|yaml|sb3?json|fas\.txt)$/i;
+      const rmIsText = (f) => /^text\//.test(f.type) || /json|xml|javascript/.test(f.type) || RM_TEXT.test(f.name);
+      function rmKind(mime) {
+        if (/^image\//.test(mime)) return "img";
+        if (/^video\//.test(mime)) return "vid";
+        if (/^audio\//.test(mime)) return "aud";
+        return "other";
+      }
+      const RM_KN = { img: "pictures", vid: "videos", aud: "sounds", other: "other files" };
+      const rmFileOk = (mime) => TG.set.files[rmKind(mime)] !== false;
+      function rmSys(text) {
+        rmChatAdd({ sys: true, text, at: Date.now() });
+      }
+      function rmChatAdd(m) {
+        if (m.edit) {
+          const o = TG.chat.find((x) => x.id === m.edit && x.from === m.from);
+          if (o) {
+            o.text = m.text;
+            o.edited = true;
+          }
+        } else {
+          if (m.file && m.file.data && !m.file.url) {
+            try {
+              m.file.url = URL.createObjectURL(new Blob([m.file.data], { type: m.file.mime || "application/octet-stream" }));
+            } catch (e) {}
+            delete m.file.data;
+          }
+          TG.chat.push(m);
+          if (TG.chat.length > 300) {
+            const old = TG.chat.shift();
+            if (old.file && old.file.url) URL.revokeObjectURL(old.file.url);
+          }
+          if (TG.chatMin && m.from !== TG.me) TG.unread++;
+        }
+        rmChatList();
+      }
+      /* who gets a message: the people it's for (/private), else the sender's contest group, else everyone */
+      function rmAudience(m) {
+        const all = Object.keys(TG.names);
+        if (Array.isArray(m.to) && m.to.length) {
+          const g = rmGrpOf(m.from);
+          return [...new Set([...m.to.filter((id) => all.includes(id) && (!TG.grp.on || rmGrpOf(id) === g || id === TG.grp.host)), m.from])];
+        }
+        if (TG.grp.on) {
+          const g = rmGrpOf(m.from);
+          if (g) return rmMembers(g);
+          if (m.from === TG.me) return all; /* the owner, not helping a group: tells everyone */
+          return [m.from, TG.me];
+        }
+        return all;
+      }
+      function rmHostChat(m, c) {
+        if (c) {
+          m.from = c.peer;
+          m.nm = rmName(c.peer);
+          if (!TG.set.chat) return rmSendTo(c.peer, { t: "sys", text: "The owner turned the chat off." });
+          if (m.file && !rmFileOk(m.file.mime)) return rmSendTo(c.peer, { t: "sys", text: "The owner doesn't allow " + RM_KN[rmKind(m.file.mime)] + " in this room." });
+        }
+        m.g = rmGrpOf(m.from);
+        rmAudience(m).forEach((id) => {
+          if (id === m.from) return;
+          if (id === TG.me) rmChatAdd(Object.assign({}, m, { file: m.file ? Object.assign({}, m.file) : null }));
+          else rmSendTo(id, m);
+        });
+      }
+      async function rmChatSend() {
+        const tx = $("rmtx"),
+          text = tx.value.replace(/\s+$/, "");
+        const cmd = text.trim().toLowerCase();
+        if (cmd === "/private") return (tx.value = ""), rmPick("private");
+        if (cmd === "/copy") return (tx.value = ""), rmPick("copy");
+        if (cmd === "/edit") {
+          tx.value = "";
+          const last = [...TG.chat].reverse().find((x) => x.from === TG.me && !x.sys && x.text);
+          if (!last) return rmSys("You haven't sent a message with words yet.");
+          TG.editId = last.id;
+          tx.value = last.text;
+          rmChips();
+          return tx.focus();
+        }
+        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n📎  send a picture, video, sound or any file (text files go into the box)");
+        if (!text.trim() && !TG.att) return;
+        if (!TG.set.chat && !TG.host) return rmSys("The owner turned the chat off.");
+        const m = { t: "chat", id: Math.random().toString(36).slice(2, 10), from: TG.me, nm: tgName(), at: Date.now(), text: text.slice(0, 5000), to: TG.to && TG.to.length ? TG.to.slice() : null };
+        if (TG.editId) {
+          const o = TG.chat.find((x) => x.id === TG.editId);
+          m.edit = TG.editId;
+          if (o) m.to = o.to || null;
+          TG.editId = "";
+        } else if (TG.att) {
+          const f = TG.att;
+          if (!TG.host && !rmFileOk(f.type)) return rmSys("The owner doesn't allow " + RM_KN[rmKind(f.type)] + " in this room.");
+          m.file = { name: f.name, mime: f.type || "application/octet-stream", size: f.size, data: await f.arrayBuffer() };
+          TG.att = null;
+        }
+        tx.value = "";
+        rmChips();
+        const mine = Object.assign({}, m, { file: m.file ? Object.assign({}, m.file) : null });
+        rmChatAdd(mine);
+        if (TG.host) rmHostChat(m, null);
+        else tgSend(m);
+      }
+      /* /private and /copy: pick people */
+      function rmPick(kind) {
+        const box = $("rmpick");
+        box.innerHTML = "";
+        box.hidden = false;
+        const g = rmMyG();
+        const ppl = Object.keys(TG.names).filter((id) => id !== TG.me && (!TG.grp.on || rmGrpOf(id) === g || id === TG.grp.host));
+        if (!ppl.length) {
+          box.appendChild(rmEl("div", "lbl", "Nobody else is here yet."));
+          box.appendChild(rmBtn("OK", () => (box.hidden = true)));
+          return;
+        }
+        box.appendChild(rmEl("b", "", kind === "private" ? "🔒 Talk privately with:" : "📋 Copy whose last message?"));
+        if (kind === "copy") {
+          const sel = rmEl("select");
+          ppl.forEach((id) => sel.appendChild(new Option(rmName(id), id)));
+          box.appendChild(sel);
+          box.appendChild(
+            rmBtn("📋 Copy", async () => {
+              const last = [...TG.chat].reverse().find((x) => x.from === sel.value && !x.sys);
+              box.hidden = true;
+              if (!last) return rmSys(rmName(sel.value) + " hasn't said anything yet.");
+              const t = last.text || (last.file ? last.file.name : "");
+              try {
+                await navigator.clipboard.writeText(t);
+                rmSys("📋 Copied " + rmName(sel.value) + "'s last message.");
+              } catch (e) {
+                prompt("Copy this:", t);
+              }
+            }, "g"),
+          );
+        } else {
+          ppl.forEach((id) => {
+            const l = rmEl("label", "chk");
+            const cb = rmEl("input");
+            cb.type = "checkbox";
+            cb.value = id;
+            cb.checked = !!(TG.to && TG.to.includes(id));
+            l.append(cb, " " + rmName(id));
+            box.appendChild(l);
+          });
+          box.appendChild(
+            rmBtn("Done", () => {
+              TG.to = [...box.querySelectorAll("input:checked")].map((x) => x.value);
+              if (!TG.to.length) TG.to = null;
+              box.hidden = true;
+              rmChips();
+              $("rmtx").focus();
+            }, "g"),
+          );
+        }
+        box.appendChild(rmBtn("Cancel", () => (box.hidden = true)));
+      }
+      function rmChips() {
+        const c = $("rmchips");
+        if (!c) return;
+        c.innerHTML = "";
+        if (TG.to && TG.to.length) {
+          const ch = rmEl("span", "rmchip", "🔒 To: " + TG.to.map(rmName).join(", ") + " ✕");
+          ch.onclick = () => ((TG.to = null), rmChips());
+          c.appendChild(ch);
+        }
+        if (TG.editId) {
+          const ch = rmEl("span", "rmchip", "✎ Editing your last message ✕");
+          ch.onclick = () => ((TG.editId = ""), ($("rmtx").value = ""), rmChips());
+          c.appendChild(ch);
+        }
+        if (TG.att) {
+          const ch = rmEl("span", "rmchip", "📎 " + TG.att.name + " ✕");
+          ch.onclick = () => ((TG.att = null), rmChips());
+          c.appendChild(ch);
+        }
+      }
+      function rmChatList() {
+        const L = $("rmlist");
+        if (!L) return;
+        const atEnd = L.scrollTop + L.clientHeight >= L.scrollHeight - 30;
+        L.innerHTML = "";
+        TG.chat.forEach((m) => {
+          if (m.sys) return L.appendChild(rmEl("div", "rmm sys", m.text));
+          const d = rmEl("div", "rmm" + (m.from === TG.me ? " me" : ""));
+          const hd = rmEl("div", "rmmh");
+          const n = rmEl("span", "rmn", m.from === TG.me ? "You" : m.nm || rmName(m.from));
+          n.style.color = TG.col[m.from] || rmHashCol(m.nm || "");
+          hd.appendChild(n);
+          const tm = new Date(m.at);
+          hd.appendChild(rmEl("span", "rmt", " " + String(tm.getHours()).padStart(2, "0") + ":" + String(tm.getMinutes()).padStart(2, "0")));
+          if (m.to && m.to.length) hd.appendChild(rmEl("span", "rmt", " · 🔒 " + (m.from === TG.me ? "to " + m.to.map(rmName).join(", ") : "private")));
+          if (m.edited) hd.appendChild(rmEl("span", "rmt", " · edited"));
+          d.appendChild(hd);
+          if (m.text) d.appendChild(rmEl("div", "rmx", m.text));
+          const f = m.file;
+          if (f && f.url) {
+            const k = rmKind(f.mime);
+            if (k === "img") {
+              const im = rmEl("img");
+              im.src = f.url;
+              im.alt = f.name;
+              im.onclick = () => window.open(f.url, "_blank");
+              d.appendChild(im);
+            } else if (k === "vid" || k === "aud") {
+              const v = rmEl(k === "vid" ? "video" : "audio");
+              v.controls = true;
+              v.src = f.url;
+              d.appendChild(v);
+            }
+            const a = rmEl("a", "rmfile", "⬇ " + f.name + " (" + (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1024)) + " KB") + ")");
+            a.href = f.url;
+            a.download = f.name;
+            d.appendChild(a);
+          }
+          L.appendChild(d);
+        });
+        if (atEnd) L.scrollTop = L.scrollHeight;
+        const u = $("rmunread");
+        if (u) u.textContent = TG.unread ? " " + TG.unread : "";
+      }
+      function rmChatBuild() {
+        if ($("rmchat")) return;
+        const w = rmEl("div", "rmchat");
+        w.id = "rmchat";
+        w.innerHTML =
+          '<div class="rmhd"><b>💬 Chat</b><span id="rmscope" class="rmt"></span><button id="rmmin" title="Make it small">–</button></div>' +
+          '<div id="rmlist" class="rmlist"></div><div id="rmhint" class="rmhint" hidden></div><div id="rmpick" class="rmpick" hidden></div><div id="rmchips" class="rmchips"></div>' +
+          '<div class="rmin"><button id="rmatt" title="Send a file">📎</button><textarea id="rmtx" rows="1" maxlength="20000" placeholder="Say something… ( / for commands)"></textarea><button id="rmsend" class="g">Send</button></div>' +
+          '<input type="file" id="rmfile" hidden />';
+        const b = rmEl("button", "rmbub");
+        b.id = "rmbub";
+        b.innerHTML = '💬<span id="rmunread"></span>';
+        document.body.append(w, b);
+        b.onclick = () => ((TG.chatMin = false), (TG.unread = 0), rmChatUi(), $("rmtx").focus());
+        $("rmmin").onclick = () => ((TG.chatMin = true), rmChatUi());
+        $("rmsend").onclick = rmChatSend;
+        $("rmatt").onclick = () => $("rmfile").click();
+        $("rmfile").onchange = async (e) => {
+          const f = e.target.files[0];
+          e.target.value = "";
+          if (!f) return;
+          if (rmIsText(f) && f.size < 2 * 1024 * 1024) {
+            try {
+              const t = await f.text();
+              const tx = $("rmtx");
+              tx.value = (tx.value ? tx.value + "\n" : "") + t.slice(0, 20000 - tx.value.length);
+              tx.focus();
+              return rmSys("📄 " + f.name + " is in the box. Change it if you want, then Send.");
+            } catch (x) {}
+          }
+          if (f.size > RM_FILE_MAX) return rmSys("That file is too big (more than 8 MB).");
+          if (!TG.host && !rmFileOk(f.type)) return rmSys("The owner doesn't allow " + RM_KN[rmKind(f.type)] + " in this room.");
+          TG.att = f;
+          rmChips();
+        };
+        const tx = $("rmtx");
+        tx.addEventListener("keydown", (e) => {
+          e.stopPropagation(); /* typing here never plays the video or changes the frame */
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            rmChatSend();
+          }
+        });
+        tx.addEventListener("keyup", (e) => e.stopPropagation());
+        tx.addEventListener("input", () => {
+          tx.style.height = "auto";
+          tx.style.height = Math.min(120, tx.scrollHeight) + "px";
+          const v = tx.value,
+            h = $("rmhint");
+          const cmds = [
+            ["/private", "talk only to people you pick"],
+            ["/edit", "change your last message"],
+            ["/copy", "copy someone's last message"],
+            ["/help", "what you can do here"],
+          ].filter((c) => v.startsWith("/") && !/\s/.test(v) && c[0].startsWith(v.toLowerCase()));
+          h.innerHTML = "";
+          h.hidden = !cmds.length;
+          cmds.forEach((c) => {
+            const r = rmEl("div", "rmhrow");
+            r.append(rmEl("b", "", c[0]), " " + c[1]);
+            r.onclick = () => {
+              tx.value = c[0];
+              h.hidden = true;
+              rmChatSend();
+            };
+            h.appendChild(r);
+          });
+        });
+      }
+      function rmChatUi() {
+        const on = !!TG.peer;
+        if (on) rmChatBuild();
+        const w = $("rmchat"),
+          b = $("rmbub");
+        if (!w) return;
+        w.hidden = !on || TG.chatMin;
+        b.hidden = !on || !TG.chatMin;
+        const box = document.fullscreenElement || document.body;
+        if (on && w.parentNode !== box) box.append(w, b);
+        const g = rmMyG();
+        $("rmscope").textContent = TG.grp.on ? (g ? " · " + rmGName(g) + " only" : TG.host ? " · everyone" : " · just you and the owner") : "";
+        const off = !TG.set.chat && !TG.host;
+        $("rmtx").disabled = off;
+        $("rmtx").placeholder = off ? "The owner turned the chat off." : "Say something… ( / for commands)";
+        rmChatList();
+      }
+      /* ---------- the owner's settings, and the Settings slot only the owner may change ---------- */
+      const RM_LOCK = ["fps2", "sw", "sh", "setscale", "setsz", "setord", "setold", "setclr"];
+      function rmLockSettings() {
+        const lock = !!TG.peer && !TG.host;
+        RM_LOCK.forEach((id) => $(id) && ($(id).disabled = lock));
+        document.querySelectorAll("#settings [data-sz]").forEach((b) => (b.disabled = lock));
+        let n = $("rmsetlock");
+        if (!n) {
+          n = rmEl("div", "lbl rmlock", "🔒 You're in a room: only the room's owner can change these settings (your name, picture, language and font are still yours).");
+          n.id = "rmsetlock";
+          const h = document.querySelector("#settings h2");
+          if (h) h.after(n);
+        }
+        n.hidden = !lock;
+      }
+      /* ---------- contests ---------- */
+      function rmStart() {
+        const plan = TG.plan,
+          ids = Object.keys(TG.names);
+        const groups = [];
+        ids.forEach((id) => {
+          const k = plan[id];
+          if (!k || k === "help") return;
+          let G = groups.find((x) => x.k === k);
+          if (!G) groups.push((G = { k, id: "g" + k, n: "Group " + k, ids: [] }));
+          G.ids.push(id);
+        });
+        if (!groups.length) return rmSay("Put people into groups first.");
+        const big = groups.find((G) => G.ids.length > 2);
+        if (big) return rmSay(big.n + " has " + big.ids.length + " people. A group is 1 or 2 people.");
+        if (!confirm("Start the contest? Every group gets a blank project to make its own video.")) return;
+        groups.sort((a, b) => a.k - b.k).forEach((G) => delete G.k);
+        const min = Math.max(0, Math.min(600, +($("rmmins") || { value: 0 }).value || 0));
+        TG.grp = Object.assign(RM_GRP(), { on: true, groups, host: TG.me, end: min ? Date.now() + min * 60000 : 0 });
+        groups.forEach((G) => (TG.grp.pen[G.id] = G.ids[0]));
+        TG.gp = {};
+        TG.gn = {};
+        TG.gth = {};
+        TG.chat.push({ sys: true, at: Date.now(), text: "🏆 The contest started! " + groups.map((G) => G.n + ": " + G.ids.map(rmName).join(" & ")).join(" · ") });
+        TG.pencil = TG.grp.pen[rmMyG()] || "";
+        rmRoom({ start: true, text: TG.chat[TG.chat.length - 1].text });
+        rmBegin();
+        tgExtHost();
+        tgUi();
+      }
+      /* the first person of each group starts the group's video from a blank project */
+      function rmBegin() {
+        const g = rmMyG();
+        if (!g || TG.grp.pen[g] !== TG.me) return;
+        try {
+          newProject();
+          setName(rmGroup(g).n);
+          THB = thDef();
+          thUi();
+          ui();
+        } catch (e) {}
+        TG.lastS = "";
+        setTimeout(() => tgShare(true), 300);
+      }
+      function rmEnd() {
+        if (!confirm("End the contest? Everyone goes back to one project (yours).")) return;
+        TG.grp = RM_GRP();
+        TG.pencil = TG.me;
+        TG.chat.push({ sys: true, at: Date.now(), text: "■ The contest is over." });
+        rmRoom({ text: "■ The contest is over." });
+        tgSend({ t: "state", pencil: TG.pencil, names: TG.names });
+        TG.lastS = "";
+        tgShare(true);
+        tgExtHost();
+        tgUi();
+      }
+      function rmWin(g) {
+        TG.grp.win = g;
+        const t = "🏆 The winner is “" + rmGName(g) + "” by " + rmGroup(g).ids.map(rmName).join(" & ") + "!";
+        TG.chat.push({ sys: true, at: Date.now(), text: t });
+        rmRoom({ text: t });
+      }
+      function rmHelp(g) {
+        TG.grp.help = TG.grp.help === g ? "" : g;
+        TG.pencil = TG.grp.pen[rmMyG()] || "";
+        rmRoom();
+        if (TG.grp.help && TG.gp[g]) tgApply(TG.gp[g]);
+        tgExtHost();
+        tgUi();
+      }
+      /* the host gives a group's pencil */
+      function rmGrpWant(to) {
+        const g = rmGrpOf(to);
+        if (!g || rmOver()) return;
+        const holder = TG.grp.pen[g];
+        if (holder === to) return;
+        const give = () => {
+          if (TG.gWant[g] !== to) return;
+          delete TG.gWant[g];
+          TG.grp.pen[g] = to;
+          if (rmMyG() === g) TG.pencil = to;
+          rmRoom();
+          tgUi();
+        };
+        TG.gWant[g] = to;
+        if (holder === TG.me) {
+          tgShare(true);
+          return give();
+        }
+        if (holder && TG.names[holder]) rmSendTo(holder, { t: "flush" });
+        else return give();
+        setTimeout(give, 2000);
+      }
+      function rmHostProj(m) {
+        const g = rmGrpOf(m.from);
+        if (!g || TG.grp.pen[g] !== m.from) return;
+        m.g = g;
+        TG.gp[g] = m.p;
+        rmMembers(g).forEach((id) => id !== m.from && id !== TG.me && rmSendTo(id, m));
+        if (m.from !== TG.me && rmMyG() === g) tgApply(m.p);
+      }
+      /* the pencil holder tells the room the group's video name and thumbnail */
+      function rmMeta() {
+        const g = rmMyG();
+        if (TG.peek || !g || TG.grp.pen[g] !== TG.me) return;
+        const meta = { n: PNAME, th: THB.img || "", done: !!THB.done };
+        const k = g + "|" + meta.n + "|" + meta.done + "|" + meta.th.length + meta.th.slice(-40);
+        if (k === TG.metaK) return;
+        TG.metaK = k;
+        const m = Object.assign({ t: "gmeta", g }, meta);
+        if (TG.host) rmHostMeta(m, null);
+        else tgSend(m);
+      }
+      function rmHostMeta(m, c) {
+        const g = c ? rmGrpOf(c.peer) : m.g;
+        if (!g || (c && TG.grp.pen[g] !== c.peer)) return;
+        m.g = g;
+        TG.gn[g] = { n: String(m.n || "").slice(0, 60), done: !!m.done };
+        TG.gth[g] = String(m.th || "");
+        tgSend(m);
+        rmPanelSoon();
+      }
+      /* 👀 look at another group's video: it opens in Watch video; nothing you do there is kept or sent */
+      function rmPeek(g) {
+        if (TG.host) return rmPeekOpen({ g, p: TG.gp[g] || null });
+        tgSend({ t: "peek", g });
+      }
+      async function rmLoadQuiet(o) {
+        TG.applying = true;
+        const old = typeof bkSilent !== "undefined" ? bkSilent : 0;
+        try {
+          if (typeof bkSilent !== "undefined") bkSilent = 1;
+          await load(o);
+          ui();
+        } catch (e) {
+        } finally {
+          if (typeof bkSilent !== "undefined") bkSilent = old;
+          TG.applying = false;
+          dirty = false;
+        }
+      }
+      async function rmPeekOpen(m) {
+        if (!m.p) return rmSay("That group hasn't made anything yet.");
+        if (!TG.peek) TG.peek = { mine: JSON.stringify(proj()), r: restored, v: view };
+        restored = false; /* nothing is saved while looking */
+        await rmLoadQuiet(JSON.parse(m.p));
+        TG.peek.g = m.g;
+        go("watch");
+        let b = $("rmpeekbar");
+        if (!b) {
+          b = rmEl("div", "rmpeekbar");
+          b.id = "rmpeekbar";
+          b.append(rmEl("span"), rmBtn("✕ Back to my video", rmPeekClose, "g"));
+        }
+        b.firstChild.textContent = "👀 Looking at “" + rmGName(m.g) + "” · you can only look, nothing here is kept ";
+        (document.fullscreenElement || document.body).appendChild(b);
+        rmCurAll();
+      }
+      async function rmPeekClose() {
+        const P = TG.peek;
+        if (!P) return;
+        const back = TG.peekNext || P.mine;
+        TG.peekNext = null;
+        await rmLoadQuiet(typeof back === "string" ? JSON.parse(back) : back);
+        TG.peek = null;
+        restored = P.r;
+        const b = $("rmpeekbar");
+        if (b) b.remove();
+        go(P.v || "linkup");
+      }
+      /* ---------- the room panel ---------- */
+      const rmSay = (t) => tgSay(t);
+      let rmPT = 0;
+      function rmPanelSoon() {
+        clearTimeout(rmPT);
+        rmPT = setTimeout(rmPanel, 60);
+      }
+      function rmPanel() {
+        let box = $("rmbox");
+        if (!box) {
+          box = rmEl("div");
+          box.id = "rmbox";
+          $("tgin").appendChild(box);
+        }
+        if (!TG.peer) return void (box.innerHTML = "");
+        const a = document.activeElement;
+        if (a && box.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return void (rmPT = setTimeout(rmPanel, 1500));
+        box.innerHTML = "";
+        const ids = Object.keys(TG.names),
+          host = rmHost();
+        /* where everyone is */
+        box.appendChild(rmEl("div", "ph rmph", "📍 Where everyone is"));
+        const cnt = {};
+        ids.forEach((id) => {
+          const s = rmSlot(TG.where[id]);
+          cnt[s] = (cnt[s] || 0) + 1;
+          const r = rmEl("div", "rmwho");
+          const d = rmEl("span", "rmdot");
+          d.style.background = TG.col[id] || rmHashCol(rmName(id));
+          r.append(d, rmEl("b", "", rmName(id) + (id === TG.me ? " (you)" : "")), (id === host ? " 👑" : "") + (TG.grp.on && rmGrpOf(id) ? " · " + rmGName(rmGrpOf(id)) : "") + " · " + s);
+          box.appendChild(r);
+        });
+        box.appendChild(rmEl("div", "lbl", Object.entries(cnt).map(([s, n]) => s + ": " + n).join(" · ")));
+        box.appendChild(rmEl("div", "lbl", "🔒 Every room is private: only people with the code can get in, and nobody can be kicked."));
+        /* the owner's settings */
+        const S = TG.set;
+        box.appendChild(rmEl("div", "ph rmph", TG.host ? "⚙ Room settings (only you, the owner, can change them)" : "⚙ The owner's room settings"));
+        if (TG.host) {
+          const ed = rmEl("select");
+          ed.append(new Option("Everyone can take the pencil", "all"), new Option("Only the people I tick", "some"));
+          ed.value = S.edit;
+          ed.onchange = () => ((S.edit = ed.value), rmSetChanged());
+          box.appendChild(ed);
+          if (S.edit === "some") {
+            const w = rmEl("div", "rmrow");
+            ids
+              .filter((id) => id !== TG.me)
+              .forEach((id) => {
+                const l = rmEl("label", "chk"),
+                  cb = rmEl("input");
+                cb.type = "checkbox";
+                cb.checked = S.allow.includes(id);
+                cb.onchange = () => {
+                  S.allow = cb.checked ? [...S.allow, id] : S.allow.filter((x) => x !== id);
+                  rmSetChanged();
+                };
+                l.append(cb, " " + rmName(id));
+                w.appendChild(l);
+              });
+            if (!w.childNodes.length) w.appendChild(rmEl("span", "lbl", "Nobody else is here yet."));
+            box.appendChild(w);
+          }
+          const w2 = rmEl("div", "rmrow");
+          const ck = (txt, get, set) => {
+            const l = rmEl("label", "chk"),
+              cb = rmEl("input");
+            cb.type = "checkbox";
+            cb.checked = get();
+            cb.onchange = () => (set(cb.checked), rmSetChanged());
+            l.append(cb, " " + txt);
+            w2.appendChild(l);
+          };
+          ck("💬 Chat", () => S.chat, (v) => (S.chat = v));
+          ck("🖼 Pictures", () => S.files.img, (v) => (S.files.img = v));
+          ck("🎞 Videos", () => S.files.vid, (v) => (S.files.vid = v));
+          ck("🔊 Sounds", () => S.files.aud, (v) => (S.files.aud = v));
+          ck("📄 Other files", () => S.files.other, (v) => (S.files.other = v));
+          box.appendChild(w2);
+          const l = rmEl("label", "sl", "Most people in the room (2 to 12)");
+          const mx = rmEl("input");
+          mx.type = "number";
+          mx.min = 2;
+          mx.max = 12;
+          mx.value = S.max;
+          mx.onchange = () => ((S.max = Math.max(2, Math.min(12, Math.round(+mx.value) || 12))), rmSetChanged());
+          l.appendChild(mx);
+          box.appendChild(l);
+        } else {
+          const fk = Object.keys(RM_KN).filter((k) => S.files[k] !== false);
+          box.appendChild(
+            rmEl(
+              "div",
+              "lbl",
+              (S.edit === "all" ? "✏ Everyone can take the pencil" : "✏ Only people the owner picked can take the pencil" + (S.allow.includes(TG.me) ? " (you can)" : " (not you yet)")) +
+                " · 💬 Chat " + (S.chat ? "on" : "off") + " · 📎 " + (fk.length ? fk.map((k) => RM_KN[k]).join(", ") : "no files") + " · 👥 up to " + S.max + " people · ⚙ Settings: only the owner",
+            ),
+          );
+        }
+        /* the contest */
+        box.appendChild(rmEl("div", "ph rmph", "🏆 Contest"));
+        const G = TG.grp;
+        if (!G.on) {
+          box.appendChild(rmEl("div", "lbl", "Groups of 1 or 2 people each make their own video. The group is named after its video. Groups can only look at each other's videos, and each group has its own chat and extensions. The owner makes the groups and can help any group."));
+          if (TG.host) {
+            ids.forEach((id) => {
+              const r = rmEl("div", "rmwho");
+              const sel = rmEl("select");
+              sel.append(new Option("Not in a group", ""));
+              if (id === TG.me) sel.append(new Option("👑 Just helping", "help"));
+              for (let i = 1; i <= Math.max(1, ids.length); i++) sel.append(new Option("Group " + i, String(i)));
+              sel.value = TG.plan[id] || (id === TG.me ? "help" : "");
+              TG.plan[id] = sel.value;
+              sel.onchange = () => (TG.plan[id] = sel.value);
+              r.append(rmEl("b", "", rmName(id)), " ", sel);
+              const w = TG.wish[id];
+              if (w && (w.w || w.note)) r.append(rmEl("span", "lbl", " 💭 " + (w.w ? "wants to go with " + rmName(w.w) : "") + (w.note ? " “" + w.note + "”" : "")));
+              box.appendChild(r);
+            });
+            const l = rmEl("label", "sl", "Time limit in minutes (0 = no limit)");
+            const mi = rmEl("input");
+            mi.type = "number";
+            mi.id = "rmmins";
+            mi.min = 0;
+            mi.max = 600;
+            mi.value = TG.planMin || 0;
+            mi.onchange = () => (TG.planMin = +mi.value || 0);
+            l.appendChild(mi);
+            box.appendChild(l);
+            box.appendChild(rmBtn("▶ Start the contest", rmStart, "g"));
+          } else {
+            const w = TG.wish[TG.me] || {};
+            const r = rmEl("div", "rmrow");
+            const sel = rmEl("select");
+            sel.append(new Option("I don't mind", ""));
+            ids.filter((id) => id !== TG.me).forEach((id) => sel.append(new Option(rmName(id), id)));
+            sel.value = w.w || "";
+            const note = rmEl("input");
+            note.type = "text";
+            note.maxLength = 80;
+            note.placeholder = "Tell the owner why (optional)";
+            note.value = w.note || "";
+            const send = () => tgSend({ t: "wish", w: sel.value, note: note.value.trim() });
+            sel.onchange = send;
+            note.onchange = send;
+            r.append(rmEl("span", "", "💭 I want to go with "), sel, note);
+            box.appendChild(r);
+            box.appendChild(rmEl("div", "lbl", "The owner makes the groups."));
+          }
+        } else {
+          const me = rmMyG();
+          const left = G.end ? Math.max(0, G.end - Date.now()) : 0;
+          const tl = rmEl("div", "rmtimer");
+          tl.id = "rmtimer";
+          box.appendChild(tl);
+          rmTimer();
+          box.appendChild(rmEl("div", "lbl", me ? "You're in “" + rmGName(me) + "” with " + (rmMembers(me).filter((x) => x !== TG.me).map(rmName).join(" & ") || "nobody else") + "." : TG.host ? "👑 You're the owner: tap 🙋 Help on a group to work with it." : "You're not in a group. You can look at the groups' videos."));
+          const grid = rmEl("div", "rmgrid");
+          G.groups.forEach((g) => {
+            const c = rmEl("div", "rmcard" + (G.win === g.id ? " win" : ""));
+            const th = TG.gth[g.id];
+            if (th) {
+              const im = rmEl("img");
+              im.src = th;
+              c.appendChild(im);
+            } else c.appendChild(rmEl("div", "rmth0"));
+            c.appendChild(rmEl("b", "", (G.win === g.id ? "🏆 " : "") + rmGName(g.id)));
+            c.appendChild(rmEl("div", "lbl", g.ids.map(rmName).join(" & ") + (G.help === g.id ? " · 👑 helping" : "")));
+            c.appendChild(rmEl("div", "lbl", TG.gn[g.id] && TG.gn[g.id].done ? "🖼 Thumbnail finished ✓" : "🖼 Thumbnail not finished yet"));
+            const row = rmEl("div", "rmrow");
+            if (g.id !== me) row.appendChild(rmBtn("👀 Look", () => rmPeek(g.id)));
+            if (TG.host) {
+              row.appendChild(rmBtn(G.help === g.id ? "Stop helping" : "🙋 Help", () => rmHelp(g.id)));
+              row.appendChild(rmBtn("🏆 Winner", () => rmWin(g.id)));
+            }
+            c.appendChild(row);
+            grid.appendChild(c);
+          });
+          box.appendChild(grid);
+          if (TG.host) box.appendChild(rmBtn("■ End the contest", rmEnd, "r"));
+        }
+        /* your thumbnail */
+        box.appendChild(rmEl("div", "lbl", "🖼 Your video's thumbnail: " + (THB.done ? "finished ✓" : "not finished yet") + " (see 🖼 Thumbnail below)"));
+      }
+      function rmTimer() {
+        const t = $("rmtimer");
+        const G = TG.grp;
+        if (!t) return;
+        if (!G.on || !G.end) return void (t.textContent = G.on ? "⏱ No time limit" : "");
+        const left = Math.max(0, G.end - Date.now());
+        const s = Math.ceil(left / 1000);
+        t.textContent = left ? "⏱ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left" : "⏱ Time's up! Nothing more can be changed.";
+      }
+      setInterval(() => {
+        if (!TG.peer || !TG.grp.on) return;
+        rmTimer();
+        if (TG.grp.end && Date.now() > TG.grp.end && !TG.grp.over) {
+          TG.grp.over = true;
+          rmSys("⏱ Time's up! The videos can't be changed any more.");
+          tgUi();
+        }
+      }, 1000);
+      function rmSetChanged() {
+        if (TG.set.edit === "some" && TG.pencil !== TG.me && !TG.grp.on && !rmCanEdit(TG.pencil)) tgPass(TG.me);
+        rmRoom();
+      }
+      function rmUiAll() {
+        rmPanelSoon();
+        rmChatUi();
+        rmLockSettings();
+        rmCurAll();
+        const can = rmCanEdit(TG.me);
+        if (TG.peer && TG.pencil !== TG.me) {
+          $("tgwant").hidden = !can;
+          if ($("tgbarw")) $("tgbarw").hidden = !can;
+          if ($("tgbart") && !can) $("tgbart").textContent = TG.grp.on ? (rmOver() ? "⏱ Time's up" : rmMyG() ? "👀 Watching · ✏ " + rmName(TG.pencil) + " has your group's pencil" : "👀 You're not in a group") : "👀 Watching · the owner hasn't let you edit";
+        }
+      }
+      /* ---------- hooking into the room ---------- */
+      {
+        const _om = tgOnMsg;
+        tgOnMsg = function (c, m) {
+          if (!m || typeof m !== "object") return;
+          if (TG.host) {
+            if (m.t === "hello" && Object.keys(TG.names).length >= TG.set.max && !TG.names[c.peer]) {
+              try {
+                c.send({ t: "full", max: TG.set.max });
+              } catch (e) {}
+              return setTimeout(() => c.close(), 400);
+            }
+            if (m.t === "me") {
+              TG.where[c.peer] = String(m.v || "").slice(0, 30);
+              if (typeof m.col === "string" && m.col.length < 40) TG.col[c.peer] = m.col;
+              return rmRoom();
+            }
+            if (m.t === "cur") return rmHostCur(Object.assign(m, { from: c.peer }));
+            if (m.t === "chat") return rmHostChat(m, c);
+            if (m.t === "wish") {
+              TG.wish[c.peer] = { w: String(m.w || ""), note: String(m.note || "").slice(0, 80) };
+              return rmRoom();
+            }
+            if (m.t === "want" && TG.grp.on) return rmGrpWant(c.peer);
+            if (m.t === "want" && !rmCanEdit(c.peer)) return rmSendTo(c.peer, { t: "sys", text: "The owner hasn't let you edit yet." });
+            if (m.t === "given" && TG.grp.on) {
+              const g = rmGrpOf(c.peer);
+              if (g && TG.gWant[g]) {
+                const to = TG.gWant[g];
+                TG.grp.pen[g] = to;
+                delete TG.gWant[g];
+                if (rmMyG() === g) TG.pencil = to;
+                rmRoom();
+                tgUi();
+              }
+              return;
+            }
+            if (m.t === "proj" && TG.grp.on) return rmHostProj(Object.assign(m, { from: c.peer }));
+            if (m.t === "gmeta") return rmHostMeta(m, c);
+            if (m.t === "gget") {
+              const g = rmGrpOf(c.peer);
+              if (g && TG.gp[g]) c.send({ t: "proj", p: TG.gp[g], from: TG.grp.pen[g], g });
+              return;
+            }
+            if (m.t === "peek") return c.send({ t: "peekp", g: m.g, p: TG.gp[m.g] || null });
+          } else {
+            if (m.t === "full") return tgLeave("That room is full (" + (m.max || TG_MAX) + " people). Ask them to start another room.");
+            if (m.t === "cur") return rmCurGot(m);
+            if (m.t === "chat") return rmChatAdd(m);
+            if (m.t === "sys") return rmSys(String(m.text || ""));
+            if (m.t === "gmeta") {
+              TG.gn[m.g] = { n: String(m.n || "").slice(0, 60), done: !!m.done };
+              TG.gth[m.g] = String(m.th || "");
+              return rmPanelSoon();
+            }
+            if (m.t === "peekp") return rmPeekOpen(m);
+            if (m.t === "state") {
+              TG.names = m.names || {};
+              TG.pencil = TG.grp.on ? TG.grp.pen[rmMyG()] || "" : m.pencil;
+              tgUi();
+              return;
+            }
+            if (m.t === "room") {
+              const oldG = rmMyG();
+              TG.set = Object.assign(RM_DEF(), m.set || {});
+              TG.where = m.where || {};
+              TG.col = m.col || {};
+              TG.grp = Object.assign(RM_GRP(), m.grp || {});
+              TG.wish = m.wish || {};
+              TG.gn = m.gn || {};
+              if (m.text) rmSys(m.text);
+              if (TG.grp.on) TG.pencil = TG.grp.pen[rmMyG()] || "";
+              if (m.start) {
+                TG.gth = {};
+                rmBegin();
+              } else if (TG.grp.on && rmMyG() && rmMyG() !== oldG && TG.grp.pen[rmMyG()] !== TG.me) tgSend({ t: "gget" });
+              rmUiAll();
+              tgUi();
+              return;
+            }
+          }
+          const r = _om.apply(this, arguments);
+          if (TG.host && m.t === "hello") rmRoom();
+          return r;
+        };
+        const _tw = tgWire;
+        tgWire = function (c) {
+          _tw.apply(this, arguments);
+          c.on("open", () => !TG.host && setTimeout(rmMe, 200));
+          c.on("close", () => {
+            if (!TG.host) return;
+            const id = c.peer;
+            delete TG.where[id];
+            delete TG.col[id];
+            delete TG.wish[id];
+            delete TG.curs[id];
+            delete TG.plan[id];
+            TG.set.allow = TG.set.allow.filter((x) => x !== id);
+            if (TG.grp.on)
+              TG.grp.groups.forEach((G) => {
+                G.ids = G.ids.filter((x) => x !== id);
+                if (TG.grp.pen[G.id] === id) TG.grp.pen[G.id] = G.ids[0] || "";
+              });
+            if (TG.grp.on) TG.pencil = TG.grp.pen[rmMyG()] || "";
+            rmRoom();
+          });
+        };
+        const _ts = tgShare;
+        tgShare = function (force) {
+          if (TG.peek) return;
+          if (!TG.grp.on) return _ts.apply(this, arguments);
+          if (!TG.peer || TG.applying || rmOver()) return;
+          const g = rmMyG();
+          if (!g || TG.grp.pen[g] !== TG.me) return;
+          rmMeta();
+          const now = Date.now(),
+            gap = tgGap();
+          if (force !== true && now - TG.sentT < gap) {
+            if (!TG.tmr) TG.tmr = setTimeout(() => ((TG.tmr = 0), tgShare(true)), gap - (now - TG.sentT));
+            return;
+          }
+          clearTimeout(TG.tmr);
+          TG.tmr = 0;
+          const s = JSON.stringify(proj());
+          if (s === TG.lastS) return;
+          TG.lastS = s;
+          TG.sentT = now;
+          TG.lastB = s.length;
+          const m = { t: "proj", p: s, from: TG.me, g };
+          if (TG.host) rmHostProj(m);
+          else tgSend(m);
+        };
+        const _ta = tgApply;
+        tgApply = function (p) {
+          if (TG.peek) return void (TG.peekNext = p);
+          return _ta.apply(this, arguments);
+        };
+        const _tp = tgPass;
+        tgPass = function (to) {
+          if (TG.grp.on) return rmGrpWant(to);
+          return _tp.apply(this, arguments);
+        };
+        /* extensions: in a contest, each group only shares with its own group */
+        const _eh = tgExtHost;
+        tgExtHost = function () {
+          if (!TG.host) return;
+          if (!TG.grp.on) return _eh.apply(this, arguments);
+          const mine = rmMyG();
+          TG.grp.groups.forEach((G) => {
+            const mem = rmMembers(G.id);
+            const all = [...new Set(mem.flatMap((id) => (id === TG.me ? tgExtOwn() : TG.ext[id] || [])))];
+            mem.forEach((id) => (id === TG.me ? tgExtApply(all) : rmSendTo(id, { t: "exts", list: all })));
+          });
+          Object.keys(TG.names)
+            .filter((id) => !rmGrpOf(id) && id !== TG.me)
+            .forEach((id) => rmSendTo(id, { t: "exts", list: TG.ext[id] || [] }));
+          if (!mine) tgExtApply(tgExtOwn());
+        };
+        const _tl = tgLeave;
+        tgLeave = function () {
+          if (TG.peek) rmPeekClose();
+          const r = _tl.apply(this, arguments);
+          TG.chat.forEach((m) => m.file && m.file.url && URL.revokeObjectURL(m.file.url));
+          Object.assign(TG, { set: RM_DEF(), where: {}, col: {}, curs: {}, chat: [], unread: 0, grp: RM_GRP(), wish: {}, gp: {}, gn: {}, gth: {}, gWant: {}, plan: {}, to: null, editId: "", att: null, metaK: "" });
+          document.querySelectorAll(".rmcur").forEach((e) => e.remove());
+          rmUiAll();
+          return r;
+        };
+        const _tu = tgUi;
+        tgUi = function () {
+          const r = _tu.apply(this, arguments);
+          if (TG.peer && TG.grp.on && TG.pencil !== TG.me) {
+            const t = rmOver() ? "⏱ Time's up" : rmMyG() ? "✏ " + rmName(TG.pencil) + " has your group's pencil" : "👀 You're not in a group";
+            $("tgpen").textContent = t;
+          }
+          rmUiAll();
+          return r;
+        };
+        const _ds = doSave;
+        doSave = function () {
+          const r = _ds.apply(this, arguments);
+          if (TG.peer && TG.grp.on) rmMeta();
+          return r;
+        };
+        const _go = go;
+        go = function (v) {
+          if (TG.peek && v !== "watch" && v !== "linkup") {
+            rmSay("You're only looking at another group's video. Tap ✕ Back to my video first.");
+            v = "watch";
+          }
+          const r = _go.apply(this, arguments);
+          if (TG.peer) {
+            TG.where[TG.me] = view || "";
+            if (TG.host) rmRoom();
+            else tgSend({ t: "me", v: view || "", col: TG.col[TG.me] });
+            rmCurAll();
+          }
+          if (view === "settings") rmLockSettings();
+          if (view === "linkup") thUi();
+          return r;
+        };
+        /* when a room starts or is joined, tell everyone your colour and slot */
+        const _st = $("tgstart").onclick;
+        $("tgstart").onclick = async function () {
+          await _st.apply(this, arguments);
+          if (TG.peer) {
+            TG.grp.host = TG.me;
+            rmMe();
+            rmUiAll();
+          }
+        };
+      }
+      /* ---------- 🖼 Thumbnail (saved in the project) ---------- */
+      const thDef = () => ({ f: 1, t: "", sz: 96, c: "#ffffff", oc: "#000000", pos: "bottom", ff: "Gaegu", done: false, img: "" });
+      let THB = thDef();
+      const thFrames = () => Math.max(1, ...LAY.map((L) => L.k.length));
+      function thDraw(cv) {
+        const W = cv.width,
+          H = cv.height,
+          x = cv.getContext("2d");
+        x.fillStyle = "#000";
+        x.fillRect(0, 0, W, H);
+        try {
+          const t = document.createElement("canvas");
+          t.width = CW;
+          t.height = CH;
+          render(t.getContext("2d"), Math.max(0, Math.min(thFrames() - 1, (THB.f || 1) - 1)), false);
+          const k = Math.max(W / CW, H / CH);
+          x.drawImage(t, (W - CW * k) / 2, (H - CH * k) / 2, CW * k, CH * k);
+        } catch (e) {}
+        const txt = (THB.t || "").trim();
+        if (!txt) return;
+        const s = W / 1280,
+          sz = (THB.sz || 96) * s;
+        x.font = "bold " + sz + 'px "' + (THB.ff || "Gaegu") + '", "Comic Sans MS", sans-serif';
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        /* wrap the words to the picture's width */
+        const lines = [];
+        let line = "";
+        txt.split(/\s+/).forEach((w) => {
+          const tryL = line ? line + " " + w : w;
+          if (x.measureText(tryL).width > W * 0.9 && line) {
+            lines.push(line);
+            line = w;
+          } else line = tryL;
+        });
+        if (line) lines.push(line);
+        const lh = sz * 1.08,
+          th = lines.length * lh;
+        const y0 = THB.pos === "top" ? H * 0.06 + lh / 2 : THB.pos === "middle" ? (H - th) / 2 + lh / 2 : H - H * 0.06 - th + lh / 2;
+        /* a soft dark band so the words always read */
+        const gy = THB.pos === "top" ? 0 : THB.pos === "middle" ? (H - th) / 2 - lh * 0.4 : H - th - H * 0.12;
+        const gh = th + H * 0.12 + lh * 0.2;
+        const gr = x.createLinearGradient(0, gy, 0, gy + gh);
+        gr.addColorStop(THB.pos === "top" ? 1 : 0, "rgba(0,0,0,0)");
+        gr.addColorStop(0.5, "rgba(0,0,0,0.35)");
+        gr.addColorStop(THB.pos === "top" ? 0 : 1, "rgba(0,0,0,0.45)");
+        x.fillStyle = gr;
+        x.fillRect(0, gy, W, gh);
+        x.lineJoin = "round";
+        x.lineWidth = Math.max(2, sz * 0.16);
+        x.strokeStyle = THB.oc || "#000";
+        x.fillStyle = THB.c || "#fff";
+        lines.forEach((l, i) => {
+          x.strokeText(l, W / 2, y0 + i * lh);
+          x.fillText(l, W / 2, y0 + i * lh);
+        });
+      }
+      let thT = 0;
+      function thChanged() {
+        dirty = true;
+        thPrev();
+        clearTimeout(thT);
+        thT = setTimeout(() => {
+          const c = document.createElement("canvas");
+          c.width = 320;
+          c.height = 180;
+          thDraw(c);
+          THB.img = c.toDataURL("image/jpeg", 0.7);
+          dirty = true;
+          if (TG.peer) {
+            try {
+              doSave();
+            } catch (e) {}
+          }
+        }, 700);
+      }
+      function thPrev() {
+        const cv = $("thcv");
+        if (cv && view === "linkup") thDraw(cv);
+      }
+      function thUi() {
+        if (!$("thpn")) return;
+        const n = thFrames();
+        THB.f = Math.max(1, Math.min(n, THB.f || 1));
+        $("thf").max = n;
+        $("thf").value = THB.f;
+        $("thfn").textContent = THB.f + " / " + n;
+        if (document.activeElement !== $("tht")) $("tht").value = THB.t || "";
+        $("thsz").value = THB.sz;
+        $("thc").value = THB.c;
+        $("thoc").value = THB.oc;
+        $("thpos").value = THB.pos;
+        $("thff").value = THB.ff;
+        $("thdone").textContent = THB.done ? "✎ Not finished yet" : "✅ It's finished";
+        $("thdone").className = THB.done ? "" : "g";
+        say("thmsg", THB.done ? "✓ This thumbnail is finished." : "");
+        thPrev();
+        if (document.fonts && document.fonts.load) document.fonts.load('bold 40px "' + THB.ff + '"').then(thPrev, () => {});
+      }
+      $("tht").oninput = () => ((THB.t = $("tht").value), thChanged());
+      $("thf").oninput = () => ((THB.f = +$("thf").value), ($("thfn").textContent = THB.f + " / " + thFrames()), thChanged());
+      $("thsz").oninput = () => ((THB.sz = +$("thsz").value), thChanged());
+      $("thc").oninput = () => ((THB.c = $("thc").value), thChanged());
+      $("thoc").oninput = () => ((THB.oc = $("thoc").value), thChanged());
+      $("thpos").onchange = () => ((THB.pos = $("thpos").value), thChanged());
+      $("thff").onchange = () => ((THB.ff = $("thff").value), thUi(), thChanged());
+      $("thdone").onclick = () => {
+        THB.done = !THB.done;
+        thUi();
+        thChanged();
+        rmPanelSoon();
+      };
+      $("thdl").onclick = () => {
+        const c = document.createElement("canvas");
+        c.width = 1280;
+        c.height = 720;
+        thDraw(c);
+        c.toBlob((b) => b && save(pfile("-thumbnail.png"), b), "image/png");
+      };
+      {
+        const _pj = proj;
+        proj = function () {
+          const p = _pj.apply(this, arguments);
+          p.thumb = THB;
+          return p;
+        };
+        const _lm = loadMain;
+        loadMain = async function (p) {
+          const r = await _lm.apply(this, arguments);
+          const t = p && p.thumb;
+          THB = Object.assign(thDef(), t && typeof t === "object" ? t : {});
+          if (typeof THB.img !== "string" || !/^data:image\//.test(THB.img)) THB.img = "";
+          if (view === "linkup") thUi();
+          return r;
+        };
+        const _np = newProject;
+        newProject = function () {
+          const r = _np.apply(this, arguments);
+          THB = thDef();
+          return r;
+        };
+      }
+      /* ---------- looks ---------- */
+      {
+        const st = document.createElement("style");
+        st.textContent =
+          ".rmchat{position:fixed;right:12px;bottom:12px;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:72vh;display:flex;flex-direction:column;background:#1d1838;color:#ffffeb;border:3px solid #392b6d;border-radius:14px 10px 16px 9px;box-shadow:4px 4px 0 #0008;z-index:9990}" +
+          ".rmchat[hidden],.rmbub[hidden]{display:none!important}" +
+          ".rmhd{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#392b6d;border-radius:10px 7px 0 0}.rmhd b{white-space:nowrap}.rmhd .rmt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmhd button{padding:0 10px}" +
+          ".rmlist{flex:1;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px}" +
+          ".rmm{background:#2a2350;border-radius:9px 6px 10px 5px;padding:4px 8px;max-width:92%;align-self:flex-start;word-break:break-word}.rmm.me{background:#24406b;align-self:flex-end}" +
+          ".rmm.sys{background:none;color:#9fe;font-size:.9em;text-align:center;align-self:center;white-space:pre-wrap}" +
+          ".rmx{white-space:pre-wrap}.rmn{font-weight:700}.rmt{opacity:.65;font-size:.85em}" +
+          ".rmm img,.rmm video{max-width:100%;max-height:220px;border-radius:6px;display:block;margin-top:3px;cursor:pointer}.rmm audio{width:100%;margin-top:3px}.rmfile{display:block;color:#66ffe3;font-size:.9em;margin-top:2px}" +
+          ".rmin{display:flex;gap:4px;padding:6px;align-items:flex-end}.rmin textarea{flex:1;resize:none;min-height:36px;max-height:120px;font:inherit}" +
+          ".rmchips{display:flex;flex-wrap:wrap;gap:4px;padding:0 6px}.rmchip{background:#66ffe3;color:#392b6d;border-radius:10px;padding:1px 8px;font-size:.9em;cursor:pointer}" +
+          ".rmpick,.rmhint{padding:6px 8px;border-top:2px solid #392b6d;max-height:170px;overflow:auto;display:flex;flex-direction:column;gap:4px}.rmpick[hidden],.rmhint[hidden]{display:none}.rmhrow{cursor:pointer;padding:2px 4px;border-radius:6px}.rmhrow:hover{background:#392b6d}" +
+          ".rmbub{position:fixed;right:14px;bottom:14px;z-index:9990;font-size:24px;padding:4px 12px}" +
+          ".rmcur{position:fixed;left:0;top:0;pointer-events:none;z-index:9995;transition:transform .09s linear}.rmcur svg{display:block}.rmcur span{position:absolute;left:16px;top:18px;padding:0 7px;border-radius:8px;font-size:13px;color:#fff;white-space:nowrap;border:2px solid #1d1838;text-shadow:0 1px 2px #000}" +
+          ".rmdot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:5px;vertical-align:middle;border:2px solid #1d1838}" +
+          ".rmph{margin-top:10px}.rmwho{margin:2px 0}.rmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rmrow input[type=text]{flex:1 1 160px}" +
+          ".rmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:6px 0}.rmcard{border:3px solid #392b6d;border-radius:12px 8px 13px 7px;padding:6px;background:#2a2350}.rmcard.win{border-color:#ffcf4a;box-shadow:0 0 12px #ffcf4a88}" +
+          ".rmcard img,.rmth0{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#0005;display:block;margin-bottom:4px}.rmtimer{font-size:20px;color:#ffcf4a;margin:4px 0}" +
+          ".rmpeekbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9996;background:#ffcf4a;color:#392b6d;border:3px solid #392b6d;border-radius:12px 8px 13px 7px;padding:4px 10px;display:flex;gap:8px;align-items:center;box-shadow:3px 3px 0 #0008;max-width:calc(100vw - 24px)}" +
+          ".rmlock{background:#ffcf4a;color:#392b6d;border-radius:8px;padding:4px 8px;margin:6px 0}.rmlock[hidden]{display:none}#thcv{display:block;width:100%;max-width:640px;height:auto;border-radius:8px;border:3px solid #392b6d;margin:6px 0}";
+        document.head.appendChild(st);
+      }
+    </script>
+    <script>
       /* ===== Languages (v8.69): the studio's own words in English, Spanish, Greek or Russian (Flamey's pick).
          I18N_T maps the English words to [es, el, ru]. Every text in the page (and every one added later, through a
          MutationObserver) is looked up: the leading icon/emoji and a trailing emoji are kept, the words in between are
@@ -27652,6 +28941,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"For later": ["Para después", "Για αργότερα", "На потом", "Para depois", "Pour plus tard", "Für später", "Per dopo", "Sonrası için", "Na później", "На потім", "Untuk nanti", "Để sau", "Para mamaya", "لوقت لاحق", "बाद के लिए", "あとで", "나중에", "以后用"], "Your other device isn't on yet? Save the project as a file, put it there (Google Drive, email, a USB stick…) and open it with Export › Open project or the 📂 Project loader. It's the exact same project.": ["¿Tu otro dispositivo aún no está encendido? Guarda el proyecto como archivo, llévalo allí (Google Drive, correo, una memoria USB…) y ábrelo con Exportar › Abrir proyecto o el 📂 Cargador de proyectos. Es exactamente el mismo proyecto.", "Η άλλη σου συσκευή δεν είναι ανοιχτή ακόμα; Αποθήκευσε το έργο ως αρχείο, βάλ' το εκεί (Google Drive, email, USB…) και άνοιξέ το με Εξαγωγή › Άνοιγμα έργου ή με τον 📂 Φορτωτή έργων. Είναι ακριβώς το ίδιο έργο.", "Другое устройство ещё не включено? Сохрани проект как файл, перенеси его туда (Google Диск, почта, флешка…) и открой через Экспорт › Открыть проект или 📂 Загрузчик проектов. Это точно тот же проект.", "Seu outro dispositivo ainda não está ligado? Salve o projeto como arquivo, leve-o para lá (Google Drive, e-mail, pen drive…) e abra com Exportar › Abrir projeto ou o 📂 Carregador de projetos. É exatamente o mesmo projeto.", "Ton autre appareil n'est pas encore allumé ? Enregistre le projet comme fichier, mets-le dessus (Google Drive, e-mail, clé USB…) et ouvre-le avec Exporter › Ouvrir un projet ou le 📂 Chargeur de projets. C'est exactement le même projet.", "Dein anderes Gerät ist noch nicht an? Speichere das Projekt als Datei, bring sie dorthin (Google Drive, E-Mail, USB-Stick…) und öffne sie mit Exportieren › Projekt öffnen oder dem 📂 Projekt-Lader. Es ist genau dasselbe Projekt.", "L'altro dispositivo non è ancora acceso? Salva il progetto come file, portalo lì (Google Drive, e-mail, chiavetta USB…) e aprilo con Esporta › Apri progetto o con il 📂 Caricatore di progetti. È esattamente lo stesso progetto.", "Diğer cihazın henüz açık değil mi? Projeyi dosya olarak kaydet, oraya koy (Google Drive, e-posta, USB bellek…) ve Dışa aktar › Proje aç ya da 📂 Proje yükleyici ile aç. Tamamen aynı proje.", "Twoje drugie urządzenie nie jest jeszcze włączone? Zapisz projekt jako plik, przenieś go tam (Dysk Google, e-mail, pendrive…) i otwórz przez Eksport › Otwórz projekt albo 📂 Ładowarkę projektów. To dokładnie ten sam projekt.", "Інший пристрій ще не ввімкнений? Збережи проєкт як файл, перенеси його туди (Google Диск, пошта, флешка…) і відкрий через Експорт › Відкрити проєкт або 📂 Завантажувач проєктів. Це точно той самий проєкт.", "Perangkat lainmu belum menyala? Simpan proyek sebagai file, pindahkan ke sana (Google Drive, email, flashdisk…) lalu buka dengan Ekspor › Buka proyek atau 📂 Pemuat proyek. Proyeknya persis sama.", "Thiết bị kia của bạn chưa bật? Lưu dự án thành tệp, đưa sang đó (Google Drive, email, USB…) rồi mở bằng Xuất › Mở dự án hoặc 📂 Trình tải dự án. Đó chính xác là cùng một dự án.", "Hindi pa bukas ang isa mong device? I-save ang proyekto bilang file, ilagay doon (Google Drive, email, USB…) at buksan gamit ang I-export › Buksan ang proyekto o ang 📂 Project loader. Eksaktong parehong proyekto ito.", "جهازك الآخر ليس مشغلًا بعد؟ احفظ المشروع كملف، وانقله إليه (Google Drive أو البريد أو ذاكرة USB…) وافتحه من تصدير › فتح مشروع أو من 📂 محمّل المشاريع. إنه المشروع نفسه تمامًا.", "आपका दूसरा डिवाइस अभी चालू नहीं है? प्रोजेक्ट को फ़ाइल के रूप में सहेजें, उसे वहाँ ले जाएँ (Google Drive, ईमेल, USB…) और एक्सपोर्ट › प्रोजेक्ट खोलें या 📂 प्रोजेक्ट लोडर से खोलें। यह बिल्कुल वही प्रोजेक्ट है।", "もう一つの端末がまだ使えない？プロジェクトをファイルとして保存し、そちらに移して（Google ドライブ、メール、USBメモリ…）、書き出し › プロジェクトを開く か 📂 プロジェクトローダーで開いてください。まったく同じプロジェクトです。", "다른 기기가 아직 켜져 있지 않나요? 프로젝트를 파일로 저장해 그쪽으로 옮기고(구글 드라이브, 이메일, USB…) 내보내기 › 프로젝트 열기나 📂 프로젝트 로더로 여세요. 완전히 같은 프로젝트입니다.", "另一台设备还没开？把项目保存为文件，放到那台设备上（Google 云端硬盘、邮件、U 盘…），再用 导出 › 打开项目 或 📂 项目加载器 打开。完全是同一个项目。"], "Save the project as a file": ["Guardar el proyecto como archivo", "Αποθήκευση του έργου ως αρχείο", "Сохранить проект как файл", "Salvar o projeto como arquivo", "Enregistrer le projet comme fichier", "Projekt als Datei speichern", "Salva il progetto come file", "Projeyi dosya olarak kaydet", "Zapisz projekt jako plik", "Зберегти проєкт як файл", "Simpan proyek sebagai file", "Lưu dự án thành tệp", "I-save ang proyekto bilang file", "احفظ المشروع كملف", "प्रोजेक्ट को फ़ाइल के रूप में सहेजें", "プロジェクトをファイルとして保存", "프로젝트를 파일로 저장", "将项目保存为文件"], "How it was made": ["Cómo se hizo", "Πώς φτιάχτηκε", "Как это сделано", "Como foi feito", "Comment il a été fait", "Wie es gemacht wurde", "Come è stato fatto", "Nasıl yapıldı", "Jak to powstało", "Як це зроблено", "Cara pembuatannya", "Nó được làm thế nào", "Paano ito ginawa", "كيف صُنع", "यह कैसे बना", "どうやって作られたか", "어떻게 만들어졌나", "制作过程"], "The studio writes down every step of the project: who did it and when. The log goes inside the project, so whoever gets it can see how it was made. For contests: a real project has lots of small steps; a project dropped in from somewhere else gets a ⚠.": ["El estudio anota cada paso del proyecto: quién lo hizo y cuándo. El registro va dentro del proyecto, así que quien lo reciba puede ver cómo se hizo. Para concursos: un proyecto real tiene muchos pasos pequeños; un proyecto traído de otro lado recibe un ⚠.", "Το στούντιο σημειώνει κάθε βήμα του έργου: ποιος το έκανε και πότε. Το ημερολόγιο μπαίνει μέσα στο έργο, οπότε όποιος το πάρει βλέπει πώς φτιάχτηκε. Για διαγωνισμούς: ένα αληθινό έργο έχει πολλά μικρά βήματα· ένα έργο που ήρθε από αλλού παίρνει ⚠.", "Студия записывает каждый шаг проекта: кто сделал и когда. Журнал хранится внутри проекта, так что любой, кто его получит, увидит, как он сделан. Для конкурсов: у настоящего проекта много маленьких шагов; проект, принесённый откуда-то ещё, получает ⚠.", "O estúdio anota cada passo do projeto: quem fez e quando. O registro vai dentro do projeto, então quem o receber vê como foi feito. Para concursos: um projeto de verdade tem muitos passos pequenos; um projeto trazido de outro lugar recebe um ⚠.", "Le studio note chaque étape du projet : qui l'a faite et quand. Le journal est dans le projet, donc celui qui le reçoit voit comment il a été fait. Pour les concours : un vrai projet a plein de petites étapes ; un projet venu d'ailleurs reçoit un ⚠.", "Das Studio schreibt jeden Schritt des Projekts auf: wer ihn gemacht hat und wann. Das Protokoll steckt im Projekt, also sieht jeder, der es bekommt, wie es gemacht wurde. Für Wettbewerbe: Ein echtes Projekt hat viele kleine Schritte; ein Projekt, das von woanders kommt, bekommt ein ⚠.", "Lo studio annota ogni passo del progetto: chi l'ha fatto e quando. Il registro sta dentro il progetto, quindi chi lo riceve vede come è stato fatto. Per i concorsi: un progetto vero ha tanti piccoli passi; un progetto arrivato da fuori riceve un ⚠.", "Stüdyo projenin her adımını yazar: kim yaptı ve ne zaman. Kayıt projenin içinde durur, böylece onu alan herkes nasıl yapıldığını görür. Yarışmalar için: gerçek bir projede birçok küçük adım olur; başka yerden getirilen bir proje ⚠ alır.", "Studio zapisuje każdy krok projektu: kto go zrobił i kiedy. Dziennik jest w projekcie, więc każdy, kto go dostanie, zobaczy, jak powstał. Na konkursy: prawdziwy projekt ma mnóstwo małych kroków; projekt wrzucony skądinąd dostaje ⚠.", "Студія записує кожен крок проєкту: хто зробив і коли. Журнал зберігається в проєкті, тож кожен, хто його отримає, побачить, як він зроблений. Для конкурсів: справжній проєкт має багато маленьких кроків; проєкт, принесений звідкись, отримує ⚠.", "Studio mencatat setiap langkah proyek: siapa yang melakukannya dan kapan. Catatannya ada di dalam proyek, jadi siapa pun yang menerimanya bisa melihat cara pembuatannya. Untuk kontes: proyek asli punya banyak langkah kecil; proyek yang dimasukkan dari tempat lain mendapat ⚠.", "Studio ghi lại từng bước của dự án: ai làm và khi nào. Nhật ký nằm trong dự án, nên ai nhận được cũng xem được nó được làm thế nào. Cho cuộc thi: dự án thật có rất nhiều bước nhỏ; dự án mang từ nơi khác vào sẽ bị ⚠.", "Isinusulat ng studio ang bawat hakbang ng proyekto: sino ang gumawa at kailan. Nasa loob ng proyekto ang log, kaya makikita ng sinumang makakuha nito kung paano ito ginawa. Para sa mga paligsahan: maraming maliliit na hakbang ang totoong proyekto; ang proyektong galing sa ibang lugar ay may ⚠.", "يدوّن الاستوديو كل خطوة في المشروع: من قام بها ومتى. السجل محفوظ داخل المشروع، فيرى كل من يحصل عليه كيف صُنع. للمسابقات: المشروع الحقيقي فيه خطوات صغيرة كثيرة؛ والمشروع الذي جاء من مكان آخر يحصل على ⚠.", "स्टूडियो प्रोजेक्ट का हर कदम लिखता है: किसने किया और कब। लॉग प्रोजेक्ट के अंदर रहता है, इसलिए जिसे भी यह मिले वह देख सकता है कि यह कैसे बना। प्रतियोगिताओं के लिए: असली प्रोजेक्ट में बहुत सारे छोटे कदम होते हैं; कहीं और से लाए गए प्रोजेक्ट पर ⚠ लगता है।", "スタジオはプロジェクトのすべての手順を記録します：だれがいつしたか。記録はプロジェクトの中に入るので、受け取った人はどうやって作られたかを見られます。コンテスト向け：本物のプロジェクトには小さな手順がたくさんあります。よそから持ち込まれたプロジェクトには ⚠ が付きます。", "스튜디오는 프로젝트의 모든 단계를 기록합니다: 누가, 언제 했는지. 기록은 프로젝트 안에 들어가므로 받은 사람은 어떻게 만들어졌는지 볼 수 있습니다. 대회용: 진짜 프로젝트에는 작은 단계가 많고, 다른 곳에서 가져온 프로젝트에는 ⚠가 붙습니다.", "工作室会记下项目的每一步：谁做的、什么时候做的。记录保存在项目里，所以拿到项目的人都能看到它是怎么做出来的。用于比赛：真正的项目有很多小步骤；从别处直接放进来的项目会被标上 ⚠。"]});
       Object.assign(I18N_T, {"Install the app": ["Instalar la app", "Εγκατάσταση της εφαρμογής", "Установить приложение", "Instalar o app", "Installer l'appli", "App installieren", "Installa l'app", "Uygulamayı yükle", "Zainstaluj aplikację", "Встановити застосунок", "Pasang aplikasinya", "Cài đặt ứng dụng", "I-install ang app", "ثبّت التطبيق", "ऐप इंस्टॉल करें", "アプリをインストール", "앱 설치", "安装应用"], "The app for Windows, Mac and Linux": ["La app para Windows, Mac y Linux", "Η εφαρμογή για Windows, Mac και Linux", "Приложение для Windows, Mac и Linux", "O app para Windows, Mac e Linux", "L'appli pour Windows, Mac et Linux", "Die App für Windows, Mac und Linux", "L'app per Windows, Mac e Linux", "Windows, Mac ve Linux uygulaması", "Aplikacja na Windows, Mac i Linux", "Застосунок для Windows, Mac і Linux", "Aplikasi untuk Windows, Mac, dan Linux", "Ứng dụng cho Windows, Mac và Linux", "Ang app para sa Windows, Mac at Linux", "التطبيق لـ Windows وMac وLinux", "Windows, Mac और Linux के लिए ऐप", "Windows・Mac・Linux 用アプリ", "Windows, Mac, Linux용 앱", "适用于 Windows、Mac 和 Linux 的应用"]});
       Object.assign(I18N_T, {"GitHub account (optional)": ["Cuenta de GitHub (opcional)", "Λογαριασμός GitHub (προαιρετικό)", "Аккаунт GitHub (необязательно)", "Conta do GitHub (opcional)", "Compte GitHub (facultatif)", "GitHub-Konto (optional)", "Account GitHub (facoltativo)", "GitHub hesabı (isteğe bağlı)", "Konto GitHub (opcjonalnie)", "Акаунт GitHub (необов'язково)", "Akun GitHub (opsional)", "Tài khoản GitHub (không bắt buộc)", "GitHub account (opsyonal)", "حساب GitHub (اختياري)", "GitHub खाता (वैकल्पिक)", "GitHub アカウント（任意）", "GitHub 계정 (선택)", "GitHub 账号（可选）"], "Your GitHub name": ["Tu nombre en GitHub", "Το όνομά σου στο GitHub", "Твоё имя на GitHub", "Seu nome no GitHub", "Ton nom GitHub", "Dein GitHub-Name", "Il tuo nome GitHub", "GitHub adın", "Twoja nazwa na GitHubie", "Твоє ім'я на GitHub", "Nama GitHub-mu", "Tên GitHub của bạn", "Pangalan mo sa GitHub", "اسمك على GitHub", "आपका GitHub नाम", "GitHub の名前", "GitHub 이름", "你的 GitHub 名字"]});
+      Object.assign(I18N_T, {"Thumbnail": ["Miniatura", "Μικρογραφία", "Обложка", "Miniatura", "Miniature", "Vorschaubild", "Miniatura", "Küçük resim", "Miniatura", "Обкладинка", "Thumbnail", "Ảnh thu nhỏ", "Thumbnail", "الصورة المصغّرة", "थंबनेल", "サムネイル", "썸네일", "缩略图"], "Design the picture people see before they watch your video, like a YouTube thumbnail. It's saved in the project, so everyone in your room (or your contest group) works on the same one. Tap ✅ It's finished when it's done.": ["Diseña la imagen que la gente ve antes de ver tu video, como una miniatura de YouTube. Se guarda en el proyecto, así que todos en tu sala (o tu grupo del concurso) trabajan en la misma. Toca ✅ Está terminada cuando acabes.", "Σχεδίασε την εικόνα που βλέπουν πριν δουν το βίντεό σου, σαν μικρογραφία του YouTube. Αποθηκεύεται στο έργο, οπότε όλοι στο δωμάτιό σου (ή στην ομάδα του διαγωνισμού) δουλεύουν την ίδια. Πάτα ✅ Τελείωσε όταν είναι έτοιμη.", "Нарисуй картинку, которую видят до просмотра твоего видео, как обложку на YouTube. Она сохраняется в проекте, так что все в комнате (или в твоей группе конкурса) работают над одной. Нажми ✅ Готово, когда закончишь.", "Crie a imagem que as pessoas veem antes de assistir ao seu vídeo, como uma miniatura do YouTube. Ela fica salva no projeto, então todos na sua sala (ou no seu grupo do concurso) trabalham na mesma. Toque em ✅ Está pronta quando terminar.", "Crée l'image que les gens voient avant de regarder ta vidéo, comme une miniature YouTube. Elle est enregistrée dans le projet, donc tout le monde dans ton salon (ou ton groupe du concours) travaille sur la même. Touche ✅ C'est fini quand c'est prêt.", "Gestalte das Bild, das man vor deinem Video sieht, wie ein YouTube-Vorschaubild. Es wird im Projekt gespeichert, also arbeiten alle in deinem Raum (oder deiner Wettbewerbsgruppe) am selben. Tippe auf ✅ Fertig, wenn es fertig ist.", "Crea l'immagine che le persone vedono prima di guardare il tuo video, come una miniatura di YouTube. Viene salvata nel progetto, quindi tutti nella tua stanza (o nel tuo gruppo del concorso) lavorano sulla stessa. Tocca ✅ È finita quando hai fatto.", "Videonu izlemeden önce görülen resmi tasarla, YouTube küçük resmi gibi. Projeye kaydedilir, böylece odandaki (ya da yarışma grubundaki) herkes aynısı üzerinde çalışır. Bitince ✅ Bitti'ye dokun.", "Zaprojektuj obrazek, który ludzie widzą przed obejrzeniem twojego filmu, jak miniaturę na YouTube. Zapisuje się w projekcie, więc wszyscy w twoim pokoju (lub grupie konkursowej) pracują nad tym samym. Kliknij ✅ Gotowe, gdy skończysz.", "Створи картинку, яку бачать перед переглядом твого відео, як обкладинку на YouTube. Вона зберігається в проєкті, тож усі в кімнаті (або в твоїй групі конкурсу) працюють над однією. Натисни ✅ Готово, коли закінчиш.", "Rancang gambar yang dilihat orang sebelum menonton videomu, seperti thumbnail YouTube. Gambar ini disimpan di proyek, jadi semua orang di ruanganmu (atau grup lombamu) mengerjakan yang sama. Ketuk ✅ Sudah selesai kalau sudah jadi.", "Thiết kế hình mọi người thấy trước khi xem video của bạn, như ảnh thu nhỏ YouTube. Nó được lưu trong dự án, nên mọi người trong phòng (hoặc nhóm thi) cùng làm một ảnh. Bấm ✅ Xong rồi khi làm xong.", "Idisenyo ang larawang makikita bago panoorin ang video mo, parang thumbnail sa YouTube. Nakasave ito sa proyekto, kaya iisa ang ginagawa ng lahat sa room mo (o grupo mo sa contest). Pindutin ang ✅ Tapos na kapag tapos na.", "صمّم الصورة التي يراها الناس قبل مشاهدة الفيديو، مثل الصورة المصغّرة في يوتيوب. تُحفظ في المشروع، لذا يعمل الجميع في غرفتك (أو مجموعتك في المسابقة) على الصورة نفسها. اضغط ✅ انتهت عندما تكملها.", "वह तस्वीर बनाओ जो लोग तुम्हारा वीडियो देखने से पहले देखते हैं, YouTube थंबनेल की तरह। यह प्रोजेक्ट में सेव होती है, इसलिए तुम्हारे रूम (या कॉन्टेस्ट ग्रुप) में सब एक ही पर काम करते हैं। पूरा होने पर ✅ पूरा हो गया दबाओ।", "動画を見る前に表示される絵を作ろう。YouTubeのサムネイルみたいなものです。プロジェクトに保存されるので、ルーム(またはコンテストのグループ)のみんなで同じものを作れます。できたら ✅ 完成 を押してね。", "영상을 보기 전에 보이는 그림을 만들어요. 유튜브 썸네일처럼요. 프로젝트에 저장되니까 방(또는 대회 그룹)의 모두가 같은 썸네일을 함께 만들어요. 다 되면 ✅ 완성을 누르세요.", "设计大家在看你的视频之前看到的图片，就像 YouTube 缩略图。它保存在项目里，所以房间里（或比赛小组里）的每个人做的是同一张。做好后点 ✅ 完成了。"], "Title on the picture": ["Título en la imagen", "Τίτλος στην εικόνα", "Заголовок на картинке", "Título na imagem", "Titre sur l'image", "Titel auf dem Bild", "Titolo sull'immagine", "Resimdeki başlık", "Tytuł na obrazku", "Заголовок на картинці", "Judul di gambar", "Tiêu đề trên hình", "Pamagat sa larawan", "العنوان على الصورة", "तस्वीर पर शीर्षक", "絵のタイトル", "그림 위 제목", "图片上的标题"], "Picture from frame": ["Imagen del fotograma", "Εικόνα από το καρέ", "Картинка из кадра", "Imagem do quadro", "Image de l'image n°", "Bild aus Frame", "Immagine dal fotogramma", "Kareden resim", "Obraz z klatki", "Картинка з кадру", "Gambar dari frame", "Hình từ khung", "Larawan mula sa frame", "صورة من الإطار", "फ़्रेम से तस्वीर", "フレームからの絵", "프레임에서 가져온 그림", "来自帧的图片"], "Text size": ["Tamaño del texto", "Μέγεθος κειμένου", "Размер текста", "Tamanho do texto", "Taille du texte", "Textgröße", "Dimensione del testo", "Yazı boyutu", "Rozmiar tekstu", "Розмір тексту", "Ukuran teks", "Cỡ chữ", "Laki ng teksto", "حجم النص", "टेक्स्ट का आकार", "文字の大きさ", "글자 크기", "文字大小"], "Text colour": ["Color del texto", "Χρώμα κειμένου", "Цвет текста", "Cor do texto", "Couleur du texte", "Textfarbe", "Colore del testo", "Yazı rengi", "Kolor tekstu", "Колір тексту", "Warna teks", "Màu chữ", "Kulay ng teksto", "لون النص", "टेक्स्ट का रंग", "文字の色", "글자 색", "文字颜色"], "Outline": ["Contorno", "Περίγραμμα", "Обводка", "Contorno", "Contour", "Umriss", "Contorno", "Dış çizgi", "Obrys", "Обведення", "Garis tepi", "Viền", "Balangkas", "الإطار", "आउटलाइन", "ふち", "외곽선", "描边"], "Where the words go": ["Dónde van las palabras", "Πού μπαίνουν οι λέξεις", "Где будут слова", "Onde ficam as palavras", "Où vont les mots", "Wo die Wörter hinkommen", "Dove vanno le parole", "Yazılar nereye", "Gdzie będą słowa", "Де будуть слова", "Letak tulisan", "Chữ nằm ở đâu", "Saan ilalagay ang mga salita", "مكان الكلمات", "शब्द कहाँ हों", "文字の位置", "글자 위치", "文字的位置"], "Top": ["Arriba", "Πάνω", "Сверху", "Em cima", "En haut", "Oben", "In alto", "Üstte", "Na górze", "Згори", "Atas", "Trên", "Itaas", "أعلى", "ऊपर", "上", "위", "上方"], "Middle": ["En medio", "Στη μέση", "Посередине", "No meio", "Au milieu", "Mitte", "In mezzo", "Ortada", "Na środku", "Посередині", "Tengah", "Giữa", "Gitna", "المنتصف", "बीच में", "まん中", "가운데", "中间"], "Bottom": ["Abajo", "Κάτω", "Снизу", "Embaixo", "En bas", "Unten", "In basso", "Altta", "Na dole", "Знизу", "Bawah", "Dưới", "Ibaba", "أسفل", "नीचे", "下", "아래", "下方"], "Font": ["Fuente", "Γραμματοσειρά", "Шрифт", "Fonte", "Police", "Schrift", "Carattere", "Yazı tipi", "Czcionka", "Шрифт", "Font", "Phông chữ", "Font", "الخط", "फ़ॉन्ट", "フォント", "글꼴", "字体"], "It's finished": ["Está terminada", "Τελείωσε", "Готово", "Está pronta", "C'est fini", "Fertig", "È finita", "Bitti", "Gotowe", "Готово", "Sudah selesai", "Xong rồi", "Tapos na", "انتهت", "पूरा हो गया", "完成", "완성", "完成了"], "Not finished yet": ["Aún no está terminada", "Δεν τελείωσε ακόμα", "Ещё не готово", "Ainda não está pronta", "Pas encore fini", "Noch nicht fertig", "Non ancora finita", "Henüz bitmedi", "Jeszcze niegotowe", "Ще не готово", "Belum selesai", "Chưa xong", "Hindi pa tapos", "لم تنتهِ بعد", "अभी पूरा नहीं", "まだ完成じゃない", "아직 미완성", "还没完成"], "Download thumbnail (PNG)": ["Descargar miniatura (PNG)", "Λήψη μικρογραφίας (PNG)", "Скачать обложку (PNG)", "Baixar miniatura (PNG)", "Télécharger la miniature (PNG)", "Vorschaubild herunterladen (PNG)", "Scarica miniatura (PNG)", "Küçük resmi indir (PNG)", "Pobierz miniaturę (PNG)", "Завантажити обкладинку (PNG)", "Unduh thumbnail (PNG)", "Tải ảnh thu nhỏ (PNG)", "I-download ang thumbnail (PNG)", "تنزيل الصورة المصغّرة (PNG)", "थंबनेल डाउनलोड करें (PNG)", "サムネイルをダウンロード(PNG)", "썸네일 다운로드 (PNG)", "下载缩略图 (PNG)"], "Chat": ["Chat", "Συνομιλία", "Чат", "Chat", "Discussion", "Chat", "Chat", "Sohbet", "Czat", "Чат", "Obrolan", "Trò chuyện", "Chat", "الدردشة", "चैट", "チャット", "채팅", "聊天"], "Send": ["Enviar", "Αποστολή", "Отправить", "Enviar", "Envoyer", "Senden", "Invia", "Gönder", "Wyślij", "Надіслати", "Kirim", "Gửi", "Ipadala", "إرسال", "भेजें", "送信", "보내기", "发送"]});
       const LANGS = [["en", "English"], ["es", "Español"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["tr", "Türkçe"], ["pl", "Polski"], ["id", "Bahasa Indonesia"], ["vi", "Tiếng Việt"], ["fil", "Filipino"], ["el", "Ελληνικά"], ["ru", "Русский"], ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"]];
       const LCODES = ["es", "el", "ru", "pt", "fr", "de", "it", "tr", "pl", "uk", "id", "vi", "fil", "ar", "hi", "ja", "ko", "zh"]; /* the order of the words in I18N_T */
       /* 🎬 Separate Videos (v9.78) */
