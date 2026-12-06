@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.61</div>
+      <div id="studiover">Version 10.62</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -27841,9 +27841,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* ---------- 🌐 chat translation (Flamey: people from other countries understand each other): every message carries
          the sender's studio language (`lang`); others get it in their own language. First the browser's own translator
          (Chrome's Translator, on the computer); if it can't, and the person turned it on, the free MyMemory website. */
-      const rmLang = () => (typeof LANG === "string" && LANG) || "en";
-      const RMTR = { on: true, web: false, warned: false };
+      const RMTR = { on: true, web: false, warned: false, lang: "" };
+      /* the language the chat is in for you: /translate picks it, otherwise your studio language */
+      const rmLang = () => RMTR.lang || (typeof LANG === "string" && LANG) || "en";
       try {
+        RMTR.lang = localStorage.getItem("oss_chatlang") || "";
         RMTR.on = localStorage.getItem("oss_chattr") !== "0";
         RMTR.web = localStorage.getItem("oss_chattrweb") === "1";
       } catch (e) {}
@@ -27855,6 +27857,46 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         } catch (e) {
           return c;
         }
+      }
+      function rmLangList() {
+        const codes = [...new Set([...(typeof LANGS !== "undefined" ? LANGS.map((l) => l[0]) : ["en"]), ...(typeof OTHER_L !== "undefined" ? OTHER_L : [])])];
+        let en = null;
+        try {
+          en = new Intl.DisplayNames(["en"], { type: "language" });
+        } catch (e) {}
+        return codes
+          .map((c) => {
+            let own = "";
+            try {
+              own = new Intl.DisplayNames([c], { type: "language" }).of(c) || "";
+            } catch (e) {}
+            const l = typeof LANGS !== "undefined" && LANGS.find((x) => x[0] === c);
+            return { c, n: (l && l[1]) || own || c, en: (en && en.of(c)) || c };
+          })
+          .sort((a, b) => a.en.localeCompare(b.en));
+      }
+      function rmFindLang(arg) {
+        const a = arg.trim().toLowerCase();
+        if (!a) return null;
+        const L = rmLangList();
+        return L.find((l) => l.c.toLowerCase() === a || l.n.toLowerCase() === a || l.en.toLowerCase() === a) || L.find((l) => l.en.toLowerCase().startsWith(a) || l.n.toLowerCase().startsWith(a)) || null;
+      }
+      function rmSetLang(c) {
+        RMTR.lang = c || "";
+        RMTR.on = true;
+        RMTR.warned = false;
+        try {
+          if (c) localStorage.setItem("oss_chatlang", c);
+          else localStorage.removeItem("oss_chatlang");
+          localStorage.setItem("oss_chattr", "1");
+        } catch (e) {}
+        rmSys("🌐 The chat is now in " + rmLName(rmLang()) + " for you: everyone's messages show in it, and yours are sent as " + rmLName(rmLang()) + ".");
+        TG.chat.forEach((m) => {
+          m.tr = "";
+          m.orig = false;
+          rmTr(m);
+        });
+        rmChatList();
       }
       const rmTrs = {};
       /* the browser's translator can wait forever (no language pack, no tap yet): give up after a while */
@@ -27923,7 +27965,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           l.append(cb, " " + txt);
           box.appendChild(l);
         };
-        ck("Show everyone's messages in " + rmLName(rmLang()) + " (your studio language)", () => RMTR.on, (v) => {
+        ck("Show everyone's messages in " + rmLName(rmLang()) + (RMTR.lang ? " (picked with /translate)" : " (your studio language)"), () => RMTR.on, (v) => {
           RMTR.on = v;
           try {
             localStorage.setItem("oss_chattr", v ? "1" : "0");
@@ -27936,7 +27978,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             localStorage.setItem("oss_chattrweb", v ? "1" : "0");
           } catch (e) {}
         });
-        box.appendChild(rmEl("div", "lbl", "Change your language in ⚙ Settings › 🌐 Language. 🌐 under a message switches between the translation and what they really wrote."));
+        box.appendChild(rmEl("div", "lbl", "Type /translate and a language (like /translate Spanish) to change it, or /translate on its own to pick from a list. 🌐 under a message switches between the translation and what they really wrote."));
         box.appendChild(
           rmBtn("Done", () => {
             box.hidden = true;
@@ -28029,7 +28071,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           rmChips();
           return tx.focus();
         }
-        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n📎  send a picture, video, sound or any file (text files go into the box)\n🌐  messages in other languages show in yours");
+        if (cmd === "/translate" || cmd.startsWith("/translate ")) {
+          const arg = text.trim().slice(10).trim();
+          tx.value = "";
+          if (!arg) return rmPick("translate");
+          if (/^(off|studio|same|reset)$/i.test(arg)) return rmSetLang("");
+          const l = rmFindLang(arg);
+          if (!l) return rmSys("🌐 I don't know a language called “" + arg + "”. Type /translate on its own to pick from the list.");
+          return rmSetLang(l.c);
+        }
+        if (cmd === "/help") return (tx.value = ""), rmSys("/private  talk only to the people you pick\n/edit  change your last message\n/copy  copy someone's last message\n/translate (your language)  the chat shows everything in that language, e.g. /translate Spanish\n📎  send a picture, video, sound or any file (text files go into the box)\n🌐  messages in other languages show in yours");
         if (!text.trim() && !TG.att) return;
         if (!TG.set.chat && !TG.host) return rmSys("The owner turned the chat off.");
         const m = { t: "chat", id: Math.random().toString(36).slice(2, 10), from: TG.me, nm: tgName(), at: Date.now(), text: text.slice(0, 5000), lang: rmLang(), to: TG.to && TG.to.length ? TG.to.slice() : null };
@@ -28058,9 +28109,20 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         box.hidden = false;
         const g = rmMyG();
         const ppl = Object.keys(TG.names).filter((id) => id !== TG.me && (!TG.grp.on || rmGrpOf(id) === g || id === TG.grp.host));
-        if (!ppl.length) {
+        if (!ppl.length && kind !== "translate") {
           box.appendChild(rmEl("div", "lbl", "Nobody else is here yet."));
           box.appendChild(rmBtn("OK", () => (box.hidden = true)));
+          return;
+        }
+        if (kind === "translate") {
+          box.appendChild(rmEl("b", "", "🌐 Which language should the chat be in for you?"));
+          const sel = rmEl("select");
+          sel.append(new Option("Same as the studio (" + rmLName((typeof LANG === "string" && LANG) || "en") + ")", ""));
+          rmLangList().forEach((l) => sel.append(new Option(l.n === l.en ? l.n : l.n + " · " + l.en, l.c)));
+          sel.value = RMTR.lang;
+          box.appendChild(sel);
+          box.appendChild(rmBtn("OK", () => ((box.hidden = true), rmSetLang(sel.value)), "g"));
+          box.appendChild(rmBtn("Cancel", () => (box.hidden = true)));
           return;
         }
         box.appendChild(rmEl("b", "", kind === "private" ? "🔒 Talk privately with:" : "📋 Copy whose last message?"));
@@ -28229,6 +28291,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             ["/private", "talk only to people you pick"],
             ["/edit", "change your last message"],
             ["/copy", "copy someone's last message"],
+            ["/translate", "(your language) the chat in that language"],
             ["/help", "what you can do here"],
           ].filter((c) => v.startsWith("/") && !/\s/.test(v) && c[0].startsWith(v.toLowerCase()));
           h.innerHTML = "";
