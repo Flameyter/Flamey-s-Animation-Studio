@@ -58,4 +58,4 @@ jobs:
           ls -la out
           gh release create "app-${{ github.run_number }}" out/* -R "${{ github.repository }}" --latest \
             --title "Flamey's Animation Studio app" \
-            --notes "Windows: the .exe. Mac: the .dmg (arm64 = Apple chip, x64 = Intel). Linux: the .AppImage or the .deb (Chromebook Linux too). The app opens the studio's website, so it always has the newest version, and it works without internet after the first time."
+            --notes "Windows: the .exe. Mac: the .dmg (arm64 = Apple chip, x64 = Intel). Linux: the .AppImage or the .deb (amd64/x86_64 = most computers, arm64 = ARM Chromebooks and Raspberry Pi; on a Chromebook use the Terminal: sudo apt install ./the-file.deb). The app opens the studio's website, so it always has the newest version, and it works without internet after the first time."
