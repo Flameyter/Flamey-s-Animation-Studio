@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.82</div>
+      <div id="studiover">Version 10.83</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19285,13 +19285,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
              Edit video): a picture piece hanging at the start of its bone turns around the point where its drawing
              meets that joint, not around the joint itself. Only the bend added on top of the Rigs pose counts, so
              Rigs itself (where you place pieces) is unchanged. */
-          if (b.art && pb && par && par.len > 0 && pose !== rig.pose && Math.abs(b.at || 0) <= 0.15) {
-            const bend = ((pose.a && pose.a[pb.id]) || 0) - ((rig.pose && rig.pose.a && rig.pose.a[pb.id]) || 0);
+          if (b.art && pb && par && par.len > 0 && Math.abs(b.at || 0) <= 0.15) {
+            const ra = (rig.pose && rig.pose.a) || {}, pa_ = pose.a || {},
+              bendP = (pa_[pb.id] || 0) - (ra[pb.id] || 0),
+              /* v10.83: the piece's own turn on this frame counts too (dragging the leg itself) */
+              bend = bendP + (pa_[b.id] || 0) - (ra[b.id] || 0);
             const im = b.shape === "image" ? (b.looks && b.looks.length > 1 ? b.looks[((pose.l && pose.l[b.id]) || 0) % b.looks.length] : b.img) : null,
               cv = im && im.cv;
-            if (bend && cv) {
+            if (cv) {
               /* where the piece would be without the bend */
-              const pa0 = pa - bend, d0 = dir(pa0), f0 = (b.at || 0) * par.len + (b.oa || 0);
+              const pa0 = pa - bendP, d0 = dir(pa0), f0 = (b.at || 0) * par.len + (b.oa || 0);
               let sx = par.x + d0[0] * f0, sy = par.y + d0[1] * f0;
               if (b.ox) {
                 const q = per(pa0);
@@ -19302,11 +19305,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 ends = rgEnds(cv, b.w, ln),
                 wpt = (l) => [sx + l[0] * c0 - l[1] * s0, sy + l[0] * s0 + l[1] * c0],
                 T = wpt(ends[0]), B = wpt(ends[1]),
-                A = Math.hypot(T[0] - par.x, T[1] - par.y) <= Math.hypot(B[0] - par.x, B[1] - par.y) ? T : B,
+                top = Math.hypot(T[0] - par.x, T[1] - par.y) <= Math.hypot(B[0] - par.x, B[1] - par.y),
+                A = top ? T : B,
                 cb = Math.cos(rad(bend)), sb = Math.sin(rad(bend)),
                 nx = A[0] + (sx - A[0]) * cb - (sy - A[1]) * sb,
                 ny = A[1] + (sx - A[0]) * sb + (sy - A[1]) * cb;
-              return (G[b.id] = { x: nx, y: ny, a, len: ln, ex: nx + d2[0] * ln, ey: ny + d2[1] * ln, pa, rel: b.rel });
+              /* ax = the x (in the piece's own space) of the end that joins the body: ⇋ mirrors about it (v10.83,
+                 the same end the bend turns around, so a flipped and bent piece stays on too) */
+              return (G[b.id] = { x: nx, y: ny, a, len: ln, ex: nx + d2[0] * ln, ey: ny + d2[1] * ln, pa, rel: b.rel, ax: (top ? ends[0] : ends[1])[0] });
             }
           }
           return (G[b.id] = { x: ox, y: oy, a, len: ln, ex: ox + d2[0] * ln, ey: oy + d2[1] * ln, pa, rel: b.rel });
@@ -19564,7 +19570,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (fx || fy || pt) {
                 /* v10.80 (Flamey: a flipped piece came off the body): ⇋ mirrors about where the drawing touches its
                    joint (the bottom of its picture), not the middle of the picture, so the piece stays on */
-                const ax = fx ? rgFlipAxis(im.cv, e, g, eL, G[e.p]) : 0;
+                const ax = fx ? (g.ax != null ? g.ax : rgFlipAxis(im.cv, e, g, eL, G[e.p])) : 0;
                 x.translate(ax, -eL / 2);
                 if (pt) x.rotate(rad(pt));
                 x.scale(fx ? -1 : 1, fy ? -1 : 1);
