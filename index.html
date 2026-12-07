@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.78</div>
+      <div id="studiover">Version 10.79</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -1635,7 +1635,7 @@
           ><button id="bgenext">›</button><button id="bgelast">⏭</button><b id="bgefl">1 / 1</b>
         </div>
         <canvas id="bgestrip" width="1000" height="34" title="Each frame's background. Tap to go to a frame."></canvas>
-        <div id="bgeinfo" class="lbl"></div>
+        <div class="row"><span id="bgeinfo" class="lbl"></span><button id="bgeuncov" hidden>🧽 Take the picture off this frame</button></div>
         <div class="pn">
           <div class="ph">Background color</div>
           <div class="row">
@@ -4836,14 +4836,39 @@
         return $("bgone").checked;
       }
       function frBgSet(c) {
-        frBgPaint(cur, cur, () => c);
+        if (c) bgePaint(cur, cur, () => c);
+        else frBgPaint(cur, cur, () => null);
+      }
+      /* v10.79 (Flamey: "there's nothing there"): a picture on the Background layer hides the color or gradient.
+         Before coloring, offer to take the picture off those frames (the same undo step). */
+      function bgeCoveredIn(a, b) {
+        const r = [];
+        for (let i = Math.max(0, a); i <= Math.min(frames.length - 1, b); i++) if (bgeCovered(i)) r.push(i);
+        return r;
+      }
+      function bgeAsk(list) {
+        if (!list.length) return false;
+        return confirm(
+          (list.length === 1 ? "A picture on your Background layer covers the background on frame " + (list[0] + 1) : "A picture on your Background layer covers the background on " + list.length + " frames") +
+            ", so the color won't show.\n\nTake the picture off so it shows? (↶ Undo brings it back.)",
+        );
+      }
+      function bgeUncover(list) {
+        for (const i of list) {
+          const f = LAY[0].k[i];
+          if (f && f.layer) LAY[0].k[i] = { ...f, layer: null, u: null, uc: undefined, v: (f.v || 0) + 1 };
+        }
+      }
+      function bgePaint(a, b, c) {
+        frBgPaint(a, b, c, bgeAsk(bgeCoveredIn(a, b)));
       }
       /* colours frames a..b (c(i) gives frame i's colour, null = none of its own); one undo step */
-      function frBgPaint(a, b, c) {
+      function frBgPaint(a, b, c, uncover) {
         a = Math.max(0, a);
         b = Math.min(frames.length - 1, b);
         if (b < a) return;
         tlPush();
+        if (uncover) bgeUncover(bgeCoveredIn(a, b));
         for (let i = a; i <= b; i++) {
           const L = LAY.find((L) => L.k[i]);
           if (!L) continue;
@@ -4933,7 +4958,7 @@
             b.title = c;
             b.onclick = () => {
               $("bgecol").value = c;
-              frBgPaint(cur, cur, () => c);
+              bgePaint(cur, cur, () => c);
             };
             $("bgedots").appendChild(b);
           });
@@ -4949,7 +4974,8 @@
         const nm = (v) => (v[0] === "g" ? "gradient" : "color " + v);
         $("bgeinfo").textContent =
           "Frame " + (cur + 1) + ": " + (own ? "its own " + nm(own) : "the whole video's " + nm(bg)) +
-          (bgeCovered(cur) ? ". ⚠ A picture on your Background layer covers it on this frame (Edit video › Background layer › Clear shows it again)." : "");
+          (bgeCovered(cur) ? ". ⚠ A picture on your Background layer covers it on this frame." : "");
+        $("bgeuncov").hidden = !bgeCovered(cur);
         /* the Gradient panel shows the gradient this frame uses, so it can be changed and put back */
         const gv = (own || bg)[0] === "g" ? own || bg : null;
         if (gv && gv !== bgeShown) bgeLoadGrad(gv);
@@ -4974,6 +5000,13 @@
         for (let j = 3; j < d.length; j += 4) a += d[j];
         return a / 64 > 230;
       }
+      $("bgeuncov").onclick = () => {
+        tlPush();
+        bgeUncover([cur]);
+        ui();
+        doSave();
+        bgeUi();
+      };
       $("bgefirst").onclick = () => nav(0);
       $("bgeprev").onclick = () => nav(cur - 1);
       $("bgenext").onclick = () => nav(cur + 1);
@@ -4988,12 +5021,17 @@
         addEventListener("pointermove", mv);
         addEventListener("pointerup", up);
       };
-      $("bgethis").onclick = () => frBgPaint(cur, cur, bgeCol);
+      $("bgethis").onclick = () => bgePaint(cur, cur, bgeCol);
       $("bgerange").onclick = () => {
         const [a, b] = bgeRange();
-        frBgPaint(a, b, bgeCol);
+        bgePaint(a, b, bgeCol);
       };
       $("bgewhole").onclick = () => {
+        const cov = bgeCoveredIn(0, frames.length - 1);
+        if (bgeAsk(cov)) {
+          tlPush();
+          bgeUncover(cov);
+        }
         bg = bgeCol();
         sg.globalCompositeOperation = "source-over";
         sg.clearRect(0, 0, CW, CH);
@@ -5004,7 +5042,8 @@
       $("bgeoff").onclick = () => frBgPaint(cur, cur, () => null);
       $("bgeprevc").onclick = () => {
         const c = frBg(cur - 1);
-        frBgPaint(cur, cur, () => c);
+        if (c) bgePaint(cur, cur, () => c);
+        else frBgPaint(cur, cur, () => null);
       };
       $("bgeclear").onclick = () => {
         if (!frames.some((_, i) => frBg(i))) return;
@@ -5016,7 +5055,7 @@
         const [a, b] = bgeRange(),
           A = bgeHex($("bgefa").value),
           B = bgeHex($("bgefb").value);
-        frBgPaint(a, b, (i) => {
+        bgePaint(a, b, (i) => {
           const t = b > a ? (i - a) / (b - a) : 0;
           return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, "0")).join("");
         });
@@ -5106,15 +5145,20 @@
       } catch (e) {}
       if (bgeSaved && BG_GRAD.test(bgeSaved)) bgeLoadGrad(bgeSaved);
       else bgeGradUi();
-      $("bgegthis").onclick = () => frBgPaint(cur, cur, bgeGrad);
+      $("bgegthis").onclick = () => bgePaint(cur, cur, bgeGrad);
       $("bgegrange").onclick = () => {
         const [a, b] = bgeRange();
-        frBgPaint(a, b, bgeGrad);
+        bgePaint(a, b, bgeGrad);
       };
-      $("bgegall").onclick = () => frBgPaint(0, frames.length - 1, bgeGrad);
+      $("bgegall").onclick = () => bgePaint(0, frames.length - 1, bgeGrad);
       /* v10.78 (Flamey: the gradient didn't save / didn't go as the background): the whole video's background
          (bg) can be a gradient too, and the panel's settings are remembered */
       $("bgegwhole").onclick = () => {
+        const cov = bgeCoveredIn(0, frames.length - 1);
+        if (bgeAsk(cov)) {
+          tlPush();
+          bgeUncover(cov);
+        }
         bg = bgeGrad();
         sg.globalCompositeOperation = "source-over";
         sg.clearRect(0, 0, CW, CH);
