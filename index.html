@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.80</div>
+      <div id="studiover">Version 10.81</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19193,6 +19193,44 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         RG_AX.set(cv, r);
         return r;
       }
+      /* v10.81 (Flamey: the flipped leg still came off): mirror about the point of the drawing that touches the body,
+         i.e. the drawn pixel nearest the bone the piece hangs on (its parent), in the piece's own turned space */
+      const RG_OP = new WeakMap();
+      function rgOpaque(cv) {
+        if (RG_OP.has(cv)) return RG_OP.get(cv);
+        const pts = [];
+        try {
+          const N = 48, t = mk2(N, N), x = t.getContext("2d");
+          x.drawImage(cv, 0, 0, N, N);
+          const d = x.getImageData(0, 0, N, N).data;
+          for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 40) pts.push([(i + 0.5) / N, (j + 0.5) / N]);
+        } catch (e) {}
+        RG_OP.set(cv, pts);
+        return pts;
+      }
+      function rgFlipAxis(cv, e, g, eL, par) {
+        const pts = rgOpaque(cv);
+        if (!par || !pts.length) return (rgAttachX(cv) - 0.5) * e.w;
+        /* the two ends of the drawing (top and bottom rows that have drawing): the one nearer the bone it hangs on is
+           where it joins the body, and the mirror goes through the middle of that end */
+        let v0 = 1, v1 = 0;
+        for (const [, v] of pts) (v0 = Math.min(v0, v)), (v1 = Math.max(v1, v));
+        const band = 3 / 48,
+          end = (vv, up) => {
+            let sx = 0, n = 0;
+            for (const [u, v] of pts) if (up ? v <= vv + band : v >= vv - band) (sx += u), n++;
+            return [-e.w / 2 + (sx / n) * e.w, -eL + vv * eL];
+          },
+          T = end(v0, true), B = end(v1, false),
+          c = Math.cos(rad(g.a)), s = Math.sin(rad(g.a)),
+          loc = (X, Y) => [(X - g.x) * c + (Y - g.y) * s, -(X - g.x) * s + (Y - g.y) * c],
+          P = loc(par.x, par.y), Q = loc(par.ex, par.ey),
+          dseg = ([px, py]) => {
+            const vx = Q[0] - P[0], vy = Q[1] - P[1], t = Math.max(0, Math.min(1, ((px - P[0]) * vx + (py - P[1]) * vy) / (vx * vx + vy * vy || 1)));
+            return Math.hypot(px - P[0] - vx * t, py - P[1] - vy * t) + 0.5 * Math.hypot(px - P[0], py - P[1]);
+          };
+        return (dseg(T) <= dseg(B) ? T : B)[0];
+      }
       function rgSkel(rig, pose) {
         const side = (pose.view || rig.view) === "side",
           k = side ? 0.12 : 1,
@@ -19483,7 +19521,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (fx || fy || pt) {
                 /* v10.80 (Flamey: a flipped piece came off the body): ⇋ mirrors about where the drawing touches its
                    joint (the bottom of its picture), not the middle of the picture, so the piece stays on */
-                const ax = fx ? (rgAttachX(im.cv) - 0.5) * e.w : 0;
+                const ax = fx ? rgFlipAxis(im.cv, e, g, eL, G[e.p]) : 0;
                 x.translate(ax, -eL / 2);
                 if (pt) x.rotate(rad(pt));
                 x.scale(fx ? -1 : 1, fy ? -1 : 1);
