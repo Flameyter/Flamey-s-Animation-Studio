@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.85</div>
+      <div id="studiover">Version 10.86</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19054,7 +19054,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           });
           sel.dataset.k = want;
         }
-        if (typeof LYPC === "string" && ps.some((e) => e.id === LYPC)) sel.value = LYPC;
+        if (typeof LYPC === "string" && typeof lyOn === "function" && lyOn() && ps.some((e) => e.id === LYPC)) sel.value = LYPC;
         else if (ps.some((e) => e.id === keep)) sel.value = keep;
         const id = sel.value, v = (it.pose.pr && it.pose.pr[id]) || 0, f = (it.pose.pf && it.pose.pf[id]) || "";
         if (document.activeElement !== $("pctr")) $("pctr").value = v;
@@ -19083,7 +19083,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       $("pcfh").onclick = () => pcSet((p, id) => (p.pf[id] = (p.pf[id] || "").includes("h") ? (p.pf[id] || "").replace("h", "") : "h" + (p.pf[id] || "")));
       $("pcfv").onclick = () => pcSet((p, id) => (p.pf[id] = (p.pf[id] || "").includes("v") ? (p.pf[id] || "").replace("v", "") : (p.pf[id] || "") + "v"));
       $("pcrst").onclick = () => pcSet((p, id) => (delete p.pr[id], delete p.pf[id]));
-      $("pctsel").onchange = () => pcUi();
+      /* v10.86 (Flamey: ⇋ kept flipping the 2nd Arms): the piece picked in Layering's list (LYPC) used to win over
+         this menu, so picking another piece here snapped back. Picking here now picks it in the Layering list too. */
+      $("pctsel").onchange = () => {
+        if (typeof LYPC !== "undefined" && LYPC != null) {
+          LYPC = $("pctsel").value;
+          try {
+            lyPiecesUi(chSel(), pcRig());
+          } catch (e) {}
+        }
+        pcUi();
+      };
       /* the slider: one undo step when you start dragging it, then it just follows */
       $("pctr").addEventListener("pointerdown", () => {
         const it = chSel();
