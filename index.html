@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.77</div>
+      <div id="studiover">Version 10.78</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -1675,7 +1675,7 @@
             /><canvas id="bgegp" width="160" height="90"></canvas>
           </div>
           <div class="row">
-            <button id="bgegthis" class="g">This frame</button><button id="bgegrange">These frames (Frames … to …)</button><button id="bgegall">Every frame</button>
+            <button id="bgegthis" class="g">This frame</button><button id="bgegrange">These frames (Frames … to …)</button><button id="bgegall">Every frame</button><button id="bgegwhole">Whole video</button>
           </div>
           <div class="lbl">Angle: 0° = left to right, 90° = top to bottom. Tap an arrow, type the angle, or drag on the little picture (it snaps every 15°). A gradient is that frame's own background, so ✕ Take this frame's color off removes it.</div>
         </div>
@@ -4904,12 +4904,13 @@
           fw = w / n;
         for (let i = 0; i < n; i++) {
           const own = frBg(i);
-          if (own && own[0] === "g") {
+          const v = own || bg;
+          if (v[0] === "g") {
             const g2 = x.createLinearGradient(0, 0, 0, h),
-              cs = own.split("|")[3].split(",");
+              cs = v.split("|")[3].split(",");
             cs.forEach((col, j) => g2.addColorStop(j / (cs.length - 1), col));
             x.fillStyle = g2;
-          } else x.fillStyle = own || bg;
+          } else x.fillStyle = v;
           x.fillRect(Math.floor(i * fw), 0, Math.ceil(fw) + 1, h);
           if (own && fw >= 4) {
             x.fillStyle = "rgba(255,255,235,.9)";
@@ -4945,11 +4946,33 @@
         $("bgeplay").textContent = playing ? "❚❚" : "▶";
         $("bgefrom").max = $("bgeto").max = frames.length;
         const own = frBg(cur);
-        $("bgeinfo").textContent = "Frame " + (cur + 1) + ": " + (own ? (own[0] === "g" ? "its own gradient" : "its own color " + own) : "the whole video's color " + bg);
+        const nm = (v) => (v[0] === "g" ? "gradient" : "color " + v);
+        $("bgeinfo").textContent =
+          "Frame " + (cur + 1) + ": " + (own ? "its own " + nm(own) : "the whole video's " + nm(bg)) +
+          (bgeCovered(cur) ? ". ⚠ A picture on your Background layer covers it on this frame (Edit video › Background layer › Clear shows it again)." : "");
+        /* the Gradient panel shows the gradient this frame uses, so it can be changed and put back */
+        const gv = (own || bg)[0] === "g" ? own || bg : null;
+        if (gv && gv !== bgeShown) bgeLoadGrad(gv);
+        bgeShown = gv;
         $("bgeoff").disabled = !own;
         $("bgeprevc").disabled = cur === 0;
         bgeSig = "";
         bgeRender();
+      }
+      let bgeShown = null;
+      /* is the frame's background hidden under a picture on the bottom layer? (looks at a few points) */
+      let bgeCv = null;
+      function bgeCovered(i) {
+        const f = LAY[0] && LAY[0].k[i];
+        if (!f || !f.layer) return false;
+        if (!bgeCv) bgeCv = mk2(8, 8);
+        const x = bgeCv.getContext("2d");
+        x.clearRect(0, 0, 8, 8);
+        x.drawImage(f.layer, 0, 0, 8, 8);
+        const d = x.getImageData(0, 0, 8, 8).data;
+        let a = 0;
+        for (let j = 3; j < d.length; j += 4) a += d[j];
+        return a / 64 > 230;
       }
       $("bgefirst").onclick = () => nav(0);
       $("bgeprev").onclick = () => nav(cur - 1);
@@ -5009,6 +5032,9 @@
         [3, 4].forEach((j) => ($("bgeg" + j).hidden = j > n));
         $("bgegal").hidden = $("bgegk").value === "r";
         if (document.activeElement !== $("bgegan")) $("bgegan").value = $("bgega").value;
+        try {
+          localStorage.setItem("oss_bgegrad", bgeGrad());
+        } catch (e) {}
         $("bgegdirs").hidden = $("bgegk").value === "r";
         document.querySelectorAll("#bgegdirs button").forEach((b) => b.classList.toggle("on", +b.dataset.a === +$("bgega").value));
         const c = $("bgegp"),
@@ -5074,13 +5100,39 @@
         addEventListener("pointermove", mv);
         addEventListener("pointerup", up);
       };
-      bgeGradUi();
+      let bgeSaved = null;
+      try {
+        bgeSaved = localStorage.getItem("oss_bgegrad");
+      } catch (e) {}
+      if (bgeSaved && BG_GRAD.test(bgeSaved)) bgeLoadGrad(bgeSaved);
+      else bgeGradUi();
       $("bgegthis").onclick = () => frBgPaint(cur, cur, bgeGrad);
       $("bgegrange").onclick = () => {
         const [a, b] = bgeRange();
         frBgPaint(a, b, bgeGrad);
       };
       $("bgegall").onclick = () => frBgPaint(0, frames.length - 1, bgeGrad);
+      /* v10.78 (Flamey: the gradient didn't save / didn't go as the background): the whole video's background
+         (bg) can be a gradient too, and the panel's settings are remembered */
+      $("bgegwhole").onclick = () => {
+        bg = bgeGrad();
+        sg.globalCompositeOperation = "source-over";
+        sg.clearRect(0, 0, CW, CH);
+        ui();
+        doSave();
+        bgeUi();
+      };
+      function bgeLoadGrad(v) {
+        if (!BG_GRAD.test(v)) return;
+        const [, k, a, cs] = v.split("|"),
+          c = cs.split(",");
+        $("bgegk").value = k;
+        if (k === "l") $("bgega").value = a;
+        $("bgegn").value = String(c.length);
+        c.forEach((col, j) => ($("bgeg" + (j + 1)).value = col));
+        bgeGradUi();
+      }
+
       /* Scenery's and Files' cards write their message on the Scenery page: show it here too */
       $("bgepics").addEventListener("click", () => setTimeout(() => $("scmsg") && bgeMsg($("scmsg").textContent), 0));
       $("bgeup").onchange = (e) =>
@@ -5350,7 +5402,7 @@
               FONTS.push({ n: f.n, u: f.u || null });
             } catch (e) {}
         }
-        bg = p.bg || bg;
+        bg = typeof p.bg === "string" && bgOk(p.bg) ? p.bg : bg;
         $("fps").value = p.fps || 8;
         cur = 0;
         sel = -1;
