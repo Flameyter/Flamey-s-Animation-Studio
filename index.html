@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.83</div>
+      <div id="studiover">Version 10.84</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19285,7 +19285,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
              Edit video): a picture piece hanging at the start of its bone turns around the point where its drawing
              meets that joint, not around the joint itself. Only the bend added on top of the Rigs pose counts, so
              Rigs itself (where you place pieces) is unchanged. */
-          if (b.art && pb && par && par.len > 0 && Math.abs(b.at || 0) <= 0.15) {
+          if (b.art && pb && par && par.len > 0 && Math.abs(b.at || 0) <= 0.4) {
             const ra = (rig.pose && rig.pose.a) || {}, pa_ = pose.a || {},
               bendP = (pa_[pb.id] || 0) - (ra[pb.id] || 0),
               /* v10.83: the piece's own turn on this frame counts too (dragging the leg itself) */
