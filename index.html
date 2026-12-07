@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.72</div>
+      <div id="studiover">Version 10.73</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -25883,8 +25883,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         /* dark: the colour pulled towards black; light: towards white */
         const k = FLXS.theme === "light" ? 0.55 : 0.6, to = FLXS.theme === "light" ? 255 : 8,
           m = (v) => Math.round(v + (to - v) * k);
-        pg.style.background = "rgb(" + m(r) + "," + m(g) + "," + m(b) + ")";
-        pg.style.transition = "background .6s";
+        /* the whole page behind Watch video takes the colour, not just the box around the video (Flamey) */
+        const bg = "rgb(" + m(r) + "," + m(g) + "," + m(b) + ")";
+        for (const el of [pg, document.body, document.documentElement]) {
+          el.style.setProperty("background", bg, "important");
+          el.style.transition = "background .6s";
+        }
         pg.classList.toggle("flxlight", FLXS.theme === "light");
       }
       function flxWatchStart() {
@@ -25916,6 +25920,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           pg.style.background = "";
           pg.classList.remove("flxlight");
         }
+        document.body.style.removeProperty("background");
+        document.documentElement.style.removeProperty("background");
       }
 
       /* ===== ✨ Polisher: polishes by itself every 30 minutes (only safe tidying: positions snapped, effects and
