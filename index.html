@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.81</div>
+      <div id="studiover">Version 10.82</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19208,6 +19208,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         RG_OP.set(cv, pts);
         return pts;
       }
+      /* the middle of the top end and of the bottom end of a piece's drawing, in the piece's own space (x across,
+         y from -len at the top of the picture to 0 at its bottom) */
+      function rgEnds(cv, w, len) {
+        const pts = rgOpaque(cv);
+        if (!pts.length) return [[0, -len], [0, 0]];
+        let v0 = 1, v1 = 0;
+        for (const [, v] of pts) (v0 = Math.min(v0, v)), (v1 = Math.max(v1, v));
+        const band = 3 / 48,
+          end = (vv, up) => {
+            let sx = 0, n = 0;
+            for (const [u, v] of pts) if (up ? v <= vv + band : v >= vv - band) (sx += u), n++;
+            return [-w / 2 + (sx / n) * w, -len + vv * len];
+          };
+        return [end(v0, true), end(v1, false)];
+      }
       function rgFlipAxis(cv, e, g, eL, par) {
         const pts = rgOpaque(cv);
         if (!par || !pts.length) return (rgAttachX(cv) - 0.5) * e.w;
@@ -19266,6 +19281,34 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             /* Rigs +: a stretchable bone can be longer or shorter on a frame (pose.s), and a piece on it stretches too */
             S = pose.s,
             ln = S ? b.len * (S[b.id] || 1) * (b.art && b.p ? S[b.p] || 1 : 1) : b.len;
+          /* v10.82 (Flamey's project: a leg picture hung beside the knee swung off the body when the lower leg bent in
+             Edit video): a picture piece hanging at the start of its bone turns around the point where its drawing
+             meets that joint, not around the joint itself. Only the bend added on top of the Rigs pose counts, so
+             Rigs itself (where you place pieces) is unchanged. */
+          if (b.art && pb && par && par.len > 0 && pose !== rig.pose && Math.abs(b.at || 0) <= 0.15) {
+            const bend = ((pose.a && pose.a[pb.id]) || 0) - ((rig.pose && rig.pose.a && rig.pose.a[pb.id]) || 0);
+            const im = b.shape === "image" ? (b.looks && b.looks.length > 1 ? b.looks[((pose.l && pose.l[b.id]) || 0) % b.looks.length] : b.img) : null,
+              cv = im && im.cv;
+            if (bend && cv) {
+              /* where the piece would be without the bend */
+              const pa0 = pa - bend, d0 = dir(pa0), f0 = (b.at || 0) * par.len + (b.oa || 0);
+              let sx = par.x + d0[0] * f0, sy = par.y + d0[1] * f0;
+              if (b.ox) {
+                const q = per(pa0);
+                sx += q[0] * b.ox * k;
+                sy += q[1] * b.ox * k;
+              }
+              const a0 = a - bend, c0 = Math.cos(rad(a0)), s0 = Math.sin(rad(a0)),
+                ends = rgEnds(cv, b.w, ln),
+                wpt = (l) => [sx + l[0] * c0 - l[1] * s0, sy + l[0] * s0 + l[1] * c0],
+                T = wpt(ends[0]), B = wpt(ends[1]),
+                A = Math.hypot(T[0] - par.x, T[1] - par.y) <= Math.hypot(B[0] - par.x, B[1] - par.y) ? T : B,
+                cb = Math.cos(rad(bend)), sb = Math.sin(rad(bend)),
+                nx = A[0] + (sx - A[0]) * cb - (sy - A[1]) * sb,
+                ny = A[1] + (sx - A[0]) * sb + (sy - A[1]) * cb;
+              return (G[b.id] = { x: nx, y: ny, a, len: ln, ex: nx + d2[0] * ln, ey: ny + d2[1] * ln, pa, rel: b.rel });
+            }
+          }
           return (G[b.id] = { x: ox, y: oy, a, len: ln, ex: ox + d2[0] * ln, ey: oy + d2[1] * ln, pa, rel: b.rel });
         };
         list.forEach((b) => calc(b, 0));
