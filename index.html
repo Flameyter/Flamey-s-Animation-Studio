@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.70</div>
+      <div id="studiover">Version 10.71</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -29010,6 +29010,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           c.appendChild(ch);
         }
       }
+      const RM_CARDS = new WeakMap();
       function rmChatList() {
         const L = $("rmlist");
         if (!L) return;
@@ -29036,7 +29037,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             }
           }
           const f = m.file;
-          if (f && f.url) d.appendChild(rmFileCard(f));
+          if (f && f.url) {
+            /* the same card every time the list is drawn again, so a playing sound or video keeps going (Flamey: it kept jumping back to 0:00) */
+            let c = RM_CARDS.get(f);
+            if (!c) RM_CARDS.set(f, (c = rmFileCard(f)));
+            d.appendChild(c);
+          }
           L.appendChild(d);
         });
         if (atEnd) L.scrollTop = L.scrollHeight;
