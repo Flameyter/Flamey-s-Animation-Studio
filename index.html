@@ -1241,7 +1241,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.69</div>
+      <div id="studiover">Version 10.70</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -12594,7 +12594,7 @@
         try {
           await tgOpen(true, code);
           tgUi();
-          tgSay("Room ready. Tell your friends the code: " + TG.code);
+          tgSay(typeof RM_HIDE !== "undefined" && RM_HIDE ? "Room ready. Use Copy code to send your friends the code." : "Room ready. Tell your friends the code: " + TG.code);
         } catch (e) {
           if (e && e.type === "unavailable-id") return tgSay("Someone already has a room with the code " + code + ". Pick another code, or tap Join to go into it.");
           tgSay("Couldn't start a room: " + ((e && (e.message || e.type)) || e));
@@ -12611,7 +12611,7 @@
           tgWire(c);
           c.on("open", () => {
             c.send({ t: "hello", name: tgName() });
-            tgSay("Joined room " + TG.code + ".");
+            tgSay(typeof RM_HIDE !== "undefined" && RM_HIDE ? "Joined the room." : "Joined room " + TG.code + ".");
           });
           tgUi();
         } catch (e) {
@@ -29407,7 +29407,42 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         clearTimeout(rmPT);
         rmPT = setTimeout(rmPanel, 60);
       }
+      /* 🙈 Hide code (Flamey: the code showed in his recordings): dots instead of the code, Copy code still copies it */
+      let RM_HIDE = false;
+      try {
+        RM_HIDE = localStorage.getItem("oss_tghide") === "1";
+      } catch (e) {}
+      function rmCodeShow() {
+        const el = $("tgshow"),
+          hb = $("tghide");
+        if (!el) return;
+        const code = TG.code || "";
+        el.textContent = RM_HIDE && code ? "•".repeat(Math.min(code.length, 8)) : code;
+        el.title = RM_HIDE ? "The code is hidden (Copy code still copies it)" : "";
+        if (hb) hb.textContent = RM_HIDE ? "👁 Show code" : "🙈 Hide code";
+      }
+      if (typeof tgUi === "function") {
+        const _tgUiH = tgUi;
+        tgUi = function () {
+          const r = _tgUiH.apply(this, arguments);
+          rmCodeShow();
+          return r;
+        };
+      }
       function rmPanel() {
+        if (!$("tghide") && $("tgcopy")) {
+          const hb = rmBtn("🙈 Hide code", () => {
+            RM_HIDE = !RM_HIDE;
+            try {
+              localStorage.setItem("oss_tghide", RM_HIDE ? "1" : "0");
+            } catch (e) {}
+            rmCodeShow();
+          });
+          hb.id = "tghide";
+          hb.title = "Hide the room code, so it doesn't show when you record your screen";
+          $("tgcopy").after(hb);
+        }
+        rmCodeShow();
         if (!$("rmchatbtn") && $("tgcopy")) {
           const cb = rmBtn("💬 Close the chat", () => rmChatToggle());
           cb.id = "rmchatbtn";
