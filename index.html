@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.86</div>
+      <div id="studiover">Version 10.87</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19037,6 +19037,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const it = chSel();
         return it && it.rig && RIGS.find((r) => r.id === it.rig);
       };
+      var CH_PICK = null; /* the character point last tapped in Edit video (drawn turquoise) */
       function pcUi() {
         const it = chSel(), rig = pcRig(), row = $("pcturn");
         const ps = rig ? (rig.extra || []).filter((e) => e.art && !e.invisible) : [];
@@ -22300,7 +22301,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const mv = rpOn() && ((H.rig.extra || []).find((q) => q.id === h.id) || {}).mv;
           g.beginPath();
           g.arc(h.p[0], h.p[1], hpx(cv) * (mv ? 1 : 0.7), 0, 7);
-          g.fillStyle = mv ? "#19b8f6" : "rgba(76,151,255,.9)";
+          g.fillStyle = mv ? "#19b8f6" : h.id === CH_PICK ? "#66ffe3" : "rgba(76,151,255,.9)";
           g.fill();
           g.lineWidth = hpx(cv) * 0.22;
           g.strokeStyle = "#fff";
@@ -22336,6 +22337,20 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           it.pose = rgCopy(rgFull(it.pose)); /* its own copy, so other frames don't change */
           chDrag = { it, id: best.id, a: H.a, rig: H.rig, last: p };
           if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+          /* v10.87 (Flamey: it should turn the piece whose point is picked): tapping a point picks the piece on it in
+             the Character panel, so ⟲ ⟳, the Turn slider and ⇋ ⇅ work on that piece */
+          /* the piece on this point, else on the bone it hangs on, and so on up */
+          let pc = (H.rig.extra || []).find((q) => q.art && !q.invisible && q.id === best.id);
+          for (let bid = best.id, n = 0; !pc && bid && n < 20; n++) {
+            pc = (H.rig.extra || []).find((q) => q.art && !q.invisible && q.p === bid);
+            const bb = rgBones(H.rig).find((q) => q.id === bid);
+            bid = bb && bb.p;
+          }
+          CH_PICK = best.id;
+          if (pc && [...$("pctsel").options].some((o) => o.value === pc.id)) {
+            $("pctsel").value = pc.id;
+            if (typeof LYPC !== "undefined" && LYPC != null) LYPC = pc.id;
+          }
         },
         true,
       );
