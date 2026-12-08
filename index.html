@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.00</div>
+      <div id="studiover">Version 11.01</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -6083,18 +6083,23 @@
         return AUD;
       };
       /* the intro's and outro's own sounds (Intros & Outros): menu values "i:<n>" / "o:<n>" */
+      /* the other videos' sounds (Separate Videos, v11.01): menu values "v<id>:<n>" */
+      const bkSvAud = () => (typeof svOn === "function" && svOn() ? SV.vids.filter((v, i) => i !== SV.cur && v.AUD && v.AUD.length).map((v) => [v, v.AUD]) : []);
       const bkIoAud = (k) => (typeof ioOn === "function" && ioOn() && IO[k] && IO[k].AUD) || [];
       const bkSndList = () =>
         bkMainAud()
           .map((a, i) => [String(i), a.n])
           .concat(bkIoAud("intro").map((a, i) => ["i:" + i, "⏮ Intro: " + a.n]), bkIoAud("outro").map((a, i) => ["o:" + i, "⏭ Outro: " + a.n]))
+          .concat(bkSvAud().flatMap(([v, L]) => L.map((a, i) => ["v" + v.id + ":" + i, "🎬 " + v.n + ": " + a.n])))
           .concat(typeof flOn === "function" && flOn() ? FILES.filter((f) => f.kind === "sound").map((f) => ["f:" + f.id, "📁 " + f.n]) : []);
       let BK_SND = []; /* sounds blocks started: { key, end } (end in AudioContext seconds; Infinity for a background) */
       let bkSndOut = null; /* while exporting: { A, dest, t0, fps, srcs } so block sounds go into the video */
       function bkSndPlay(b, x, times, bg) {
         const fl = /^f:/.test(String(x)) && typeof flOn === "function" && flOn() ? FILES.find((f) => "f:" + f.id === String(x)) : null,
           io = /^([io]):(\d+)$/.exec(String(x)),
-          a = fl ? { buf: fl.buf, vol: 1 } : io ? bkIoAud(io[1] === "i" ? "intro" : "outro")[+io[2]] : /^\d+$/.test(String(x)) ? bkMainAud()[+x] : null;
+          sv = /^v(\d+):(\d+)$/.exec(String(x)),
+          svv = sv && typeof SV !== "undefined" ? SV.vids.find((q) => String(q.id) === sv[1]) : null,
+          a = fl ? { buf: fl.buf, vol: 1 } : sv ? (svv ? (SV.vids[SV.cur] === svv ? bkMainAud() : svv.AUD || [])[+sv[2]] : null) : io ? bkIoAud(io[1] === "i" ? "intro" : "outro")[+io[2]] : /^\d+$/.test(String(x)) ? bkMainAud()[+x] : null;
         if (fl && !fl.buf) throw new Error("that file is still loading, or is not a sound the browser can play");
         if (!a || !a.buf) throw new Error(bkSndList().length ? "pick a sound" : "add a sound on the Audio page first");
         if (bkExp && bkSndOut && bkSndOut.offline) {
