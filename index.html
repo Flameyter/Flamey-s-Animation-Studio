@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.96</div>
+      <div id="studiover">Version 10.97</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -27282,6 +27282,45 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return r;
         };
       }
+      /* 💬 Caption blocks (v10.97, Flamey asked; 🔥 category, shown with Blocks + this extension). They work on the
+         captions of what the script is running in: the intro / outro under `when on [intro ▾]`, else the picked video. */
+      const capBkPart = () => (typeof BK_PART !== "undefined" && BK_PART !== "main" ? BK_PART : capPart());
+      const capBkDone = () => {
+        capChanged();
+        if (view === "captions") capListUi();
+      };
+      const capBkF = (x) => Math.max(1, Math.round(bkNum(x)) || 1);
+      Object.assign(BLK, {
+        capadd: { cat: "flamey", shape: "cmd", tpl: "add caption %1 from frame %2 to %3", a: [["text", "Hello!"], ["num", 1], ["num", 8]], col: "#e0457b", show: flxBkOn, run: (v) => {
+          const s = String(v[0] == null ? "" : v[0]).trim();
+          if (!s) throw new Error("add caption needs some words");
+          let f = capBkF(v[1]),
+            t = capBkF(v[2]);
+          if (t < f) [f, t] = [t, f];
+          const L = capList(capBkPart()),
+            same = L.find((c) => c.f === f && c.t === t); /* the same frames again (a script played twice) changes it instead of adding another */
+          if (same) same.s = s;
+          else L.push({ f, t, s });
+          L.sort((a, b) => a.f - b.f || a.t - b.t);
+          capBkDone();
+          return "💬 frames " + f + "–" + t + ": " + s;
+        } },
+        capon: { cat: "flamey", shape: "rep", tpl: "caption on frame %1", a: [["num", 1]], col: "#e0457b", show: flxBkOn, run: (v) =>
+          capAt(capBkF(v[0]), capBkPart()).map((c) => String(c.s).trim()).join("\n") },
+        capall: { cat: "flamey", shape: "list", tpl: "all captions", a: [], col: "#e0457b", show: flxBkOn, run: () =>
+          capList(capBkPart()).filter((c) => String(c.s || "").trim()).map((c) => c.f + "-" + c.t + ": " + String(c.s).trim()) },
+        capdel: { cat: "flamey", shape: "cmd", tpl: "delete captions from frame %1 to %2", a: [["num", 1], ["num", 8]], col: "#e0457b", show: flxBkOn, run: (v) => {
+          let f = capBkF(v[0]),
+            t = capBkF(v[1]);
+          if (t < f) [f, t] = [t, f];
+          const L = capList(capBkPart()),
+            n = L.length;
+          CAPS[capKey(capBkPart())] = L.filter((c) => c.t < f || c.f > t);
+          CAPSEL = -1;
+          capBkDone();
+          return "deleted " + (n - CAPS[capKey(capBkPart())].length) + " caption(s)";
+        } },
+      });
       if (!SV_VIEWS.includes("captions")) SV_VIEWS.push("captions");
       /* v10.96 (Flamey: every slot that works on the video): Voiceover adds to the picked video's Audio, Polisher cleans it */
       ["voice", "polisher"].forEach((v) => SV_VIEWS.includes(v) || SV_VIEWS.push(v));
