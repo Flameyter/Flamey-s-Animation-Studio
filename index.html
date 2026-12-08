@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.02</div>
+      <div id="studiover">Version 11.03</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -15359,23 +15359,26 @@
         return L;
       };
       /* where → { L: that part's own effect list, off: where its frame 1 is in a joined Watch video / export (or null) } */
-      function bkFxTarget(x) {
+      /* key = "FX" (effects) or "CAM" (cameras, v11.03); G = the list live in the globals right now */
+      function bkFxTarget(x, key) {
+        key = key || "FX";
         x = String(x == null || x === "" ? "this" : x).trim();
         const io = typeof IO !== "undefined" && IO,
           F = io && IO.flat,
-          main = () => ({ L: F ? F.live.FX : io && IO.part !== "main" && IO.stash ? IO.stash.FX : FX, off: F ? F.off : null, len: F ? F.len : 0 });
+          G = key === "CAM" ? CAM : FX,
+          main = () => ({ L: F ? F.live[key] : io && IO.part !== "main" && IO.stash ? IO.stash[key] : G, off: F ? F.off : null, len: F ? F.len : 0, G });
         let k = x.toLowerCase();
         if (k === "this" || k === "this video") k = typeof BK_PART !== "undefined" && BK_PART !== "main" ? BK_PART : io ? IO.part : "main";
         if (k === "intro" || k === "outro" || k === "the intro" || k === "the outro") {
           k = k.replace("the ", "");
           if (!io || !IO[k]) throw new Error("there is no " + k + " yet (make one in Create Intro & Outro)");
-          return { L: IO[k].FX, off: F ? (k === "intro" ? 0 : F.off + F.len) : null, len: ioLen(IO[k]) };
+          return { L: IO[k][key], off: F ? (k === "intro" ? 0 : F.off + F.len) : null, len: ioLen(IO[k]), G };
         }
         if (k === "main") return main();
         const v = typeof SV !== "undefined" && (SV.vids.find((q) => "v" + q.id === x || q.n.toLowerCase() === x.toLowerCase()));
         if (!v) throw new Error("there is no video called “" + x + "”");
         if (SV.vids[SV.cur] === v) return main();
-        return { L: v.FX || (v.FX = []), off: null };
+        return { L: v[key] || (v[key] = []), off: null, G };
       }
       const bkFxF = (x) => Math.max(1, Math.round(bkNum(x)) || 1);
       const bkFxDone = () => {
@@ -15419,6 +15422,54 @@
           fxSel = -1;
           bkFxDone();
           return "deleted " + n + " effect" + (n === 1 ? "" : "s");
+        } },
+      });
+      /* ===== Camera blocks (v11.03, Flamey asked): like Edit camera, frame by frame. x, y = the middle of what the
+         camera shows, in block coordinates (0,0 = middle of the stage, y goes up); zoom 100% = the whole stage,
+         200% = twice as close; turn in degrees. A frame without its own camera keeps the one of the frame before. ===== */
+      const bkCamDone = () => {
+        dirty = true;
+        if (typeof camHistReset === "function") camHistReset();
+        if (view === "camera") camUi();
+      };
+      /* frame i's camera in that list (the one it keeps from the frame before when it has none) */
+      const bkCamGet = (L, i) => {
+        for (let j = Math.min(i, L.length - 1); j >= 0; j--) if (L[j]) return L[j];
+        return CFULL;
+      };
+      const bkCamPut = (L, i, c) => {
+        while (L.length < i) L.push(null);
+        L[i] = c;
+      };
+      Object.assign(BLK, {
+        camset: { cat: "looks", shape: "cmd", tpl: "set camera on frame %1 to x %2 y %3 zoom %4 % turn %5 in %6", a: [["num", 1], ["num", 0], ["num", 0], ["num", 100], ["num", 0], ["menu", "this", bkFxWhere]], run: (v) => {
+          const i = bkFxF(v[0]) - 1,
+            z = Math.max(1, bkNum(v[3]) || 100),
+            w = (CW * 100) / z,
+            h = (CH * 100) / z,
+            c = camClamp({ x: CW / 2 + bkNum(v[1]) - w / 2, y: CH / 2 - bkNum(v[2]) - h / 2, w, h, a: bkNum(v[4]) }),
+            T = bkFxTarget(v[5], "CAM");
+          bkCamPut(T.L, i, c);
+          if (T.off != null && T.L !== T.G && i < T.len) bkCamPut(CAM, T.off + i, { ...c });
+          bkCamDone();
+          return "🎥 frame " + (i + 1) + ": x " + bkNum(v[1]) + " y " + bkNum(v[2]) + " zoom " + Math.round((CW / c.w) * 100) + "%";
+        } },
+        camof: { cat: "looks", shape: "rep", tpl: "camera %1 on frame %2 in %3", a: [["menu", "x", [["x", "x"], ["y", "y"], ["zoom", "zoom"], ["turn", "turn"]]], ["num", 1], ["menu", "this", bkFxWhere]], run: (v) => {
+          const c = bkCamGet(bkFxTarget(v[2], "CAM").L, bkFxF(v[1]) - 1),
+            r = (n) => Math.round(n * 100) / 100;
+          if (v[0] === "y") return r(CH / 2 - (c.y + c.h / 2));
+          if (v[0] === "zoom") return r((CW / c.w) * 100);
+          if (v[0] === "turn") return r(c.a || 0);
+          return r(c.x + c.w / 2 - CW / 2);
+        } },
+        camreset: { cat: "looks", shape: "cmd", tpl: "reset camera on frame %1 in %2", a: [["num", 1], ["menu", "this", bkFxWhere]], run: (v) => {
+          const i = bkFxF(v[0]) - 1,
+            T = bkFxTarget(v[1], "CAM");
+          /* the frame shows the whole stage again (the frames after it that have no camera of their own too) */
+          bkCamPut(T.L, i, { ...CFULL, a: 0 });
+          if (T.off != null && T.L !== T.G && i < T.len) bkCamPut(CAM, T.off + i, { ...CFULL, a: 0 });
+          bkCamDone();
+          return "🎥 frame " + (i + 1) + ": the whole stage";
         } },
       });
       const fxcEl = $("fxc");
