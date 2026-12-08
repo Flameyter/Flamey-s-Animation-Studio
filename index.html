@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.92</div>
+      <div id="studiover">Version 10.93</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -22505,11 +22505,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          the video's sounds and block frames moved along by the intro's length. Only 1 intro and 1 outro: a replaced or
          deleted one goes to IO.del (Deleted Intros & Outros) and can be traded back. Saved in the project as p.io. */
       const IO = { part: "main", stash: null, intro: null, outro: null, del: [], sel: "intro", flat: null };
-      const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged", "effects"]);
+      const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged", "effects", "audio"]);
       const IO_DEL_MAX = 12;
       const ioOn = () => EXI.includes("intros");
       const ioWord = (k) => (k === "intro" ? "intro" : k === "outro" ? "outro" : "video");
-      const ioGrab = () => ({ LAY, ac, CAM, MARK, FX, cur });
+      const ioGrab = () => ({ LAY, ac, CAM, MARK, FX, cur, AUD });
       function ioPutRaw(t) {
         LAY = t.LAY;
         ac = Math.max(0, Math.min(t.ac, LAY.length - 1));
@@ -22517,6 +22517,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         CAM = t.CAM;
         MARK = t.MARK;
         FX = t.FX;
+        AUD = t.AUD || (t.AUD = []); /* each intro / outro has its own sounds (v10.93) */
         cur = Math.max(0, Math.min(t.cur || 0, frames.length - 1));
       }
       const ioLen = (t) => Math.max(1, ...t.LAY.map((L) => L.k.length));
@@ -22552,6 +22553,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         fxUi();
         $("fxs").value = cur + 1;
         $("fxe").value = frames.length;
+        audUi();
         ui();
         ioBars();
       }
@@ -22579,7 +22581,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             for (let i = 0; i < n; i++) k2.push({ items: [], texts: withText ? tx.map((t) => ({ ...t })) : [], layer: null, tw: false });
             return { id, n: nm, vis: true, k: k2 };
           };
-        return { n: name, kind, LAY: [lay(1, "Background", false), lay(2, "Layer 1", true)], ac: 1, CAM: [], MARK: [], FX: [], cur: 0, t: Date.now() };
+        return { n: name, kind, LAY: [lay(1, "Background", false), lay(2, "Layer 1", true)], ac: 1, CAM: [], MARK: [], FX: [], AUD: [], cur: 0, t: Date.now() };
       }
       /* the old one (if any) goes to Deleted Intros & Outros */
       function ioToBin(k) {
@@ -22668,7 +22670,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           a.start += nI;
           if (a.end != null) a.end += nI;
         });
+        const cp = (t, off) => (t && t.AUD ? t.AUD.map((a) => ({ ...a, start: a.start + off, end: a.end == null ? null : a.end + off })) : []);
         IO.flat = { live, off: nI, len: nM, aud };
+        AUD = [...cp(pi, 0), ...AUD, ...cp(po, nI + nM)];
         LAY = L2;
         ac = ac2;
         frames = LAY[ac].k;
@@ -22704,6 +22708,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           cam: t.CAM.map((c) => (c ? { x: c.x, y: c.y, w: c.w, h: c.h, a: c.a || 0 } : null)),
           marks: t.MARK.map((m) => ({ f: m.f, n: m.n })),
           fx: t.FX,
+          audio: (t.AUD || []).map((a) => ({ n: a.n, u: a.u, start: a.start, end: a.end == null ? null : a.end, vol: a.vol })),
         };
       }
       async function ioDe(o, kind) {
@@ -22735,6 +22740,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           CAM: (Array.isArray(o.cam) ? o.cam : []).map((c) => (c && [c.x, c.y, c.w, c.h].every((v) => typeof v === "number" && isFinite(v)) && c.w > 0 && c.h > 0 ? { x: c.x, y: c.y, w: c.w, h: c.h, a: +c.a || 0 } : null)),
           MARK: (Array.isArray(o.marks) ? o.marks : []).filter((m) => m && m.f >= 0).map((m) => ({ f: Math.round(m.f), n: String(m.n || "marker").slice(0, 40) })),
           FX: Array.isArray(o.fx) ? o.fx : [],
+          AUD: await svAudDe(o.audio),
           cur: 0,
         };
       }
@@ -22822,10 +22828,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           }
           return bef0(n);
         };
-        /* the video's sounds start at its own frame 1, so playing the intro or outro alone in Edit video is quiet */
+        /* each part plays its own sounds (the intro and outro have their own since v10.93) */
         const ap0 = audioPlay;
         audioPlay = function (frame) {
-          if (IO.part !== "main") return;
           return ap0.apply(this, arguments);
         };
         const ext0 = exToggle;
@@ -22842,7 +22847,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* ---- the Video / Intro / Outro switch at the top of Edit video, Camera and Edit text ---- */
       function ioBars() {
         const show = ioOn() && !!(IO.intro || IO.outro);
-        ["edit", "camera", "etext", "bged", "effects"].forEach((v) => {
+        ["edit", "camera", "etext", "bged", "effects", "audio"].forEach((v) => {
           const box = document.querySelector(".v-" + v);
           if (!box) return;
           let b = box.querySelector(".iobar");
@@ -23277,7 +23282,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (!t) continue;
               delete t.kind;
               delete t.t;
-              out.push({ ...t, id, n, AUD: await svAudDe(d.audio) });
+              out.push({ ...t, id, n, AUD: t.AUD });
             }
           }
           if (live < 0) {
