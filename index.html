@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.95</div>
+      <div id="studiover">Version 10.96</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -17917,6 +17917,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ["intro", "outro"].forEach((k) => IO[k] && IO[k] !== IO.stash && tls.push(IO[k]));
           (IO.del || []).forEach((d) => tls.push(d));
         }
+        /* the other videos of Separate Videos (v10.96: Polisher thought assets used only there were unused) */
+        if (typeof SV !== "undefined" && SV && SV.vids) SV.vids.forEach((v) => v.LAY && tls.push(v));
         const out = new Set();
         tls.forEach((t) => (t.LAY || []).forEach((Ly) => (Ly.k || []).forEach((f) => f && f.items && out.add(f))));
         return [...out];
@@ -27281,6 +27283,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
       if (!SV_VIEWS.includes("captions")) SV_VIEWS.push("captions");
+      /* v10.96 (Flamey: every slot that works on the video): Voiceover adds to the picked video's Audio, Polisher cleans it */
+      ["voice", "polisher"].forEach((v) => SV_VIEWS.includes(v) || SV_VIEWS.push(v));
 
       /* ===== 📂 Project loader slot (v10.35, Flamey: "a project loader that loads JSONs into the studio"): choose, drop
          or paste any JSON the studio makes; it finds out what each one is (a project, a character, blocks, particles,
