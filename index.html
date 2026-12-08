@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.88</div>
+      <div id="studiover">Version 10.89</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -20953,7 +20953,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
       function rgHidden(rig, id) {
         const xe = (rig.extra || []).find((e) => e.id === id);
-        if (xe && xe.art) return true;
+        /* v10.89: a bone you (or a 🔥 preset) made always has its dot, even when it reuses an old cartoon bone's name
+           (uArmL…), which a blank character hides (Flamey: we can't drag Flamey, Stickman or Man) */
+        if (xe) return !!xe.art;
         if (rig.blank && id === "torso") return true;
         const h = rig.hide || {};
         return (id === "torso" && h.torso) || (id === "head" && h.head) || (/Arm/.test(id) && h.arms) || (/Leg/.test(id) && h.legs) || false;
@@ -25632,17 +25634,19 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function flxSkel(o) {
         const L = (id, p, at, rel, len, w, color, ox, extra) => ({ id, name: o.names[id] || id, p, at, oa: 0, ox: ox || 0, rel, len, w, color, shape: "capsule", front: true, img: null, show: true, ...(extra || {}) });
         const b = [
-          L("body", "torso", 0, 0, o.body, o.bw, o.bc),
+          /* v10.89 (Flamey's own rig): a ✥ dot at the hips moves the whole character (Rigs +); body and legs hang on it */
+          { ...L("hip", "torso", 0, 0, 0, o.lw, o.lc), name: "Move", shape: "dot", mv: true },
+          L("body", "hip", 0, 0, o.body, o.bw, o.bc),
           L("uArmL", "body", o.sh, 180 + o.arm0, o.ua, o.aw, o.ac, -o.sx, { st: true }),
           L("fArmL", "uArmL", 1, 0, o.fa, o.aw, o.hc || o.ac, 0, { st: true }),
           L("uArmR", "body", o.sh, 180 - o.arm0, o.ua, o.aw, o.ac, o.sx, { st: true }),
           L("fArmR", "uArmR", 1, 0, o.fa, o.aw, o.hc || o.ac, 0, { st: true }),
-          L("uLegL", null, 0, 180 + (o.leg0 || 0), o.ul, o.lw, o.lc, -o.hx, { st: true }),
+          L("uLegL", "hip", 0, 180 + (o.leg0 || 0), o.ul, o.lw, o.lc, -o.hx, { st: true }),
           L("lLegL", "uLegL", 1, 0, o.ll, o.lw, o.lc, 0, { st: true }),
-          L("uLegR", null, 0, 180 - (o.leg0 || 0), o.ul, o.lw, o.lc, o.hx, { st: true }),
+          L("uLegR", "hip", 0, 180 - (o.leg0 || 0), o.ul, o.lw, o.lc, o.hx, { st: true }),
           L("lLegR", "uLegR", 1, 0, o.ll, o.lw, o.lc, 0, { st: true }),
         ];
-        if (o.head) b.splice(1, 0, { ...L("head", "body", 1, 0, o.head, o.head, o.headc), shape: "dot", len: 0, at: 1, oa: o.head / 2, w: o.head });
+        if (o.head) b.splice(2, 0, { ...L("head", "body", 1, 0, o.head, o.head, o.headc), shape: "dot", len: 0, at: 1, oa: o.head / 2, w: o.head });
         return b;
       }
       /* a picture piece drawn in code (the Man's head, Flamey's body) */
@@ -25692,8 +25696,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           }, 0.86);
         } else {
           /* Flamey (from the studio's icon): a blue flame body with a lighter flame inside and a face, and dark stick limbs */
-          r.extra = flxSkel({ names, body: 120, bw: 1, bc: "#2a1f5c", sh: 0.5, arm0: 8, ua: 50, fa: 44, aw: 6, ac: "#2a1f5c", sx: 66, ul: 46, ll: 40, lw: 6, lc: "#2a1f5c", hx: 22 });
-          r.extra[0].invisible = true;
+          /* like Flamey's own rig: the legs start together at the ✥ inside the bottom of his body, and the body line runs
+             up through him to the top of his flame */
+          r.extra = flxSkel({ names, body: 124, bw: 1, bc: "#2a1f5c", sh: 0.45, arm0: 8, ua: 50, fa: 44, aw: 6, ac: "#2a1f5c", sx: 60, ul: 50, ll: 44, lw: 6, lc: "#2a1f5c", hx: 0, leg0: 14 });
+          r.extra.find((q) => q.id === "body").invisible = true;
           flxPiece(r, "Flamey", "body", 128, 160, (x, w, h) => {
             const body = (k) => {
               x.beginPath();
@@ -25727,7 +25733,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             x.beginPath();
             x.arc(w / 2, h * 0.66, 9, 0.35, Math.PI - 0.35);
             x.stroke();
-          }, "under"); /* behind the arms and legs, so they show when raised */
+          }, "under").oa = -32; /* behind the arms and legs, so they show when raised; the ✥ sits inside the bottom of his body */
         }
         r.pose = { a: PA(), rot: 0, dx: 0, dy: 0 };
         r.extra.forEach((e) => (r.pose.a[e.id] = r.pose.a[e.id] || 0));
