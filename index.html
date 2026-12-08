@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.87</div>
+      <div id="studiover">Version 10.88</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -19302,7 +19302,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               /* v10.83: the piece's own turn on this frame counts too (dragging the leg itself) */
               bend = bendP + (pa_[b.id] || 0) - (ra[b.id] || 0);
             const im = b.shape === "image" ? (b.looks && b.looks.length > 1 ? b.looks[((pose.l && pose.l[b.id]) || 0) % b.looks.length] : b.img) : null,
-              cv = im && im.cv;
+              cv = im && im.cv && im.cv.width ? im.cv : null;
             if (cv) {
               /* where the piece would be without the bend */
               const pa0 = pa - bendP, d0 = dir(pa0), f0 = (b.at || 0) * par.len + (b.oa || 0);
@@ -19569,7 +19569,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             const g = G[e.id];
             if (!g || e.invisible || (bonesOff && !e.art && !e.show) || (pose.hid && pose.hid.includes(e.id))) return;
             const im = e.looks && e.looks.length > 1 ? e.looks[((pose.l && pose.l[e.id]) || 0) % e.looks.length] : e.img;
-            if (e.shape === "image" && im && im.cv) {
+            if (e.shape === "image" && im && im.cv && im.cv.width) {
               x.save();
               x.translate(g.x, g.y);
               x.rotate(rad(g.a));
@@ -20396,8 +20396,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
       $("rgdup").onclick = () => {
         const r0 = rg(),
-          c = rgCopy({ ...r0, head: null, extra: (r0.extra || []).map((e) => ({ ...e, img: null })) });
-        c.extra.forEach((e, i) => (e.img = r0.extra[i].img));
+          c = rgCopy({ ...r0, head: null, extra: (r0.extra || []).map((e) => ({ ...e, img: null, looks: null })) });
+        /* v10.88 (Flamey: a copied character went black): pictures and looks are shared with the original, not copied
+           as text (a copied look lost its picture and drawing stopped, leaving only the bones) */
+        c.extra.forEach((e, i) => {
+          e.img = r0.extra[i].img;
+          if (r0.extra[i].looks) e.looks = r0.extra[i].looks.slice();
+          else delete e.looks;
+        });
         c.id = Date.now();
         c.name = rg().name + " copy";
         c.head = rg().head ? { u: rg().head.u, cv: rg().head.cv } : null;
