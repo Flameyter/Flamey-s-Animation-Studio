@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.93</div>
+      <div id="studiover">Version 10.94</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -6492,9 +6492,18 @@
         }
       }
       /* the hats that fire while frames play: “when frame is” and “when from frame to” */
-      const bkFrameHat = (b) => !!b && (b.t === "whenframe" || b.t === "whenfromto" || b.t === "whencond" || b.t === "whenvid");
+      const bkFrameHat = (b) => !!b && (b.t === "whenframe" || b.t === "whenfromto" || b.t === "whencond" || b.t === "whenvid" || b.t === "whenio");
+      let BK_PART = "main"; /* which part the frame hats are firing for: main, intro or outro (Intros & Outros) */
       let bkWas = new WeakMap(); /* for each when <> hat: was its slot true the last time it was checked? */
       async function bkHit(h, n) {
+        const part = BK_PART;
+        /* only `when on [intro ▾] for frame ()` runs during the intro or outro; the other frame hats count the video's own frames */
+        if (h.t === "whenio") {
+          if (part === "main") return false;
+          const w = await bkVals(h);
+          return String(w[0]).toLowerCase() === part && Math.round(bkNum(w[1])) === n;
+        }
+        if (part !== "main") return false;
         const v = await bkVals(h);
         if (h.t === "whencond") {
           /* when <>: runs once each time the slot turns from false to true (checked once every frame while the project plays or exports) */
@@ -8183,6 +8192,8 @@
         whenfromto: { cat: "watch", shape: "hat", tpl: "when from frame %1 to %2", a: [["num", 1], ["num", 5]], run: () => "" },
         /* when on video [▾] for frame (): Separate Videos (Flamey, issue #7). Fires on that frame while the picked video is the one in the menu. */
         whenvid: { cat: "operators", shape: "hat", tpl: "when on video %1 for frame %2", a: [["menu", "", () => svMenu(), "pick a video"], ["num", 1]], show: () => svOn(), run: () => "" },
+        /* when on [intro ▾] for frame (): Intros & Outros (v10.94, Flamey asked). Fires on that frame of the intro or outro (frame 1 = its own first frame). */
+        whenio: { cat: "operators", shape: "hat", tpl: "when on %1 for frame %2", a: [["menu", "intro", [["intro", "intro"], ["outro", "outro"]]], ["num", 1]], show: () => ioOn(), run: () => "" },
         /* when <>: a hat that runs its script once each time its pointed slot turns true (it checks every frame while the project plays or exports). An empty slot is never true.
            Like the other frame hats it lets frame blocks (display, x of character) work under it. */
         whencond: { cat: "function", shape: "hat", col: EVC, tpl: "when %1", a: [["bool", null]], run: () => "" },
@@ -22813,19 +22824,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         /* Blocks: frame hats count the video's own frames (frame 1 = the video's first frame, after the intro) */
         const bpf0 = bkPlayFrame,
           bef0 = bkExportFrame;
+        /* frame n of what is playing → [part, frame of that part] (the intro and outro count from their own frame 1) */
+        const ioPartOf = (n) => {
+          if (IO.part !== "main") return [IO.part, n]; /* playing the intro or outro alone in Edit video */
+          if (!IO.flat) return ["main", n];
+          const F = IO.flat;
+          if (n <= F.off) return ["intro", n];
+          if (n > F.off + F.len) return ["outro", n - F.off - F.len];
+          return ["main", n - F.off];
+        };
         bkPlayFrame = function (n) {
-          if (IO.part !== "main") return Promise.resolve(); /* playing the intro or outro in Edit video: the video's scripts wait */
-          if (IO.flat) {
-            n -= IO.flat.off;
-            if (n < 1 || n > IO.flat.len) return Promise.resolve();
-          }
+          [BK_PART, n] = ioPartOf(n);
           return bpf0(n);
         };
         bkExportFrame = function (n) {
-          if (IO.flat) {
-            n -= IO.flat.off;
-            if (n < 1 || n > IO.flat.len) return Promise.resolve();
-          }
+          [BK_PART, n] = ioPartOf(n);
           return bef0(n);
         };
         /* each part plays its own sounds (the intro and outro have their own since v10.93) */
