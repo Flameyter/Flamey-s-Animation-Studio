@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.91</div>
+      <div id="studiover">Version 10.92</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -22505,7 +22505,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          the video's sounds and block frames moved along by the intro's length. Only 1 intro and 1 outro: a replaced or
          deleted one goes to IO.del (Deleted Intros & Outros) and can be traded back. Saved in the project as p.io. */
       const IO = { part: "main", stash: null, intro: null, outro: null, del: [], sel: "intro", flat: null };
-      const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged"]);
+      const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged", "effects"]);
       const IO_DEL_MAX = 12;
       const ioOn = () => EXI.includes("intros");
       const ioWord = (k) => (k === "intro" ? "intro" : k === "outro" ? "outro" : "video");
@@ -22547,7 +22547,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         camHistReset();
         if (playing) setPlay(false);
         layUi();
+        fxSel = -1;
+        fxLayers();
         fxUi();
+        $("fxs").value = cur + 1;
+        $("fxe").value = frames.length;
         ui();
         ioBars();
       }
@@ -22838,7 +22842,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* ---- the Video / Intro / Outro switch at the top of Edit video, Camera and Edit text ---- */
       function ioBars() {
         const show = ioOn() && !!(IO.intro || IO.outro);
-        ["edit", "camera", "etext", "bged"].forEach((v) => {
+        ["edit", "camera", "etext", "bged", "effects"].forEach((v) => {
           const box = document.querySelector(".v-" + v);
           if (!box) return;
           let b = box.querySelector(".iobar");
