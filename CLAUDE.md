@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.04"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.05"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -125,3 +125,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Audio blocks and other videos' sounds (v11.01, Flamey asked): with Separate Videos the sound menus also list every other video's sounds ("v<id>:<n>", "🎬 Video name: sound", `bkSvAud`), after the intro/outro ones; `all sounds` includes them.
 - Effect blocks (v11.02, Flamey asked for all three; Looks category, not in PenguinMod): `add effect [▾] from frame () to () in [▾]` (`fxadd`), `[effects on frame () in [▾]]` (`fxon`, list of names), `delete effects from frame () to () in [▾]` (`fxdel`, every effect touching those frames). Effect menu = Add an effect's own `#fxt` options (`bkFxList`, so extension effects and combos come and go with it); blocks add on the whole picture (`layer: "all"`) with `fxMake` (shared with the + Add button). Where menu (`bkFxWhere`): this video (= the part the script runs in, `BK_PART` under `when on [intro ▾]`), the intro, the outro, each video with Separate Videos. `bkFxTarget` finds that part's own FX list (the video's via `IO.flat.live` / `IO.stash` like `bkMainAud`); while Watch video / an export has the parts joined it also adds/removes the shifted copy in the joined `FX` so it shows at once. The same effect on the same frames again (`_bk` mark) isn't added twice.
 - No camera blocks (v11.04, Flamey: "we can position the camera ourselves"): the camera blocks added in v11.03 were taken out again. Ask before making blocks for things Edit camera (or any slot) already does.
+- 🔄 Update now fixed (v11.05, Flamey: it was broken): the check fetches `?updcheck` (its own address, so GitHub's cache gives the new page) but a plain reload could still get the cached old page for up to 10 min, so the bar came back. `upd(v)` saves unsaved work to IndexedDB first, then `location.replace` with `?v=<new version>` (other query like itch's `?fresh=` kept); on load the `v` param is removed with `replaceState`.

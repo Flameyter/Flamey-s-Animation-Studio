@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.04</div>
+      <div id="studiover">Version 11.05</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -30970,6 +30970,32 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
           return false;
         };
+        /* v11.05 (Flamey: Update now was broken): a plain reload could get GitHub's cached copy of the old page for up to
+           10 minutes (the check itself asks with its own address, so it saw the new one), and the bar came back. Now it
+           opens the page with ?v=<new version> (an address no cache has yet); the ?v= is taken off again once it loads. */
+        async function upd(v) {
+          /* save unsaved work first, so nothing is lost by the reload */
+          try {
+            if (dirty && restored) {
+              dirty = false;
+              await idbSet("proj", { t: Date.now(), p: proj(), ed: edState() });
+            }
+          } catch (e) {}
+          try {
+            const u = new URL(location.href);
+            u.searchParams.set("v", v);
+            location.replace(u.href);
+          } catch (e) {
+            location.reload();
+          }
+        }
+        try {
+          const u = new URL(location.href);
+          if (u.searchParams.has("v")) {
+            u.searchParams.delete("v");
+            history.replaceState(history.state, "", u.pathname + (u.search || "") + u.hash);
+          }
+        } catch (e) {}
         async function chk() {
           if (document.hidden || $("updbar")) return;
           try {
@@ -30980,7 +31006,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               b.id = "updbar";
               b.style.top = "auto";
               b.style.bottom = "10px";
-              b.append(rmEl("span", "", "✨ Version " + m[1] + " of the studio is ready (you have " + mine + ")"), rmBtn("🔄 Update now", () => location.reload(), "g"), rmBtn("Later", () => b.remove()));
+              b.append(rmEl("span", "", "✨ Version " + m[1] + " of the studio is ready (you have " + mine + ")"), rmBtn("🔄 Update now", () => upd(m[1]), "g"), rmBtn("Later", () => b.remove()));
               (document.fullscreenElement || document.body).appendChild(b);
             }
           } catch (e) {}
