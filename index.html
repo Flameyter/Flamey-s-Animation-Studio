@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 10.94</div>
+      <div id="studiover">Version 10.95</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -22516,7 +22516,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          the video's sounds and block frames moved along by the intro's length. Only 1 intro and 1 outro: a replaced or
          deleted one goes to IO.del (Deleted Intros & Outros) and can be traded back. Saved in the project as p.io. */
       const IO = { part: "main", stash: null, intro: null, outro: null, del: [], sel: "intro", flat: null };
-      const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged", "effects", "audio"]);
+      const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged", "effects", "audio", "captions"]);
       const IO_DEL_MAX = 12;
       const ioOn = () => EXI.includes("intros");
       const ioWord = (k) => (k === "intro" ? "intro" : k === "outro" ? "outro" : "video");
@@ -22567,6 +22567,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         audUi();
         ui();
         ioBars();
+        if (view === "captions" && typeof capUi === "function") {
+          CAPSEL = -1;
+          CAPF = 1;
+          capUi();
+        }
       }
       /* a fresh intro or outro: the same 2 layers as a new project, `secs` long, with the template's words */
       function ioMake(name, kind) {
@@ -22860,7 +22865,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* ---- the Video / Intro / Outro switch at the top of Edit video, Camera and Edit text ---- */
       function ioBars() {
         const show = ioOn() && !!(IO.intro || IO.outro);
-        ["edit", "camera", "etext", "bged", "effects", "audio"].forEach((v) => {
+        ["edit", "camera", "etext", "bged", "effects", "audio", "captions"].forEach((v) => {
           const box = document.querySelector(".v-" + v);
           if (!box) return;
           let b = box.querySelector(".iobar");
@@ -26904,20 +26909,26 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       try {
         CAPCC = localStorage.getItem("oss_capcc") !== "0";
       } catch (e) {}
-      const capKey = () => (svOn() && SV.vids.length > 1 && SV.vids[SV.cur] ? "v" + SV.vids[SV.cur].id : "main");
-      const capList = () => CAPS[capKey()] || (CAPS[capKey()] = []);
+      const capMainKey = () => (svOn() && SV.vids.length > 1 && SV.vids[SV.cur] ? "v" + SV.vids[SV.cur].id : "main");
+      /* the intro and outro have their own lists (v10.95), shared by every video like the intro and outro themselves */
+      const capPart = () => (typeof IO !== "undefined" && IO.part !== "main" ? IO.part : "main");
+      const capKey = (part) => ((part = part || capPart()) === "main" ? capMainKey() : "io:" + part);
+      const capList = (part) => CAPS[capKey(part)] || (CAPS[capKey(part)] = []);
       const capFps = () => +$("fps").value || 8;
       const capN = () => frames.length;
       /* frames before the video in the exported file (the intro) */
-      const capOff = () => {
+      const capOff = (part) => {
         try {
-          return ioOn() && IO.intro ? ioLen(IO.intro) : 0;
+          part = part || capPart();
+          if (!ioOn() || part === "intro") return 0;
+          const nI = IO.intro ? ioLen(ioTL("intro")) : 0;
+          return part === "outro" ? nI + ioLen(ioTL("main")) : nI;
         } catch (e) {
           return 0;
         }
       };
       /* frame f (1 = first) as milliseconds from the start of the exported video */
-      const capMs = (f) => Math.round(((f - 1 + capOff()) / capFps()) * 1000);
+      const capMs = (f, part) => Math.round(((f - 1 + capOff(part)) / capFps()) * 1000);
       function capTime(ms, sep) {
         const H = Math.floor(ms / 3600000),
           M = Math.floor((ms % 3600000) / 60000),
@@ -26925,14 +26936,23 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         return String(H).padStart(2, "0") + ":" + String(M).padStart(2, "0") + ":" + String(S).padStart(2, "0") + sep + String(ms % 1000).padStart(3, "0");
       }
       const capSort = () => capList().sort((a, b) => a.f - b.f || a.t - b.t);
-      const capGood = () => capList().filter((c) => String(c.s || "").trim() && c.t >= c.f);
+      /* every caption of the exported video: the intro's, the video's, then the outro's, each with its own start (p) */
+      const capParts = () => (ioOn() ? ["intro", "main", "outro"].filter((k) => k === "main" || IO[k]) : ["main"]);
+      const capGood = () =>
+        capParts().flatMap((p) =>
+          capList(p)
+            .filter((c) => String(c.s || "").trim() && c.t >= c.f)
+            .slice()
+            .sort((a, b) => a.f - b.f || a.t - b.t)
+            .map((c) => ({ ...c, p })),
+        );
       function capSrt() {
         return capGood()
-          .map((c, i) => i + 1 + "\n" + capTime(capMs(c.f), ",") + " --> " + capTime(capMs(c.t + 1), ",") + "\n" + String(c.s).trim() + "\n")
+          .map((c, i) => i + 1 + "\n" + capTime(capMs(c.f, c.p), ",") + " --> " + capTime(capMs(c.t + 1, c.p), ",") + "\n" + String(c.s).trim() + "\n")
           .join("\n");
       }
       function capVtt() {
-        return "WEBVTT\n\n" + capGood().map((c) => capTime(capMs(c.f), ".") + " --> " + capTime(capMs(c.t + 1), ".") + "\n" + String(c.s).trim() + "\n").join("\n");
+        return "WEBVTT\n\n" + capGood().map((c) => capTime(capMs(c.f, c.p), ".") + " --> " + capTime(capMs(c.t + 1, c.p), ".") + "\n" + String(c.s).trim() + "\n").join("\n");
       }
       /* opening a .srt / .vtt: each time goes to the frame it falls on */
       function capParse(txt) {
@@ -26949,7 +26969,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         return out;
       }
-      const capAt = (f) => capList().filter((c) => f >= c.f && f <= c.t && String(c.s || "").trim());
+      const capAt = (f, part) => capList(part).filter((c) => f >= c.f && f <= c.t && String(c.s || "").trim());
       /* the caption drawn under the picture, the way YouTube shows it */
       function capDraw(ctx, w, h, lines) {
         if (!lines.length) return;
@@ -27113,7 +27133,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const m = flxEl("div", "lbl");
         m.id = "capmsg";
         box.appendChild(m);
-        if (capOff()) box.appendChild(flxEl("div", "lbl", "The intro (" + capOff() + " frames) comes first in the exported video, so the times start after it."));
+        if (capPart() === "main" && capOff()) box.appendChild(flxEl("div", "lbl", "The intro (" + capOff() + " frames) comes first in the exported video, so the times start after it."));
+        if (capPart() !== "main") box.appendChild(flxEl("div", "lbl", "These captions are for the " + capPart() + ". ⬇ .srt and .vtt always have the intro's, the video's and the outro's captions together."));
         capListUi();
       }
       function capSet(k) {
@@ -27209,9 +27230,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         const tick = () => {
           if (view !== "watch" || !flxOn()) return (ov.hidden = true);
-          let f = cur + 1;
-          if (typeof IO !== "undefined" && IO.flat) f -= IO.flat.off;
-          const on = CAPCC ? capAt(f) : [];
+          let f = cur + 1,
+            part;
+          if (typeof IO !== "undefined" && IO.flat) {
+            const F = IO.flat;
+            if (f <= F.off) part = "intro";
+            else if (f > F.off + F.len) (part = "outro"), (f -= F.off + F.len);
+            else (part = "main"), (f -= F.off);
+          }
+          const on = CAPCC ? capAt(f, part) : [];
           ov.hidden = !on.length;
           if (on.length) {
             const t = on.map((c) => String(c.s).trim()).join("\n");

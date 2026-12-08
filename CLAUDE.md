@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 10.94"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 10.95"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -116,3 +116,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Effects for intros and outros (v10.92, Flamey asked): Effects is in `IO_EDIT_VIEWS` and `ioBars`, so its page has the Video / Intro / Outro switch; `ioSwitch` also clears `fxSel` and refreshes `fxLayers`, `#fxs`, `#fxe`. Each part keeps its own `FX` (joined in Watch video and exports by `ioFlatOn`).
 - Audio for intros and outros (v10.93, Flamey asked): Audio is in `IO_EDIT_VIEWS` and `ioBars`. Each intro / outro has its own `AUD` (`ioGrab` / `ioPutRaw` swap it, `ioMake` gives `AUD: []`, `ioSer` saves `audio`, `ioDe` decodes it with `svAudDe`); `audioPlay` plays whichever part is live. `ioFlatOn` joins copies of the intro's sounds (from frame 0) and the outro's (after intro + video) around the video's shifted ones, so Watch video and exports have them; `ioFlatOff` puts the video's list back.
 - Blocks for intros and outros (v10.94, Flamey asked): hat `when on [intro/outro ▾] for frame ()` (`whenio`, operators, `show: ioOn`, a frame hat; not in PenguinMod). `bkPlayFrame` / `bkExportFrame` wrappers use `ioPartOf(n)` → [part, frame of that part] and set `BK_PART`; `bkHit` lets only `whenio` fire during the intro or outro (frame 1 = its own first frame) and every other frame hat only during the video, counting the video's own frames. Playing the intro alone in Edit video fires its `whenio` scripts too.
+- Captions for intros and outros (v10.95, Flamey asked): Captions is in `IO_EDIT_VIEWS` and `ioBars`; the intro and outro have their own lists `CAPS["io:intro"]` / `CAPS["io:outro"]` (shared by every video, like the intro and outro), `capKey(part)` / `capList(part)` / `capOff(part)` (intro 0, video = intro length, outro = intro + video). ⬇ .srt / .vtt (`capGood`) always hold all three parts in order with their own offsets; Watch video CC picks the part from `IO.flat`. `ioSwitch` redraws the Captions page.
