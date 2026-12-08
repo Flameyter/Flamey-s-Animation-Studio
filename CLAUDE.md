@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 10.99"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.00"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -121,3 +121,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Caption blocks (v10.97, Flamey asked; 🔥 `flamey` category, colour #e0457b, `show: flxBkOn`, not in PenguinMod): `add caption () from frame () to ()` (`capadd`; the same frames again changes that caption instead of adding one, so replays don't pile up), `(caption on frame ())` (`capon`), `[all captions]` (`capall`, list of "f-t: words"), `delete captions from frame () to ()` (`capdel`, every caption touching those frames). They use the part the script runs in (`capBkPart`: `BK_PART` under `when on [intro ▾]`, else the picked video / part); defined right after the captions code.
 - `with captions of video [▾]` (v10.98, Flamey asked; `capvid`, C block in 🔥, `show` needs Separate Videos too): the caption blocks in its mouth use that video's captions (`CAP_VID`, `capBkKey` / `capBkList`); menu = `svMenu()` ids, typed text can be the name.
 - `with captions of [intro/outro ▾]` (v10.99, Flamey asked; `capio`, C block in 🔥, `show` needs Intros & Outros too; errors if that part doesn't exist): the caption blocks in its mouth use `CAPS["io:intro"/"io:outro"]`. Both C blocks set `CAP_OVK` (the caption list key; the innermost wins), `capBkKey` = `CAP_OVK` or the running part's key.
+- Audio blocks and intro sounds (v11.00, Flamey asked): the sound menus (`bkSndList`) list the video's sounds (values "0", "1"…), then the intro's ("i:<n>", "⏮ Intro: name") and outro's ("o:<n>", "⏭ Outro: name"), then Files ("f:<id>"). `bkMainAud()` = the video's own list wherever it is (`IO.flat.live.AUD` while joined, `IO.stash.AUD` while the intro is live), `bkIoAud(k)` = the intro/outro list. Bug fixed: while Watch video / an export joined the intro, AUD starts with the intro's copies, so "0" used to play the intro's first sound. `all sounds` = video + intro + outro names (no Files).
