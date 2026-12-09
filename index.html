@@ -1146,6 +1146,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,400;1,700&family=Caveat:wght@400;700&family=Comfortaa:wght@400;700&family=Gaegu:wght@400;700&display=swap" />
     <style id="flameylook">
+      .askbk { position: fixed; inset: 0; z-index: 2147483000; background: rgba(20, 14, 50, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+      .askbox { background: #ffffeb; color: #392b6d; border: 3px solid #392b6d; border-radius: 14px 18px 12px 16px; box-shadow: 5px 5px 0 #392b6d; padding: 14px; width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; }
+      .askbox .asklbl { font-size: 18px; font-weight: 700; }
+      .askbox .askin { font-size: 16px; padding: 6px 8px; border: 2px solid #392b6d; border-radius: 8px; background: #fff; color: #222; width: 100%; box-sizing: border-box; }
+
       .rglkrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px; }
       .rglkrow > span { margin-right: 4px; }
       .rglkrow button { padding: 2px; width: 40px; height: 40px; }
@@ -1250,7 +1255,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.20</div>
+      <div id="studiover">Version 11.21</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -4021,13 +4026,43 @@
         const has = MARK.some((m) => m.f === cur);
         $("mkbtn").textContent = has ? "✕ Remove marker" : "📍 Marker";
       }
-      $("mkbtn").onclick = () => {
+      /* v11.21 (Flamey: can't add a marker in the app): the desktop app (Electron) has no prompt(), it just gives
+         null, so every "name it" question uses this box in the page instead. Resolves to the text, or null. */
+      function askText(msg, def) {
+        return new Promise((res) => {
+          const bk = document.createElement("div");
+          bk.className = "askbk";
+          bk.innerHTML = '<div class="askbox"><div class="asklbl"></div><input type="text" class="askin" /><div class="row"><button class="g askok">OK</button><button class="askno">Cancel</button></div></div>';
+          bk.querySelector(".asklbl").textContent = msg;
+          const inp = bk.querySelector(".askin");
+          inp.value = def == null ? "" : String(def);
+          const done = (v) => {
+            bk.remove();
+            document.removeEventListener("keydown", key, true);
+            res(v);
+          };
+          const key = (e) => {
+            if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), done(null));
+            else if (e.key === "Enter" && e.target === inp) (e.preventDefault(), e.stopPropagation(), done(inp.value));
+            else if (e.target === inp) e.stopPropagation(); /* typing here never hits the studio's keys */
+          };
+          document.addEventListener("keydown", key, true);
+          bk.querySelector(".askok").onclick = () => done(inp.value);
+          bk.querySelector(".askno").onclick = () => done(null);
+          bk.onpointerdown = (e) => e.target === bk && done(null);
+          (document.fullscreenElement || document.body).appendChild(bk);
+          inp.focus();
+          inp.select();
+        });
+      }
+      $("mkbtn").onclick = async () => {
         const k = MARK.findIndex((m) => m.f === cur);
         if (k >= 0) MARK.splice(k, 1);
         else {
-          const n = prompt("Name this marker (frame " + (cur + 1) + "):", "Marker " + (MARK.length + 1));
-          if (n == null) return;
-          MARK.push({ f: cur, n: n.trim().slice(0, 40) || "Marker " + (MARK.length + 1) });
+          const at = cur,
+            n = await askText("Name this marker (frame " + (cur + 1) + "):", "Marker " + (MARK.length + 1));
+          if (n == null || MARK.some((m) => m.f === at)) return;
+          MARK.push({ f: at, n: n.trim().slice(0, 40) || "Marker " + (MARK.length + 1) });
         }
         dirty = true;
         ui();
@@ -9421,7 +9456,7 @@
                 await navigator.clipboard.writeText(link);
                 c.textContent = "Copied ✓";
               } catch (e) {
-                prompt("Copy this link:", link);
+                askText("Copy this link:", link);
               }
             };
             row.appendChild(c);
@@ -13164,7 +13199,7 @@
           await navigator.clipboard.writeText(TG.code);
           tgSay("Code copied.");
         } catch (e) {
-          prompt("Copy this code:", TG.code);
+          askText("Copy this code:", TG.code);
         }
       };
       /* send the pencil holder's changes: every save, and every second while changing */
@@ -22731,10 +22766,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         IO.del = IO.del.slice(0, IO_DEL_MAX);
         IO[k] = null;
       }
-      function ioCreate(k) {
+      async function ioCreate(k) {
         let name = $(k === "intro" ? "ioini" : "ioouti").value;
         if (name === "*") {
-          const q = prompt("Name your " + k + ":", k === "intro" ? "My Intro" : "My Outro");
+          const q = await askText("Name your " + k + ":", k === "intro" ? "My Intro" : "My Outro");
           if (q == null || !q.trim()) return;
           name = q.trim().slice(0, 40);
         }
@@ -23157,10 +23192,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       $("ioeedit").onclick = () => ioOpen("edit");
       $("ioecam").onclick = () => ioOpen("camera");
       $("ioetext").onclick = () => ioOpen("etext");
-      $("ioeren").onclick = () => {
+      $("ioeren").onclick = async () => {
         const t = IO[IO.sel];
         if (!t) return;
-        const q = prompt("Rename the " + IO.sel + ":", t.n);
+        const q = await askText("Rename the " + IO.sel + ":", t.n);
         if (q == null || !q.trim()) return;
         t.n = q.trim().slice(0, 40);
         dirty = true;
@@ -23317,19 +23352,19 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         while (SV.vids.some((v) => v.n.toLowerCase() === n.toLowerCase())) n = (base || "Video") + " " + ++i;
         return n;
       }
-      function svNew() {
-        const q = prompt("Name your new video:", svName());
+      async function svNew() {
+        const q = await askText("Name your new video:", svName());
         if (q == null || !q.trim()) return;
         SV.vids.push(svBlank(q.trim().slice(0, 40)));
         svSwitch(SV.vids.length - 1);
         svSay("Made: " + SV.vids[SV.cur].n, "You're working on it now.");
       }
-      function svDup() {
+      async function svDup() {
+        const q = await askText("Name the copy:", svName(SV.vids[SV.cur].n + " copy"));
+        if (q == null || !q.trim()) return;
         svCalm();
         const t = svGrab(),
-          src = SV.vids[SV.cur],
-          q = prompt("Name the copy:", svName(src.n + " copy"));
-        if (q == null || !q.trim()) return;
+          src = SV.vids[SV.cur];
         SV.vids.push({
           id: SV.nid++,
           n: q.trim().slice(0, 40),
@@ -23355,10 +23390,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         dirty = true;
         svAllUi();
       }
-      function svRename(i) {
+      async function svRename(i) {
         const v = SV.vids[i];
         if (!v) return;
-        const q = prompt("Rename the video:", v.n);
+        const q = await askText("Rename the video:", v.n);
         if (q == null || !q.trim()) return;
         v.n = q.trim().slice(0, 40);
         dirty = true;
@@ -29911,7 +29946,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 await navigator.clipboard.writeText(t);
                 rmSys("📋 Copied " + rmName(sel.value) + "'s last message.");
               } catch (e) {
-                prompt("Copy this:", t);
+                askText("Copy this:", t);
               }
             }, "g"),
           );
