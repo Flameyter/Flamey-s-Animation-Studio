@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.08</div>
+      <div id="studiover">Version 11.09</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -24446,6 +24446,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       /* leaving the page with unsaved website changes asks first */
       window.addEventListener("beforeunload", (e) => {
+        /* v11.09: the desktop app can't show "Leave site?" (it just refused to close or update), so there it saves instead */
+        if (flxOn() && fwDirty && /Electron/i.test(navigator.userAgent)) return fwSave(true);
         if (flxOn() && fwDirty && !window.UPD_GO) {
           e.preventDefault();
           e.returnValue = "";
@@ -31140,6 +31142,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         addEventListener("beforeunload", (e) => {
           if (!TG.peer || window.UPD_GO) return;
           keep();
+          if (/Electron/i.test(navigator.userAgent)) return; /* the app can't ask: the room is kept for 🔄 Rejoin */
           e.preventDefault();
           e.returnValue = "";
         });

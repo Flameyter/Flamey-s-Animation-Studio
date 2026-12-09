@@ -2,7 +2,7 @@
    the newest version and the same saved work as the website in the app; the studio's own app files (sw.js) keep a
    copy so it opens without internet too. If it has never been opened with internet, the copy that came with the app
    (offline/index.html) opens instead. Links (GitHub, YouTube…) open in the normal browser. */
-const { app, BrowserWindow, shell, Menu } = require("electron");
+const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
 const path = require("path");
 const SITE = "https://flameyter.github.io/Flamey-s-Animation-Studio/";
 
@@ -36,6 +36,19 @@ function make() {
       e.preventDefault();
       w.webContents.reloadIgnoringCache();
     }
+  });
+  /* a page that says "Leave site?" would silently stop closing / reloading in Electron: ask here instead */
+  w.webContents.on("will-prevent-unload", (e) => {
+    const c = dialog.showMessageBoxSync(w, {
+      type: "question",
+      buttons: ["Leave", "Stay"],
+      defaultId: 0,
+      cancelId: 1,
+      title: "Leave?",
+      message: "Leave the studio?",
+      detail: "Your project is saved in the app. Unsaved website changes or a room might be lost.",
+    });
+    if (c === 0) e.preventDefault();
   });
   w.loadURL(SITE);
 }
