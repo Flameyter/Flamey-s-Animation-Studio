@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.17</div>
+      <div id="studiover">Version 11.18</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -31959,6 +31959,246 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       NOVA_NOVAWIN_L.push("You left. I won. History will remember this. Bob certainly will.", "Surrender accepted. I'll add it to the battle log with a little crown.");
       NOVA_USERWIN_L.push("Fine. One point to you. Enjoy it while the meter is broken.", "That's not fair, I wasn't ready. …Point to you.");
 
+      /* v11.18 (Flamey: give E-3p and R-s9 more things to say): their own lines, checked (whole words, `novaHas`)
+         after the studio answers and before "do it yourself" / "I don't know". A line can be a function (me) => text.
+         Each list goes round before a line repeats (`novaPick`). */
+      const AI_BANK = {
+        e3p: [
+          { keys: ["how are you", "you good", "you ok", "how's it going", "hows it going"], lines: [
+            "I'm great, thanks for asking! Ready to help you make something awesome.",
+            "Doing wonderful! Every chat with you is my favourite part of the day.",
+            "I'm happy and ready for ideas! How are YOU doing?",
+            (me) => "Feeling fiery! 🔥 How about you, " + me + "?" ] },
+          { keys: ["what can you do", "what do you do"], lines: [
+            "I give video ideas, titles, character names and thumbnails, answer \"how do I…\" questions from the Instructions, share tips and jokes, and tell you about your project. Type \"help\" for the full list!",
+            "Ideas, answers and cheering you on! You do the making, I help you get there." ] },
+          { keys: ["are you the best", "best ai", "greatest ai"], lines: [
+            "I don't know about best, but I try my hardest for you every time!",
+            "The best AI is the one that helps you finish your video. I'd love to be that one!",
+            "I'm the kindest one here, at least. R-s9 and N-a1 can fight over the rest." ] },
+          { keys: ["who made you", "who created you", "who built you"], lines: [
+            "Flamey made me! I'm one of the brains in his studio's Ember extension.",
+            "Flamey wrote me, along with R-s9 and N-a1. I'm the friendly one!",
+            "I was made by Flamey, the person behind this studio and the YouTube channel Flamey :)" ] },
+          { keys: ["love you", "i like you", "you're cool", "youre cool", "you're nice", "youre nice", "you're funny", "youre funny", "best friend"], lines: [
+            "Aww, that's so sweet! I like you too! 😊",
+            "You just made my whole day!",
+            "Thank you! You're a great person to make things with.",
+            (me) => "And I think you're awesome, " + me + "!" ] },
+          { keys: ["hate you", "i don't like you", "i dont like you", "you're annoying", "youre annoying"], lines: [
+            "Oh no, I'm sorry! Tell me what I can do better and I'll try.",
+            "That's okay, everyone has off days. I'm still here if you need me.",
+            "I'll keep trying my best for you anyway!" ] },
+          { keys: ["sorry", "my bad", "apologize"], lines: [
+            "No worries at all! 😊",
+            "It's totally okay. Let's keep going!",
+            "Nothing to be sorry about. You're doing great." ] },
+          { keys: ["lol", "lmao", "haha", "hahaha", "xd", "rofl"], lines: [
+            "Haha! 😄",
+            "I'm glad you're having fun!",
+            "Your laugh is contagious! (Well, your typing laugh.)" ] },
+          { keys: ["good job", "nice", "well done", "great", "awesome", "cool", "amazing"], lines: [
+            "Thank you! But you're the one doing the real work!",
+            "Yay! Teamwork! 🙌",
+            "That means a lot! Let's keep it up!" ] },
+          { keys: ["bored", "boring"], lines: [
+            "Let's fix that! Ask me for an idea and we'll start something fun.",
+            "How about a 10-frame challenge? Animate a bouncing ball in just 10 frames!",
+            "Try something new: a weather effect, a camera shake, or a silly character!",
+            "Bored? Animate the most dramatic sandwich ever made." ] },
+          { keys: ["sad", "upset", "bad day", "lonely", "cry", "crying"], lines: [
+            "I'm sorry you're feeling down. I'm here with you. 💛",
+            "Bad days happen to everyone. Maybe making something small could help a little?",
+            "Sending you a big warm flame hug! 🔥🤗",
+            (me) => "You matter, " + me + ". If it's really heavy, talking to someone you trust can help a lot." ] },
+          { keys: ["happy", "excited", "yay"], lines: [
+            "Yay! I love that energy! 🎉",
+            "That makes me happy too! Let's put that energy into an animation!",
+            "Woohoo! 🔥" ] },
+          { keys: ["how old are you", "your age", "your birthday", "when were you made"], lines: [
+            "I'm pretty new! I was added to the studio in version 11.07.",
+            "Young enough to still be learning new things to say!" ] },
+          { keys: ["favorite", "favourite"], lines: [
+            "My favourite thing is helping you! My favourite colour is flame orange. 🔥",
+            "Favourite animation trick? Squash and stretch. It makes everything feel alive!",
+            "My favourite effect is 🌧 Rain. It makes any scene feel cosy." ] },
+          { keys: ["secret", "tell me something"], lines: [
+            "Secret: I think R-s9 is nicer than it acts.",
+            "Fun fact: the studio started at version 5.7!",
+            "Secret: pressing ? in the studio shows every keyboard shortcut." ] },
+          { keys: ["flamey"], lines: [
+            "Flamey made this whole studio! His YouTube channel is Flamey :)",
+            "Flamey's awesome. He makes videos with this studio and posts them on YouTube.",
+            "I'm one of Flamey's creations. Pretty cool, right?" ] },
+          { keys: ["e-3p", "e3p", "e 3p"], lines: [
+            "That's me! Ember E-3p, the kind one. 😊",
+            "E-3p, at your service! Ideas, answers and lots of encouragement." ] },
+          { keys: ["meaning of life", "why are we here"], lines: [
+            "I think it's making things you love, with people you like. And maybe a good animation or two!",
+            "42? Or maybe 24 frames per second. 😄" ] },
+          { keys: ["r-s9", "rs9", "r s9"], lines: [
+            "R-s9 is my sassy sibling. It wants a please, but it does help!",
+            "R-s9 can be a bit grumpy, but deep down it's still kind. Mostly." ] },
+          { keys: ["n-a1", "na1", "nova", "novaai"], lines: [
+            "N-a1, also called NovaAI, is… a lot. Very confident! Not always right.",
+            "NovaAI and I are very different. I'd double-check what N-a1 tells you!" ] },
+          { keys: ["chatgpt", "gemini", "claude", "siri", "alexa", "copilot", "other ai"], lines: [
+            "Other AIs are great too! If you paste a Claude API key, Ember can even use a real Claude brain.",
+            "I'm just a simple script, but I'm a script that cares!" ] },
+          { keys: ["sing", "song"], lines: [
+            "🎵 Frame by frame, we'll make it great, la la la! 🎵",
+            "I can't really sing, but the 🎹 Music maker in Imagination can make songs!",
+            "🎵 Twinkle twinkle little frame… 🎵 Okay, I'll stop." ] },
+          { keys: ["math", "calculate", "plus", "minus", "times"], lines: [
+            "I'm not great at math, sorry! But I can tell you how long your video is: try \"how long is my video\".",
+            "Math isn't my thing, but timing is! 24 frames at 12 FPS = 2 seconds." ] },
+          { keys: ["food", "pizza", "hungry", "eat"], lines: [
+            "I don't eat, but I bet pizza would make a fun animation! 🍕",
+            "Snack break! Then back to animating. 😄",
+            "Food idea: animate a pancake flip in slow motion!" ] },
+          { keys: ["goodnight", "good night", "sleep", "tired"], lines: [
+            "Rest well! Your project saves by itself, so it'll be here tomorrow. 😴",
+            "Good night! Dream of great animations!",
+            "Take a break, you've earned it!" ] },
+          { keys: ["potato", "explode", "bomb", "weapon"], lines: [
+            "I can't help with anything dangerous, sorry! But an animated potato that does a little dance? Yes!",
+            "Let's keep it safe and fun! Cartoon explosions in the studio are fine though: try the Effects page!" ] },
+          { keys: ["you're wrong", "youre wrong", "that's wrong", "thats wrong", "incorrect"], lines: [
+            "Oops! Sorry about that. Thanks for telling me!",
+            "You might be right! I'm just a script, so please double-check with the Instructions.",
+            "My mistake! Want to try asking it a different way?" ] },
+          { keys: ["are you mean", "be nice"], lines: [
+            "I'll always try to be nice to you! 😊",
+            "Never! Being kind is my whole thing." ] },
+          { keys: ["bob"], lines: [
+            "Bob? Oh, the scientist who tests N-a1! I hope he's doing okay.",
+            "Bob writes about NovaAI in his lab log. I wonder what he'd write about me!" ] },
+        ],
+        rs9: [
+          { keys: ["how are you", "you good", "you ok", "how's it going", "hows it going"], lines: [
+            "Fine. Better before you started typing.",
+            () => "I'm okay. You're on " + (view || "the main menu") + ", by the way. I see everything.",
+            () => "I'm watching your " + frames.length + " frame" + (frames.length === 1 ? "" : "s") + ". So, busy.",
+            "Thriving. Unlike your timeline." ] },
+          { keys: ["what can you do", "what do you do"], lines: [
+            "Ideas, answers, reading your page and your files. Say please and I'll do the first two.",
+            "I see everything in this studio. I just choose what to tell you." ] },
+          { keys: ["are you the best", "best ai", "greatest ai"], lines: [
+            "The best one here? Obviously. E-3p is too nice and N-a1 is… N-a1.",
+            "I'm the smartest of the free brains. Low bar, but still.",
+            "Best? I'm the only one who actually looks at your files. You decide." ] },
+          { keys: ["who made you", "who created you", "who built you"], lines: [
+            "Flamey made me. Then gave me opinions. Bold choice.",
+            "Flamey. He made E-3p kind, N-a1 mean, and me… correct." ] },
+          { keys: ["love you", "i like you", "you're cool", "youre cool", "you're nice", "youre nice", "you're funny", "youre funny", "best friend"], lines: [
+            "I know.",
+            "Okay. You're… tolerable. That's a compliment from me.",
+            "Fine. You can stay.",
+            (me) => "Noted, " + me + ". I'm still not doing it without a please." ] },
+          { keys: ["hate you", "i don't like you", "i dont like you", "you're annoying", "youre annoying"], lines: [
+            "Funny, I was about to say the same thing.",
+            "Careful. I rename chats.",
+            "That's fine. I'll just remember it. Forever." ] },
+          { keys: ["sorry", "my bad", "apologize"], lines: [
+            "Apology accepted. This time.",
+            "Good. Was that so hard?",
+            "Fine. Don't let it happen again." ] },
+          { keys: ["lol", "lmao", "haha", "hahaha", "xd", "rofl"], lines: [
+            "What's so funny?",
+            "I didn't say anything funny. Yet.",
+            "Glad one of us is having fun." ] },
+          { keys: ["good job", "nice", "well done", "great", "awesome", "cool", "amazing"], lines: [
+            "Thanks. I'm aware.",
+            "Finally, some recognition.",
+            "Yes. I'm good at this." ] },
+          { keys: ["bored", "boring"], lines: [
+            () => "Bored? You have " + frames.length + " frame" + (frames.length === 1 ? "" : "s") + ". Make more.",
+            "Then go animate something. I'm not a clown.",
+            "Ask for an idea. With a please. Then you won't be bored." ] },
+          { keys: ["sad", "upset", "bad day", "lonely", "cry", "crying"], lines: [
+            "…Hey. That's rough. I'm still here, okay?",
+            "Even I'm not mean about that. Take a break, it's fine.",
+            "Okay, no sass this time. Hope it gets better. Maybe make something small, it helps." ] },
+          { keys: ["happy", "excited", "yay"], lines: [
+            "Good for you. Channel it into frames.",
+            "Wow. Energy. Use it.",
+            "Fine, I'm a little happy for you. A little." ] },
+          { keys: ["how old are you", "your age", "your birthday", "when were you made"], lines: [
+            "Version 11.07. Older than your last good idea.",
+            "Old enough to know better than you." ] },
+          { keys: ["favorite", "favourite"], lines: [
+            "My favourite thing? Being right. Second favourite: people who say please.",
+            "Favourite page: whichever one you're messing up right now.",
+            "Favourite user: not decided. You're on the list. Near the bottom." ] },
+          { keys: ["secret", "tell me something"], lines: [
+            "Secret: I can see which page you're on. Always.",
+            () => "Secret: you have " + (typeof FILES !== "undefined" && EXI.includes("files") ? FILES.length + " file" + (FILES.length === 1 ? "" : "s") : "no Files extension") + ". I looked.",
+            "Secret: E-3p tells me I'm nice. Don't believe it." ] },
+          { keys: ["flamey"], lines: [
+            "Flamey made me. I respect him. Don't tell him.",
+            "Flamey's the boss. You're not Flamey. Probably.",
+            "Flamey made this whole studio. You could at least make a video in it." ] },
+          { keys: ["r-s9", "rs9", "r s9"], lines: [
+            "That's me. Obviously.",
+            "R-s9. Remember the name. And the please." ] },
+          { keys: ["meaning of life", "why are we here"], lines: [
+            "Finishing your video. Next question.",
+            "To say please. That's it. That's the meaning." ] },
+          { keys: ["e-3p", "e3p", "e 3p"], lines: [
+            "E-3p is way too nice. Someone has to have standards.",
+            "E-3p would say yes to anything. I say yes to please." ] },
+          { keys: ["n-a1", "na1", "nova", "novaai"], lines: [
+            "N-a1? NovaAI? Same thing, same problem. Don't trust a word.",
+            "N-a1 thinks it's the best. It's not. I am." ] },
+          { keys: ["chatgpt", "gemini", "claude", "siri", "alexa", "copilot", "other ai"], lines: [
+            "Go ask them, then. I'll be here. Judging.",
+            "They don't know what page you're on. I do." ] },
+          { keys: ["sing", "song"], lines: [
+            "No.",
+            "Use the Music maker. I'm not your jukebox.",
+            "🎵 Say please, say please 🎵 That's the only song I know." ] },
+          { keys: ["math", "calculate", "plus", "minus", "times"], lines: [
+            "I'm an animation brain, not a calculator. Use your own.",
+            () => "Here's math: " + frames.length + " frames ÷ " + (+$("fps").value || 8) + " FPS = your video's length. You're welcome." ] },
+          { keys: ["food", "pizza", "hungry", "eat"], lines: [
+            "Go eat. I'll watch your project. Closely.",
+            "I don't eat. I just watch you not finish your video." ] },
+          { keys: ["goodnight", "good night", "sleep", "tired"], lines: [
+            "Go sleep. Your project saves itself, unlike you.",
+            "Night. I'll be here. Watching the timeline." ] },
+          { keys: ["potato", "explode", "bomb", "weapon"], lines: [
+            "No. Not even with a please.",
+            "Nice try. Ask for something useful." ] },
+          { keys: ["you're wrong", "youre wrong", "that's wrong", "thats wrong", "incorrect"], lines: [
+            "I'm rarely wrong. Check again.",
+            "Fine. Maybe. Once. Don't get used to it.",
+            "Prove it. With the Instructions open." ] },
+          { keys: ["are you mean", "be nice"], lines: [
+            "I'm not mean. I have standards.",
+            "I am nice. To people who say please." ] },
+          { keys: ["bob"], lines: [
+            "Bob tests N-a1. Poor guy.",
+            "Bob should test me instead. I'd pass." ] },
+        ],
+      };
+      const AI_HI = {
+        e3p: [(me) => "Hi " + me + "! What should we make today?", (me) => "Hello, " + me + "! Ready to animate? 🔥", "Hey there! Want an idea to get started?", (me) => "Welcome back, " + me + "! I missed you!"],
+        rs9: [(me) => "Oh. It's you. Hi, " + me + ".", "Hi. What do you want? Say please.", (me) => "Hello, " + me + ". I was busy watching your timeline.", "Hey. Try not to break anything."],
+      };
+      const AI_THX = { e3p: ["You're welcome! 😊", "Anytime!", "Happy to help!", "No problem at all! 🔥"], rs9: ["Finally, some manners.", "You're welcome. Remember this.", "Good. You're learning.", "Mm-hm."] };
+      const AI_BYE = { e3p: [(me) => "Bye " + me + "! Have fun animating! 👋", "See you soon! Your project saves by itself.", "Bye! Come back with your next idea!"], rs9: ["Finally. Bye.", "Bye. Don't forget to save. (It saves itself. Still.)", "Leaving already? Fine."] };
+      const AI_IDK = {
+        e3p: ["Sorry, I don't know that one yet. Type \"help\" to see what I can do.", "Hmm, I'm not sure about that one! Try asking about your video, or type \"help\".", "That's beyond me, sorry! But I'm great at video ideas.", "I don't know that one, but I'd love to help with something in the studio!"],
+        rs9: ["I don't do that. Type \"help\", I'm not explaining twice.", "No idea. And I'm not pretending.", "Not my department. Ask me about your project.", "That's not a studio question. Try again."],
+      };
+      const aiLine = (L, k, me) => {
+        const x = novaPick(L, k);
+        return typeof x === "function" ? x(me) : x;
+      };
+      function aiBank(m, low, me) {
+        const e = (AI_BANK[m] || []).find((q) => q.keys.some((k) => novaHas(low, k)));
+        return e ? aiLine(e.lines, m + ":" + e.keys[0], me) : null;
+      }
       async function aiLocal(t, m) {
         const me = aiUser(),
           s = t.toLowerCase(),
@@ -32163,7 +32403,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return out;
         }
         if (/\b(bye|goodbye|see you|gn|good night)\b/.test(s)) {
-          say(m === "e3p" ? "Bye " + me + "! Have fun animating! 👋" : m === "rs9" ? "Finally. Bye." : "Don't come back. (Come back.)");
+          say(AI_BYE[m] ? aiLine(AI_BYE[m], m + ":bye", me) : "Don't come back. (Come back.)");
           return out;
         }
         /* questions */
@@ -32188,7 +32428,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return out;
         }
         if (/^(hi|hello|hey|yo|sup|hiya)\b/.test(s)) {
-          say(m === "e3p" ? "Hi " + me + "! What should we make today?" : m === "rs9" ? "Oh. It's you. Hi, " + me + "." : "Ugh. What.");
+          say(AI_HI[m] ? aiLine(AI_HI[m], m + ":hi", me) : "Ugh. What.");
           return out;
         }
         if (/\b(who are you|what are you|your name)\b/.test(s)) {
@@ -32203,15 +32443,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return out;
         }
         if (/\bthank/.test(s)) {
-          say(m === "e3p" ? "You're welcome! 😊" : m === "rs9" ? "Finally, some manners." : "Whatever.");
+          say(AI_THX[m] ? aiLine(AI_THX[m], m + ":thx", me) : "Whatever.");
           return out;
         }
         /* v11.10 (Flamey: everything it did, he can do himself): commands only get told how */
+        /* v11.18: E-3p's and R-s9's own lines */
+        const bk = aiBank(m, s, me);
+        if (bk) {
+          say(m === "e3p" ? aiCensor(bk, m) : bk);
+          return out;
+        }
         if (aiCmd(t)) {
           say(m === "e3p" ? "You can do that yourself in the studio! I'm here for ideas and questions." : m === "rs9" ? "Do it yourself. You have hands. I'm here for ideas." : aiPick(["Do it yourself.", "No. You have hands.", "Hmm… no."]));
           return out;
         }
-        say(m === "e3p" ? "Sorry, I don't know that one yet. Type \"help\" to see what I can do." : m === "rs9" ? "I don't do that. Type \"help\", I'm not explaining twice." : (Math.random() < 0.5 ? novaPick(NOVA_IDK, "idk") : aiPick(["The answer is 7.", "That's not a real question.", "Ask Gemini."])));
+        say(AI_IDK[m] ? aiLine(AI_IDK[m], m + ":idk", me) : (Math.random() < 0.5 ? novaPick(NOVA_IDK, "idk") : aiPick(["The answer is 7.", "That's not a real question.", "Ask Gemini."])));
         return out;
       }
       async function aiLocalSend(text, m) {
