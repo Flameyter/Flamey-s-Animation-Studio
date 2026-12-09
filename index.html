@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.07</div>
+      <div id="studiover">Version 11.08</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -24446,7 +24446,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       /* leaving the page with unsaved website changes asks first */
       window.addEventListener("beforeunload", (e) => {
-        if (flxOn() && fwDirty) {
+        if (flxOn() && fwDirty && !window.UPD_GO) {
           e.preventDefault();
           e.returnValue = "";
         }
@@ -30980,27 +30980,57 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         /* v11.05 (Flamey: Update now was broken): a plain reload could get GitHub's cached copy of the old page for up to
            10 minutes (the check itself asks with its own address, so it saw the new one), and the bar came back. Now it
            opens the page with ?v=<new version> (an address no cache has yet); the ?v= is taken off again once it loads. */
-        async function upd(v) {
-          /* save unsaved work first, so nothing is lost by the reload */
+        /* v11.08 (Flamey: Update now still didn't work): the save could hang before the reload, a "Leave site?" box
+           (website or room) could stop it, and a cached old page brought the bar back. Now: the button shows Updating…,
+           the save waits at most 1.5 s, the leave questions are skipped (window.UPD_GO), and if the page that opens is
+           still the old version, the app copy (service worker + its cache) is cleared and it opens once more. */
+        async function upd(v, btn) {
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "⏳ Updating…";
+          }
+          window.UPD_GO = true;
           try {
             if (dirty && restored) {
               dirty = false;
-              await idbSet("proj", { t: Date.now(), p: proj(), ed: edState() });
+              await Promise.race([idbSet("proj", { t: Date.now(), p: proj(), ed: edState() }), new Promise((r) => setTimeout(r, 1500))]);
             }
           } catch (e) {}
           try {
+            sessionStorage.setItem("oss_updto", JSON.stringify({ v, n: (JSON.parse(sessionStorage.getItem("oss_updto") || "{}").n || 0) + 1 }));
+          } catch (e) {}
+          try {
             const u = new URL(location.href);
-            u.searchParams.set("v", v);
+            u.searchParams.set("v", v + "." + Date.now().toString(36));
             location.replace(u.href);
           } catch (e) {
             location.reload();
           }
+          setTimeout(() => location.reload(), 4000);
         }
         try {
           const u = new URL(location.href);
           if (u.searchParams.has("v")) {
             u.searchParams.delete("v");
             history.replaceState(history.state, "", u.pathname + (u.search || "") + u.hash);
+          }
+        } catch (e) {}
+        /* came back from Update now: did it work? */
+        try {
+          const w = JSON.parse(sessionStorage.getItem("oss_updto") || "null");
+          if (w) {
+            if (!newer(w.v, mine) || w.n > 2) sessionStorage.removeItem("oss_updto");
+            else
+              (async () => {
+                /* still the old page: clear the app copy and try again */
+                try {
+                  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+                } catch (e) {}
+                try {
+                  for (const k of await caches.keys()) await caches.delete(k);
+                } catch (e) {}
+                upd(w.v);
+              })();
           }
         } catch (e) {}
         async function chk() {
@@ -31013,7 +31043,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               b.id = "updbar";
               b.style.top = "auto";
               b.style.bottom = "10px";
-              b.append(rmEl("span", "", "✨ Version " + m[1] + " of the studio is ready (you have " + mine + ")"), rmBtn("🔄 Update now", () => upd(m[1]), "g"), rmBtn("Later", () => b.remove()));
+              b.style.zIndex = "2147483000";
+              b.append(rmEl("span", "", "✨ Version " + m[1] + " of the studio is ready (you have " + mine + ")"), rmBtn("🔄 Update now", (ev) => upd(m[1], ev && ev.currentTarget), "g"), rmBtn("Later", () => b.remove()));
               (document.fullscreenElement || document.body).appendChild(b);
             }
           } catch (e) {}
@@ -31107,7 +31138,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         setTimeout(bar, 1500);
         setTimeout(bar, 5000);
         addEventListener("beforeunload", (e) => {
-          if (!TG.peer) return;
+          if (!TG.peer || window.UPD_GO) return;
           keep();
           e.preventDefault();
           e.returnValue = "";
