@@ -1272,7 +1272,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.23</div>
+      <div id="studiover">Version 11.24</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -22713,6 +22713,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          the video's sounds and block frames moved along by the intro's length. Only 1 intro and 1 outro: a replaced or
          deleted one goes to IO.del (Deleted Intros & Outros) and can be traded back. Saved in the project as p.io. */
       const IO = { part: "main", stash: null, intro: null, outro: null, del: [], sel: "intro", flat: null };
+      /* the part the person picked to edit (v11.24, Flamey: "i keep going to the original video"): coming back to Edit video & co. opens it again */
+      IO.want = (() => {
+        try {
+          const w = localStorage.getItem("oss_iopart");
+          return w === "intro" || w === "outro" ? w : "main";
+        } catch (e) {
+          return "main";
+        }
+      })();
+      const ioWant = (k) => {
+        IO.want = k;
+        try {
+          localStorage.setItem("oss_iopart", k);
+        } catch (e) {}
+      };
       const IO_EDIT_VIEWS = new Set(["edit", "camera", "etext", "ioedit", "bged", "effects", "audio", "captions"]);
       const IO_DEL_MAX = 12;
       const ioOn = () => EXI.includes("intros");
@@ -23010,6 +23025,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (IO.part !== "main" && !IO_EDIT_VIEWS.has(v)) ioSwitch("main");
           if (v === "watch") ioFlatOn();
           const r = go0(v);
+          if (IO.part === "main" && !IO.flat && v !== "ioedit" && IO_EDIT_VIEWS.has(v) && IO.want !== "main" && IO[IO.want] && ioOn()) ioSwitch(IO.want);
           ioBars();
           if (v === "ioedit" || v === "iowatch" || v === "iocreate" || v === "iodel") ioAllUi();
           return r;
@@ -23090,6 +23106,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             bt.className = IO.part === k ? "g" : "";
             bt.onclick = () => {
               ioSwitch(k);
+              ioWant(IO.part);
               if (k !== "main") IO.sel = k;
             };
             b.appendChild(bt);
@@ -23227,6 +23244,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         IOP.e.on = false;
         go(v);
         ioSwitch(IO.sel);
+        ioWant(IO.part);
       };
       $("ioeedit").onclick = () => ioOpen("edit");
       $("ioecam").onclick = () => ioOpen("camera");
@@ -28215,6 +28233,23 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             let fr = 0;
             LAY.forEach((L) => (fr = Math.max(fr, L.k.length)));
             WL.e.push({ t: Date.now(), w: wlWho(), a: "opened this project (" + fr + " frames, " + assets.length + " assets)" + (own < 3 ? " ⚠ it came with no work log" : ""), imp: 1, nolog: own < 3 ? 1 : 0 });
+          }
+          return r;
+        };
+        /* a room sync or any other load puts the video back in the globals: go back to the intro / outro you were editing, same frame (v11.24) */
+        const _ldIo = load;
+        load = async function (p) {
+          const k = IO.part !== "main" && !IO.flat ? IO.part : null,
+            kc = cur;
+          const r = await _ldIo.apply(this, arguments);
+          if (k && IO[k] && IO.part === "main" && !IO.flat && ioOn()) {
+            IO.stash = ioGrab();
+            IO.part = k;
+            IO[k].cur = kc;
+            ioPutRaw(IO[k]);
+            layUi();
+            ui();
+            ioBars();
           }
           return r;
         };
