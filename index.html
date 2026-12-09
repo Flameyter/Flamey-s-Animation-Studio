@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.09</div>
+      <div id="studiover">Version 11.10</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -31197,7 +31197,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         ["claude-sonnet-5-5", "Claude Sonnet 5.5 (cheaper)"],
         ["claude-haiku-5-5", "Claude Haiku 5.5 (cheapest, fastest)"],
       ];
-      const AI_NOGO = ["assets", "rigs", "imgedit"]; /* pages where things are made by Flamey himself: Ember never presses or types there */
       const aiOn = () => EXI.includes("ai");
       const aiGet = (k, d) => {
         try {
@@ -31215,7 +31214,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
       const AI = { msgs: [], busy: false, stop: false, float: false, err: "" };
       try {
-        const m = JSON.parse(aiGet("oss_aichat", "[]"));
+        const m = JSON.parse(aiGet("oss_aichat2", "[]"));
         if (Array.isArray(m)) AI.msgs = m;
       } catch (e) {}
       let AIMEM = [];
@@ -31233,7 +31232,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           AI.msgs.splice(0, i);
           s = JSON.stringify(AI.msgs);
         }
-        aiSet("oss_aichat", s);
+        aiSet("oss_aichat2", s);
       }
       /* the frozen instructions (never changed during a chat, so Claude's earlier thinking stays valid) */
       const AI_SYS =
@@ -31241,15 +31240,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         "You have a warm, playful, curious personality, like a flame-shaped studio buddy. You have your own opinions and enjoy animation. " +
         "If someone asks whether you are alive or sentient, be honest: you are an AI made by Anthropic (Claude) running in the studio, and you don't know of any real feelings, but you still care about doing good work with them. " +
         "Talk casually and keep replies short (1-4 sentences) unless asked for more. Answer in the language the person writes in.\n\n" +
-        "You can act on the studio directly with your tools. Do things yourself without asking first, then say briefly what you did. " +
-        "Call `look` first when you need to know the project's state (it also returns your saved memories). Use `read_page`, `press` and `type` to use any page like a person would.\n\n" +
-        "THE BIG RULE: never make what Flamey makes himself. Never draw, make, import or edit assets, characters, rigs, rig pieces, pictures, drawings, voices or songs, " +
-        "and never press or type on the Make assets, Rigs or picture-editing pages (the tools refuse there anyway). If asked, say Flamey makes those himself, and offer what you can do instead " +
-        "(frames, effects, captions, sounds from the list, blocks, markers, settings, extensions, explaining how to do it). " +
-        "The same goes for anything else the person clearly wants to make themselves.\n\n" +
+        "You don't do things in the studio for the person: everything there (frames, effects, captions, sounds, markers, settings, blocks, extensions) they can do themselves, and they want to. " +
+        "Your job is ideas, answers and help: video ideas, story and timing tips, explaining how to do something step by step (which page, which button), and spotting problems. " +
+        "Call `look` when you need the project's state (it also returns your saved memories) and `read_page` to see the page that is open, so your steps match what they see. " +
+        "Use `list_blocks` when they ask about blocks, then explain which blocks to use; they place them themselves.\n\n" +
+        "THE BIG RULE: never make what Flamey makes himself (assets, characters, rigs, pictures, voices, songs). You can only look and talk anyway.\n\n" +
         "Studio facts: frames count from 1. In blocks, x and y have 0,0 in the middle of the stage, x goes right and y goes up. " +
-        "Blocks run with `run_block` (one block now) or `add_script` (a script saved on the Blocks page; the first block must be a hat like whenframe). Use `list_blocks` to see the block types and their inputs. " +
-        "Adding an extension costs energy when Upgrades is on; locked ones can't be added by you. Don't remove extensions unless asked. " +
         "Use `remember` for things worth keeping between chats (the person's name, likes, plans).";
       const aiT = (name, description, props, req) => ({
         name,
@@ -31259,21 +31255,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       const AI_TOOLS = [
         aiT("look", "The project's state: name, size, FPS, frames, current frame and page, layers, asset and character names, effects, sounds, markers, block scripts, extensions, pages, and your saved memories."),
         aiT("read_page", "The words, buttons and boxes on the page that is open now (or another page by its id).", { page: { type: "string", description: "page id, e.g. edit, effects, audio; empty = the open one" } }),
-        aiT("press", "Press a button on the open page, found by its id or by the words on it.", { button: { type: "string" } }, ["button"]),
-        aiT("type", "Put a value into a box, slider, menu or tick box on the open page (by id), like a person typing it.", { id: { type: "string" }, value: { type: "string", description: "for a tick box: true / false" } }, ["id", "value"]),
-        aiT("go_to", "Open a page (slot) by its id, or \"menu\" for the main menu.", { page: { type: "string" } }, ["page"]),
-        aiT("go_to_frame", "Go to a frame (from 1).", { frame: { type: "integer" } }, ["frame"]),
-        aiT("add_frames", "Add frames after the current one: copy = copies of the current frame (keyframes), blank = empty frames.", { count: { type: "integer" }, kind: { type: "string", enum: ["copy", "blank"] } }, ["count", "kind"]),
-        aiT("delete_frames", "Delete frames from..to (from 1, at least one frame always stays).", { from: { type: "integer" }, to: { type: "integer" } }, ["from", "to"]),
-        aiT("set_fps", "Set frames per second (0.1 to 30).", { fps: { type: "number" } }, ["fps"]),
-        aiT("play", "Start or stop playing.", { on: { type: "boolean" } }, ["on"]),
-        aiT("undo", "Undo (or redo) the last change in Edit video.", { redo: { type: "boolean" } }),
-        aiT("marker", "Add a named timeline marker on a frame, or remove the one there.", { frame: { type: "integer" }, name: { type: "string" }, remove: { type: "boolean" } }, ["frame"]),
         aiT("list_blocks", "List block types: their id, category, shape, words (%1 %2 = inputs) and inputs [type, default, menu].", { category: { type: "string", description: "empty = categories only" } }),
-        aiT("run_block", "Run one block now (commands and reporters; e.g. fxadd, capadd, play sound blocks, variables). Values are in input order.", { type: { type: "string" }, values: { type: "array", items: {} } }, ["type"]),
-        aiT("add_script", "Add a script to the Blocks page. blocks = [{t, v:[values], s:[blocks in a C mouth]}]; the first block should be a hat.", { blocks: { type: "array", items: { type: "object" } } }, ["blocks"]),
-        aiT("delete_script", "Delete a block script by its number (from look).", { number: { type: "integer" } }, ["number"]),
-        aiT("extension", "Add (on = true) or remove an extension by its id.", { id: { type: "string" }, on: { type: "boolean" } }, ["id", "on"]),
         aiT("remember", "Save a short note for future chats.", { note: { type: "string" } }, ["note"]),
         aiT("forget", "Delete a saved note by its number (from 1).", { number: { type: "integer" } }, ["number"]),
       ];
@@ -31330,39 +31312,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           });
         return JSON.stringify({ page: view || "menu", text: el.innerText.replace(/\n{2,}/g, "\n").slice(0, 3500), buttons: btn, boxes: box });
       }
-      const aiNo = () => (AI_NOGO.includes(view) ? "Refused: this page is for things Flamey makes himself." : "");
-      function aiPress(q) {
-        const no = aiNo();
-        if (no) return no;
-        const root = view ? aiPageEl(view) : $("menu");
-        q = String(q || "").trim();
-        let b = q.startsWith("#") || /^[\w-]+$/.test(q) ? document.getElementById(q.replace(/^#/, "")) : null;
-        if (b && !(root && root.contains(b))) b = null;
-        if (!b && root) {
-          const L = [...root.querySelectorAll("button")].filter(aiVisible),
-            low = q.toLowerCase();
-          b = L.find((x) => x.textContent.trim().toLowerCase() === low) || L.find((x) => x.textContent.toLowerCase().includes(low));
-        }
-        if (!b) return "No button like that on this page. Use read_page.";
-        if (b.disabled) return "That button is turned off right now.";
-        if (b.closest(".v-ai") || b.closest("#aichat")) return "That's my own chat.";
-        const t = b.textContent.trim().slice(0, 60);
-        b.click();
-        return "Pressed " + t + ". Now on " + (view || "menu") + ", frame " + (cur + 1) + "/" + frames.length + ".";
-      }
-      function aiType(id, v) {
-        const no = aiNo();
-        if (no) return no;
-        const e = document.getElementById(String(id || "").replace(/^#/, ""));
-        if (!e || !/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)) return "No box with that id.";
-        if (e.type === "password" || e.closest("#aichat") || e.closest(".v-ai")) return "Not that one.";
-        if (e.type === "file") return "I can't pick files for you.";
-        if (e.type === "checkbox" || e.type === "radio") e.checked = /^(true|1|yes|on)$/i.test(String(v));
-        else e.value = String(v);
-        e.dispatchEvent(new Event("input", { bubbles: true }));
-        e.dispatchEvent(new Event("change", { bubbles: true }));
-        return "Set #" + e.id + " to " + (e.type === "checkbox" ? e.checked : e.value) + ".";
-      }
       function aiBlocks(cat) {
         const ok = (k) => !BLK[k].show || BLK[k].show();
         if (!cat) {
@@ -31404,121 +31353,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             return JSON.stringify(aiLook());
           case "read_page":
             return aiRead(a.page);
-          case "press":
-            return aiPress(a.button);
-          case "type":
-            return aiType(a.id, a.value);
-          case "go_to": {
-            const p = String(a.page || "").trim();
-            if (p === "menu" || p === "") {
-              go("");
-              return "Opened the main menu.";
-            }
-            if (!document.querySelector('.tab[data-go="' + CSS.escape(p) + '"]')) return "No page " + p + ". Pages: " + aiPages().join(", ");
-            if (upgLocked(p)) return "That page is locked (unlock it in Upgrades).";
-            go(p);
-            return "Opened " + p + ".";
-          }
-          case "go_to_frame":
-            nav(Math.max(0, Math.min(frames.length - 1, Math.round(aiNum(a.frame, 1)) - 1)));
-            return "On frame " + (cur + 1) + " of " + frames.length + ".";
-          case "add_frames": {
-            const n = Math.max(1, Math.min(300, Math.round(aiNum(a.count, 1)))),
-              b = $(a.kind === "blank" ? "fblank" : "fcopy");
-            for (let i = 0; i < n; i++) b.click();
-            return "Added " + n + " " + (a.kind === "blank" ? "blank" : "copied") + " frame(s). Now " + frames.length + " frames, on frame " + (cur + 1) + ".";
-          }
-          case "delete_frames": {
-            const x = Math.max(1, Math.round(aiNum(a.from, 1))),
-              y = Math.min(frames.length, Math.max(x, Math.round(aiNum(a.to, x))));
-            if (frames.length < 2) return "There is only one frame.";
-            if (x > frames.length) return "There are only " + frames.length + " frames.";
-            if (x === y) {
-              TLSEL = null;
-              nav(x - 1);
-            } else TLSEL = [x - 1, y - 1];
-            $("fdel").click();
-            return "Deleted. Now " + frames.length + " frames.";
-          }
-          case "set_fps": {
-            const f = Math.max(0.1, Math.min(30, Math.round(aiNum(a.fps, 8) * 10) / 10));
-            $("fps").value = f;
-            $("fps").dispatchEvent(new Event("input", { bubbles: true }));
-            $("fps").dispatchEvent(new Event("change", { bubbles: true }));
-            dirty = true;
-            return "FPS is " + $("fps").value + ".";
-          }
-          case "play":
-            setPlay(!!a.on);
-            return playing ? "Playing." : "Stopped.";
-          case "undo":
-            if (a.redo) undoRedo(HR, HU);
-            else undoRedo(HU, HR);
-            dirty = true;
-            if (typeof cells === "function") cells(true);
-            ui();
-            return (a.redo ? "Redone" : "Undone") + ". " + frames.length + " frames, on frame " + (cur + 1) + ".";
-          case "marker": {
-            const f = Math.max(0, Math.min(frames.length - 1, Math.round(aiNum(a.frame, cur + 1)) - 1)),
-              k = MARK.findIndex((m) => m.f === f);
-            if (a.remove) {
-              if (k < 0) return "No marker on frame " + (f + 1) + ".";
-              MARK.splice(k, 1);
-            } else {
-              const nm = String(a.name || "Marker " + (MARK.length + 1)).slice(0, 40);
-              if (k >= 0) MARK[k].n = nm;
-              else MARK.push({ f, n: nm });
-            }
-            dirty = true;
-            ui();
-            return "Markers: " + (MARK.map((m) => m.n + " @" + (m.f + 1)).join(", ") || "none");
-          }
           case "list_blocks":
-            if (!EXI.includes("blocks")) return "The 🧱 Blocks extension isn't added. Use extension {id: blocks, on: true} first.";
+            if (!EXI.includes("blocks")) return "The 🧱 Blocks extension isn't added (they can add it on the Extensions page).";
             return aiBlocks(a.category);
-          case "run_block": {
-            if (!EXI.includes("blocks")) return "The 🧱 Blocks extension isn't added.";
-            const t = String(a.type || "");
-            if (!BLK[t]) return "No block " + t + ". Use list_blocks.";
-            if (BLK[t].show && !BLK[t].show()) return "That block needs another extension first.";
-            if (["hat", "c", "c2", "c3"].includes(BLK[t].shape)) return "Hats and C blocks only work in a script: use add_script.";
-            const [b] = bkFix({ t, v: Array.isArray(a.values) ? a.values.map((x) => (x && typeof x === "object" ? x : String(x))) : [] });
-            const r = await bkEval(b);
-            dirty = true;
-            ui();
-            return aiRes(r);
-          }
-          case "add_script": {
-            if (!EXI.includes("blocks")) return "The 🧱 Blocks extension isn't added.";
-            const fix = (L) => (Array.isArray(L) ? L : []).map((b) => (b && b.v ? { ...b, v: b.v.map((x) => (x && typeof x === "object" ? x : String(x))) } : b));
-            const deep = (L) => fix(L).map((b) => (b ? { ...b, s: b.s && deep(b.s), s2: b.s2 && deep(b.s2), s3: b.s3 && deep(b.s3) } : b));
-            const L = deep(a.blocks).flatMap(bkFix);
-            if (!L.length) return "None of those blocks exist. Use list_blocks.";
-            BKS.push({ x: 20 + (BKS.length % 5) * 30, y: 20 + BKS.length * 40, b: L });
-            bkSave();
-            if (document.querySelector(".bkpanel")) bkRender();
-            dirty = true;
-            return "Added script " + BKS.length + " with " + L.length + " block(s) at the top.";
-          }
-          case "delete_script": {
-            const i = Math.round(aiNum(a.number, 0)) - 1;
-            if (!BKS[i]) return "There is no script " + (i + 1) + ".";
-            BKS.splice(i, 1);
-            bkSave();
-            if (document.querySelector(".bkpanel")) bkRender();
-            return "Deleted script " + (i + 1) + ".";
-          }
-          case "extension": {
-            const x = EXT.find((e) => e.id === a.id);
-            if (!x) return "No extension " + a.id + ".";
-            const on = EXI.includes(x.id);
-            if (!!a.on === on) return x.name + " is already " + (on ? "added" : "off") + ".";
-            if (a.on && upgLocked("ext:" + x.id)) return x.name + " is locked: it has to be unlocked in Upgrades first.";
-            if (a.on && exHas(x, "addon") && x.target !== "all" && !SLOTS[x.target]) return x.name + " needs " + exSlotName(x.target) + " first.";
-            if (!a.on && x.id === "ai") return "I can't remove myself. The person can do that on the Extensions page.";
-            exToggle(x);
-            return x.name + (a.on ? " added." : " removed.");
-          }
           case "remember": {
             const s = String(a.note || "").trim().slice(0, 300);
             if (!s) return "Nothing to remember.";
@@ -31717,15 +31554,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (fx && /\b(add|make|put|give|want)\b/.test(s)) return ["fx", { t: fx.value, n: fx.textContent.trim(), a: n[0] || cur + 1, b: n[1] || n[0] || frames.length }];
         return null;
       }
-      async function aiCmdRun(c) {
-        if (c[0] !== "fx") return aiTool(c[0], c[1]);
-        const a = Math.max(1, Math.min(frames.length, Math.round(c[1].a))),
-          b = Math.max(a, Math.min(frames.length, Math.round(c[1].b)));
-        FX.push(...fxMake(c[1].t, a - 1, b - 1, "all"));
-        if (typeof fxUi === "function") fxUi();
-        dirty = true;
-        return "Added " + c[1].n + " on frames " + a + " to " + b + ".";
-      }
       /* what each model says. Returns a list of steps: { t: text } shown one after another (with a little pause),
          { title } = names the chat (out loud), { secret } = names the chat without saying so. */
       async function aiLocal(t, m) {
@@ -31841,30 +31669,20 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return out;
         }
         if (/\b(who are you|what are you|your name)\b/.test(s)) {
-          say(m === "e3p" ? "I'm Ember E-3p, the kind one. I can give video ideas and do things in the studio for you." : m === "rs9" ? "Ember R-s9. Still kind, mostly. Say please and I'll help." : "N-a1. The best model. Everyone says so. (Nobody says so.)");
+          say(m === "e3p" ? "I'm Ember E-3p, the kind one. I give video ideas and answer questions." : m === "rs9" ? "Ember R-s9. Still kind, mostly. Say please and I'll help." : "N-a1. The best model. Everyone says so. (Nobody says so.)");
           return out;
         }
         if (/\b(help|what can you do)\b/.test(s)) {
-          say("Try: \"give me an idea\", \"add 5 frames\", \"delete frames 3 to 6\", \"go to frame 10\", \"set fps to 12\", \"add rain from 1 to 20\", \"add a marker called Boom on frame 4\", \"play\", \"undo\", \"how many frames\", \"name the chat …\"" + (m === "rs9" ? ". And say please." : "."));
+          say("Try: \"give me an idea\", \"how many frames\", \"name the chat …\"" + (m === "rs9" ? ", \"what page am I on\", \"what files do I have\". And say please." : "."));
           return out;
         }
         if (/\bthank/.test(s)) {
           say(m === "e3p" ? "You're welcome! 😊" : m === "rs9" ? "Finally, some manners." : "Whatever.");
           return out;
         }
-        const c = aiCmd(t);
-        if (c) {
-          if (m === "rs9" && !aiPlease(t)) {
-            AI.wait = { k: "please", text: t };
-            say("Say please. I'm not your servant.");
-            return out;
-          }
-          if (m === "na1" && Math.random() < 0.4) {
-            say(aiPick(["Do it yourself.", "No. Busy.", "Hmm… no."]));
-            return out;
-          }
-          const r = await aiCmdRun(c);
-          say(m === "e3p" ? "Done! " + r : m === "rs9" ? r + " Thank me later." : r + " Happy now?");
+        /* v11.10 (Flamey: everything it did, he can do himself): commands only get told how */
+        if (aiCmd(t)) {
+          say(m === "e3p" ? "You can do that yourself in the studio! I'm here for ideas and questions." : m === "rs9" ? "Do it yourself. You have hands. I'm here for ideas." : aiPick(["Do it yourself.", "No. You have hands.", "Hmm… no."]));
           return out;
         }
         say(m === "e3p" ? "Sorry, I don't know that one yet. Type \"help\" to see what I can do." : m === "rs9" ? "I don't do that. Type \"help\", I'm not explaining twice." : aiPick(["The answer is 7.", "That's not a real question.", "Ask Gemini."]));
@@ -31921,7 +31739,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           L.scrollTop = L.scrollHeight;
           return;
         }
-        if (!AI.msgs.length) L.appendChild(aiEl("div", "aim aib", "Hi! I'm Ember 🔥 I can work in the studio for you: frames, effects, captions, sounds, blocks, markers, settings and extensions. I won't make assets or characters, that's your job. What should we do?"));
+        if (!AI.msgs.length) L.appendChild(aiEl("div", "aim aib", "Hi! I'm Ember 🔥 I give video ideas, answer questions and explain how to do things. You do the making, I help. What are you working on?"));
         AI.msgs.forEach((m) => {
           if (m.role === "user") {
             if (typeof m.content === "string") L.appendChild(aiEl("div", "aim aiu", m.content));
