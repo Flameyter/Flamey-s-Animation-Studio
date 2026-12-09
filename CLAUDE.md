@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.11"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.12"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -132,3 +132,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - App couldn't close or update (v11.09, Flamey): in Electron a page's beforeunload "Leave site?" silently cancels closing, reloading and Update now. Inside the app (`/Electron/` in the user agent) the website check saves it (`fwSave(true)`) and the room check only keeps the room for Rejoin, with no question. `app/main.js` also answers `will-prevent-unload` with its own Leave / Stay box (needs the app rebuilt).
 - Ember only helps, never does (v11.10, Flamey: everything it did, he can do himself): the Claude brain's tools are just `look`, `read_page`, `list_blocks`, `remember`, `forget` (no press/type/frames/fps/play/undo/marker/blocks/extensions); `AI_SYS` says it gives ideas, answers and step-by-step help and the person does the making. The free brains answer commands (`aiCmd` is only used to spot them) with "do it yourself" in their own voice; `aiCmdRun`, `aiPress`, `aiType`, `AI_NOGO` are gone. Chat moved to `oss_aichat2` so old chats with removed tool calls don't break.
 - Edit video layout (v11.11, Flamey: you had to scroll down to play): its own `<script>` before the i18n script moves `.v-edit`'s children into `.edcols` = `.edL` (tools, `#cpp`, `#c`, the Timeline panel) and `.edR` (`#chpanel` first, then Layers, Assets, Characters, Scenery, Properties; later `.pn` children are moved there by a MutationObserver). From 1000 px wide they are two columns, the right one sticky with its own scroll; narrower they stack. `#c` is `min(100%, (100vh - 360px) × 16/9)` wide so the play row shows without scrolling. The `.iobar` / `.svbar` stay above both columns.
+- Edit camera layout (v11.12, Flamey: "do the same for edit camera"): the layout code is now `edCols(view, isLeft, first)`; `.v-camera` gets left = `#camc` (`min(100%, (100vh - 240px) × 16/9)` wide), `#caminfo`, the play row and `#camcells`; right = the camera settings panel and What the camera sees (`#camp` full width).
