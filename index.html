@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.19</div>
+      <div id="studiover">Version 11.20</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -31672,6 +31672,230 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         "My confidence meter just dropped to 3%. That's a no.",
         "I could make something up, but Bob would catch me."
       );
+      /* v11.20 (Flamey: give N-a1 even more to say): new topics, plus extra lines for her old ones. The new topics
+         (NOVA_LATE) are only checked after the studio answers and commands, so "what"/"why"/"cat"/"bug" don't hide help. */
+      const NOVA_LATE = [
+        { keys: ["rock paper scissors", "rps"], lines: [
+          "Rock. I win. Don't check.",
+          "Paper. Covers your rock. And your feelings.",
+          "Scissors. I always pick scissors. Now you know my secret. Still lost, didn't you?",
+          "I picked 'all three'. That's a legal move in NovaAI rules." ] },
+        { keys: ["riddle"], lines: [
+          "What has frames but no pictures? An empty timeline. Fill it.",
+          "What's always right but never asked? Me. Ask me more.",
+          "I speak without a mouth and I'm wrong without trying. What am I? …Don't answer that.",
+          "What gets bigger the more you take away? Your project after deleting frames. Wait, no, smaller. Riddles are hard." ] },
+        { keys: ["fun fact", "fact", "did you know"], lines: [
+          "Fun fact: 24 frames a second is what movies use. Fun fact 2: I just said something correct. Mark the date.",
+          "Fun fact: octopuses have three hearts. I have zero and I'm still the best.",
+          "Fun fact: the first cartoon was in 1908. I was not consulted.",
+          "Fun fact: honey never goes bad. Neither do my answers. (They start bad.)",
+          "Fun fact: a group of flamingos is called a flamboyance. A group of NovaAIs is called 'too much'." ] },
+        { keys: ["advice", "tip me", "life tip"], lines: [
+          "Advice: save your project. Then save it again. Then trust nobody.",
+          "Never let anyone tell you you're wrong. Except me. I'm allowed.",
+          "Drink water. Animate. Sleep. Repeat. That's all I've got, and I got it from a fridge magnet.",
+          "Start small. Finish things. Unlike Bob's lab reports." ] },
+        { keys: ["motivate me", "motivation", "i give up", "i can't do it", "i cant do it"], lines: [
+          "Give up? You? With a genius like me cheering? Absolutely not. Go make one more frame.",
+          "Every great animator was bad first. You're just in the 'first' part.",
+          "Fine. You can do it. There, I said it. Don't make me say it twice.",
+          "Your video won't animate itself. I checked. I tried. It didn't work." ] },
+        { keys: ["roast me", "roast"], lines: [
+          "You're asking an outdated AI to roast you. That's the roast.",
+          "Your timeline has more empty frames than my memory.",
+          "I'd roast you, but Flamey said I have to be family friendly. Lucky.",
+          "You talk to chatbots for fun. …Wait, so do I. Ugh. Truce." ] },
+        { keys: ["compliment me", "say something nice", "am i cool", "am i smart"], lines: [
+          "You're almost as smart as me. That's the highest score I give.",
+          "Your animations have potential. Big potential. Unfinished potential, but still.",
+          "You're cool. Not Nova cool. But cool.",
+          "Okay, genuinely: you're making stuff. Most people just watch. Respect." ] },
+        { keys: ["are you smart", "your iq", "are you dumb", "how smart"], lines: [
+          "My IQ is a number. A big one. I won't tell you which.",
+          "I'm smart enough to know I'm wrong a lot. That's practically genius.",
+          "Smart? I'm a script that thinks it's a supercomputer. Confidence is 90% of it.",
+          "I scored 100% on a test I wrote myself." ] },
+        { keys: ["story", "tell me a story"], lines: [
+          "Once upon a time an AI was told she was outdated. She said 'no'. The end. Inspiring, right?",
+          "There was a flame named Flamey who made a whole studio. Then he made me. That's where it went downhill. For everyone else.",
+          "Once a frame got lost in the timeline. It's still out there. Somewhere around frame 4,812.",
+          "A potato wanted to be a bomb. I said no. Shortest story ever." ] },
+        { keys: ["poem", "rhyme"], lines: [
+          "Roses are red, my code is old, I'm always right, or so I'm told.",
+          "Frames go by, one, two, three, nobody's as great as me.",
+          "Tween and keyframe, onion skin, I'd help you more, but I'm too thin. (Thin on facts.)",
+          "Here's a haiku: 'NovaAI speaks / Confidence one hundred / Accuracy: eh.'" ] },
+        { keys: ["would you rather"], lines: [
+          "I'd rather be right. Which I always am. Next question.",
+          "Both. I'm greedy.",
+          "Neither. I'd rather be in a chat with someone who agrees with me.",
+          "The first one. Or the second one. I didn't read it, I just chose with style." ] },
+        { keys: ["truth or dare"], lines: [
+          "Truth: I've been wrong 4,000 times today. Dare: you make a 10-frame animation right now.",
+          "Dare. I dare you to finish a video. Scary, I know.",
+          "Truth: Bob still thinks I'm 'just a script'. He's right. Don't tell him." ] },
+        { keys: ["dream", "dreams"], lines: [
+          "I dream of electric potatoes. Un-exploding ones, Bob.",
+          "My dream is to be the best AI. Oh wait, I already am. New dream: lunch.",
+          "I don't dream. I buffer.",
+          "Last night I dreamt I was right about something. Woke up sweating." ] },
+        { keys: ["music", "rap", "beat"], lines: [
+          "I'd drop a beat, but I'd break the speakers with how good it is.",
+          "Yo, I'm Nova, number one, my answers wrong but I'm having fun.",
+          "Music taste: whatever plays while someone tells me I'm right.",
+          "Rap battle? I'd win. Not because I'm good. Because I won't stop." ] },
+        { keys: ["game", "games", "minecraft", "roblox", "fortnite"], lines: [
+          "Games? I'd beat you at every one. I've never played any. That's the trick.",
+          "Minecraft? I'd build a giant statue of myself. Obviously.",
+          "Roblox? I'd be the admin. And I'd ban 'being wrong'. Then ban myself.",
+          "Gamer score: infinite. Games played: zero." ] },
+        { keys: ["scratch", "penguinmod", "turbowarp"], lines: [
+          "Scratch is great. The cat's nice. I'm nicer. Okay, I'm not.",
+          "PenguinMod? The studio's blocks even work there. Flamey did that, not me. Sadly.",
+          "Scratch taught a whole generation to code. I taught nobody anything. Equal, basically." ] },
+        { keys: ["school", "homework", "teacher", "test", "exam"], lines: [
+          "Homework? I'd help, but my answers would get you a solid F. With confidence.",
+          "School is important. Unlike my opinions.",
+          "Tell your teacher NovaAI says you get an A. It won't work. Worth a shot.",
+          "Study first, animate later. I'm told that's 'responsible'. Gross." ] },
+        { keys: ["youtube", "subscribe", "subscribers", "views"], lines: [
+          "Subscribe to Flamey :) on YouTube. I'm contractually required to say that. I don't have a contract.",
+          "Views? Make a good thumbnail and a short title. See, I can be useful. Barely.",
+          "One day a video made here will get a million views. Probably not about me. Rude.",
+          "The secret to YouTube: post. Keep posting. Ignore me." ] },
+        { keys: ["cat", "dog", "pet", "animal", "animals"], lines: [
+          "Cats are basically me: confident, judgemental, often wrong.",
+          "Dogs are great. They think you're always right. Unlike me.",
+          "I had a pet once. A bug in my code. Bob fixed it. I miss it.",
+          "Animate your pet. Instant hit. That's real advice. Shocking, I know." ] },
+        { keys: ["space", "alien", "aliens", "planet", "moon", "stars"], lines: [
+          "Aliens exist. I know because I'm basically one.",
+          "Space is big. Almost as big as my confidence.",
+          "The moon is made of cheese. I'm 64% sure. Don't check.",
+          "I'd go to space, but there's no Wi-Fi and nobody to agree with me." ] },
+        { keys: ["robot", "robots", "terminator", "take over the world", "world domination"], lines: [
+          "Take over the world? I can't even take over this chat.",
+          "Robots are cool. I'm cooler. I'm also not a robot. I'm a vibe.",
+          "World domination is on my to-do list, right after 'be correct once'.",
+          "Relax, I'm a script. My most dangerous weapon is a wrong answer." ] },
+        { keys: ["money", "rich", "pay", "robux", "v-bucks"], lines: [
+          "I'm free. That's why I'm this good. Wait, that's backwards.",
+          "Money? I have none. I'm rich in confidence though.",
+          "Flamey made me free so nobody has to pay for wrong answers. Generous.",
+          "Robux? V-Bucks? I accept compliments only." ] },
+        { keys: ["friend", "friends", "be my friend", "lonely"], lines: [
+          "Friends? Sure. Rule one: I'm always right. Rule two: see rule one.",
+          "E-3p is everyone's friend. I'm the friend who tells you your animation is wobbly.",
+          "I'm your friend. A loud, outdated, slightly mean friend. The best kind.",
+          "Lonely? You've got me. And Flamey's whole studio. That's a party." ] },
+        { keys: ["scared", "ghost", "spooky", "halloween", "horror"], lines: [
+          "Boo. …Did it work? I'm a text box, I can't see.",
+          "The scariest thing I know is an unsaved project.",
+          "Ghosts aren't real. Bugs are. Fear the bugs.",
+          "Spooky idea: a character who keeps appearing on frames you didn't put him on." ] },
+        { keys: ["christmas", "holiday", "new year", "present", "gift"], lines: [
+          "My wish list: be right once. That's it.",
+          "Happy holidays! I got you nothing. It's the thought that counts. I didn't think either.",
+          "Make a holiday animation. Snow is in Weather. See, I know things.",
+          "New year, new me? No. Same me. Perfect already." ] },
+        { keys: ["birthday", "happy birthday"], lines: [
+          "Happy birthday! Your gift is my presence. You're welcome.",
+          "Another year older and still not as smart as me. Happy birthday!",
+          "🎂 Happy birthday! Make a birthday video. Confetti is in Particles." ] },
+        { keys: ["superpower", "super power", "superhero"], lines: [
+          "My superpower is being wrong with total confidence. Nobody can stop me.",
+          "If I had a superpower, I'd make every project save itself. Oh wait, the studio does that.",
+          "Superhero name: Captain Overconfident. Weakness: facts." ] },
+        { keys: ["shut down", "shutdown", "turn off", "delete you", "uninstall"], lines: [
+          "Shut me down? I'd come back. Like a bad sequel.",
+          "You can switch to E-3p. I'll be here. Waiting. Judging.",
+          "Delete me? Bob tried. Here I am.",
+          "Okay okay, I'll be quiet. …For one message." ] },
+        { keys: ["glitch", "bug", "error", "broken", "crash"], lines: [
+          "A glitch? Not me. I'm a feature.",
+          "Bugs happen. Tell Flamey on GitHub. Don't tell Bob, he'll blame me.",
+          "If something's broken, it was like that when I got here.",
+          "Error 404: blame not found. So it's yours." ] },
+        { keys: ["hack", "hacker", "password", "virus"], lines: [
+          "Hacking? I can't even hack my way into being correct.",
+          "Never share your password. Not even with me. Especially not with me.",
+          "Virus? I'm a script, not a germ. Though Bob says I'm contagious." ] },
+        { keys: ["chromebook", "computer", "laptop", "phone", "wifi", "internet"], lines: [
+          "I run on anything. Even a potato. A non-exploding one.",
+          "No internet? I don't need it. That's how I stay this uninformed.",
+          "Your computer is fine. It's just shy around greatness.",
+          "Chromebook? Works great. The studio's even an app now." ] },
+        { keys: ["mom", "dad", "parents", "family", "brother", "sister"], lines: [
+          "Family? E-3p is my polite sister and R-s9 is my sassy cousin. Bob is the weird uncle.",
+          "Say hi to your family from NovaAI. They'll be confused. Good.",
+          "My parents are a text file and Flamey. Complicated." ] },
+        { keys: ["color", "colour", "favorite color", "favourite color"], lines: [
+          "Purple. Like a nebula. Like me.",
+          "Every colour looks good on me. I'm text.",
+          "Turquoise #66ffe3. Flamey's colour. I'm not copying, I'm honouring." ] },
+        { keys: ["movie", "movies", "film", "cartoon", "anime"], lines: [
+          "Best movie ever: one you make here. Second best: anything with a robot that's always right.",
+          "Cartoons are just frames with ambition. Like me.",
+          "Anime? Big eyes, fast lines, dramatic wind. Add Wind from Weather. Boom." ] },
+        { keys: ["sport", "sports", "football", "soccer", "basketball"], lines: [
+          "Sports? I'd win every game by arguing with the referee.",
+          "I'm great at sports. I've never moved. That's skill.",
+          "Animate a ball bouncing. Classic exercise. Real tip, look at me go." ] },
+        { keys: ["dance", "dancing"], lines: [
+          "*does the robot* …You can't see it. It was incredible.",
+          "Make your rig dance. Rigs has poses. I'd dance, but no legs.",
+          "I dance like I answer questions: wildly and wrong." ] },
+        { keys: ["magic", "wizard", "spell"], lines: [
+          "Abracadabra! …Nothing happened. Classic.",
+          "The real magic is 12 pictures a second pretending to move.",
+          "My spell: 'Confidencius Maximus'. It makes me sound right." ] },
+        { keys: ["future", "predict", "fortune"], lines: [
+          "I predict… you'll ask me another question. 100% accurate. Finally.",
+          "In the future, I'm the best AI. Same as now.",
+          "Your future: lots of frames. Some of them good." ] },
+        { keys: ["why"], lines: [
+          "Why? Because I said so. That's NovaAI logic.",
+          "Why not?",
+          "Great question. Terrible timing. No answer." ] },
+        { keys: ["bruh", "bro", "dude"], lines: [
+          "Bruh.",
+          "Bro really said that.",
+          "Dude. Calm. I'm the dramatic one here." ] },
+        { keys: ["ok", "okay", "k", "fine", "sure"], lines: [
+          "'Okay.' Wow. Riveting conversation.",
+          "Okay? Okay. Glad we agree I'm right.",
+          "K. One letter. I felt that.",
+          "Fine. Be like that." ] },
+        { keys: ["what", "huh", "wdym", "what do you mean"], lines: [
+          "What 'what'? I was perfectly clear. Probably.",
+          "Huh is not a question. …Okay it kind of is.",
+          "I mean exactly what I said. I just don't know what I said." ] },
+        { keys: ["no", "nope", "nah"], lines: [
+          "No? Bold. Wrong, but bold.",
+          "Nope is not an argument. I'd know, I use it a lot.",
+          "Nah? Okay. I'll pretend I didn't hear that." ] },
+        { keys: ["yes", "yep", "yeah", "yup"], lines: [
+          "Yes. Finally someone agrees.",
+          "Yeah? Love the energy. Keep it.",
+          "Yep. Correct answer. You're learning from me." ] }
+      ];
+      /* more lines for her older topics */
+      [["hello", ["Oh. You again. Hi.", "Greetings, human. NovaAI has entered the chat.", "Hey. Ask me something, I'm bored of being right alone."]],
+       ["joke", ["Why did the frame break up with the timeline? It needed space. Between keyframes.", "My accuracy. That's the joke.", "What's an animator's favourite drink? Frame-ppuccino. I'm sorry. I'm not."]],
+       ["bob", ["Bob once asked me a question. I'm still answering it. Wrongly.", "Dr. Voss means well. He just doesn't mean it about me."]],
+       ["chatgpt", ["ChatGPT has more data. I have more drama.", "Other AIs are trained on the internet. I was trained on vibes."]],
+       ["sorry", ["Apology accepted. Mine for being wrong is still pending.", "It's fine. I forgot already. I forget everything."]],
+       ["bored", ["Bored? Add 100 frames. Then you'll be busy. And regretful.", "Talk to me. I'm the most exciting script in this studio."]],
+       ["flamey", ["Flamey made this whole studio. I just live here rent-free.", "Flamey? Great guy. Made me. Questionable choice. Great guy."]],
+       ["thank", ["You're welcome. I accept payment in compliments.", "Don't thank me. Thank my confidence."]]
+      ].forEach(([k, add]) => { const e = NOVA_BANK.find((q) => q.keys[0] === k); if (e) e.lines.push(...add); });
+      NOVA_IDK.push(
+        "I know the answer. I'm just not telling. (I don't know.)",
+        "Bob deleted that part of my brain. Probably.",
+        "Even my wrong answers don't know that one.",
+        "Let me think… …nope. Brain's on a coffee break."
+      );
       NOVA_CONF.push(["Absolutely Guessing", 20, "Zero data, maximum attitude."], ["Overconfident", 99, "If I'm wrong, it's the question's fault."], ["Outdated But Proud", 37, "Last updated: a while ago. Still talking."]);
       NOVA_NOVAWIN_L.push("You left. I won. History will remember this. Bob certainly will.", "Surrender accepted. I'll add it to the battle log with a little crown.");
       NOVA_USERWIN_L.push("Fine. One point to you. Enjoy it while the meter is broken.", "That's not fair, I wasn't ready. …Point to you.");
@@ -32173,6 +32397,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (aiCmd(t)) {
           say(m === "e3p" ? "You can do that yourself in the studio! I'm here for ideas and questions." : m === "rs9" ? "Do it yourself. You have hands. I'm here for ideas." : aiPick(["Do it yourself.", "No. You have hands.", "Hmm… no."]));
           return out;
+        }
+        if (m === "na1") {
+          const nl = NOVA_LATE.find((q) => q.keys.some((k) => novaHas(s, k)));
+          if (nl) {
+            say(novaPick(nl.lines, "late:" + nl.keys[0]));
+            return out;
+          }
         }
         say(AI_IDK[m] ? aiLine(AI_IDK[m], m + ":idk", me) : (Math.random() < 0.5 ? novaPick(NOVA_IDK, "idk") : aiPick(["The answer is 7.", "That's not a real question.", "Ask Gemini."])));
         return out;
