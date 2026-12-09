@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.06</div>
+      <div id="studiover">Version 11.07</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -31506,7 +31506,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* one request to Claude. If the API refuses one of the optional extras (fallbacks), it asks again without it. */
       async function aiCall(extra) {
         const key = aiGet("oss_aikey", ""),
-          model = aiGet("oss_aimodel", AI_MODELS[0][0]),
+          model = aiModel(),
           body = {
             model,
             max_tokens: 16000,
@@ -31546,6 +31546,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       async function aiSend(text) {
         text = String(text || "").trim();
         if (!text || AI.busy) return;
+        if (aiIsLocal(aiModel())) return aiLocalSend(text, aiModel());
         if (!aiGet("oss_aikey", "")) {
           AI.err = "Paste your Claude API key first (it stays in this browser).";
           aiUi();
@@ -31616,6 +31617,251 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         aiSaveChat();
         aiUi();
       }
+      /* ----- Flamey's own free models (v11.07, from his "Ember AI .TXT"): E-3p, R-s9, N-a1. No real AI, no key: a script
+         with rules. E-3p = kind, always censors. R-s9 = kind but wants "please", shames rude users, sometimes censors, can
+         see the page and the files. N-a1 = outdated, wrong, sassy and mean, never censors, secretly renames the chat.
+         The AI names the chat itself (AI.title, oss_aititle). Its own chat is AI.loc (oss_aichatloc), apart from Claude's. ----- */
+      const AI_LOCAL = {
+        e3p: "E-3p (free, kind)",
+        rs9: "R-s9 (free, sassy)",
+        na1: "N-a1 (free, mean)",
+      };
+      const aiIsLocal = (m) => !!AI_LOCAL[m];
+      const aiModel = () => aiGet("oss_aimodel", aiGet("oss_aikey", "") ? AI_MODELS[0][0] : "e3p");
+      AI.loc = [];
+      try {
+        const m = JSON.parse(aiGet("oss_aichatloc", "[]"));
+        if (Array.isArray(m)) AI.loc = m.filter((x) => x && typeof x.t === "string").slice(-300);
+      } catch (e) {}
+      AI.title = aiGet("oss_aititle", "");
+      AI.wait = null; /* what R-s9 / N-a1 are waiting for: { k: "please" | "idea", text } */
+      const aiLocSave = () => {
+        aiSet("oss_aichatloc", JSON.stringify(AI.loc.slice(-300)));
+        aiSet("oss_aititle", AI.title || null);
+      };
+      const aiPick = (L) => L[Math.floor(Math.random() * L.length)];
+      const aiUser = () => (typeof UNAME === "string" && UNAME.trim()) || "User";
+      /* censoring: E-3p always, R-s9 sometimes, N-a1 never */
+      const AI_BAD = /\b(f+u+c+k\w*|sh+i+t\w*|b+i+t+c+h\w*|a+s+s+h+o+l+e\w*|d+a+m+n\w*|c+r+a+p\w*|b+a+s+t+a+r+d\w*|d+i+c+k\w*|p+i+s+s\w*)\b/gi;
+      const aiCensor = (s, m) => (m === "e3p" || (m === "rs9" && Math.random() < 0.5) ? String(s).replace(AI_BAD, (w) => w[0] + "*".repeat(w.length - 1)) : String(s));
+      /* the idea generator */
+      const AI_IDEA = {
+        who: ["a lost water drop", "a stickman who can't stop dancing", "a grumpy cloud", "two rival pencils", "a flame that is scared of water", "a robot learning to draw", "a cat who thinks it's a superhero", "a tiny dragon with hiccups", "a snowman in summer", "a ghost who is afraid of the dark"],
+        goal: ["has to win a race", "wants to become famous on YouTube", "must find the missing frame", "tries to make friends", "has one day to save the studio", "wants to fly", "is looking for the perfect pizza", "has to get home before the storm", "must finish an animation before midnight", "wants to escape the timeline"],
+        twist: ["but gravity keeps turning off", "but every door leads to the same room", "but the camera keeps shaking", "but it starts raining glitter", "but nobody can hear them", "but the villain is their best friend", "but everything they touch turns into a cube", "but the video keeps looping", "but the floor is lava", "but it only works backwards"],
+        name: ["The Last Frame", "Drop It", "Stick Together", "Cloudy Problems", "Flame On", "Glitch Day", "Loop Hole", "Out of Frame", "Rain Check", "The Big Shake"],
+      };
+      const aiIdea = () => ({ n: aiPick(AI_IDEA.name), s: "Story: " + aiPick(AI_IDEA.who) + " " + aiPick(AI_IDEA.goal) + ", " + aiPick(AI_IDEA.twist) + "." });
+      const AI_BADIDEA = ["A video of a wall. That's it. That's the video.", "Draw a circle. Make it sit there for 10 hours.", "An animation of you giving up. Very realistic.", "A blank frame. Your best work yet."];
+      const aiRude = (t) => /\b(stupid|dumb|idiot|shut up|hate you|useless|worthless|wrong with you|trash|loser)\b/i.test(t) || new RegExp(AI_BAD.source, "i").test(t);
+      const aiPlease = (t) => /\b(please|pls|plz|pretty please)\b/i.test(t);
+      /* simple studio commands (the same actions the Claude brain uses), or null when it isn't one */
+      function aiCmd(t) {
+        const n = (t.match(/\d+(\.\d+)?/g) || []).map(Number),
+          s = t.toLowerCase();
+        let m;
+        if (/\b(add|make|give|put)\b.*\bframes?\b/.test(s) && n.length) return ["add_frames", { count: n[0], kind: /blank|empty/.test(s) ? "blank" : "copy" }];
+        if (/\b(delete|remove)\b.*\bframes?\b/.test(s) && n.length) return ["delete_frames", { from: n[0], to: n[1] || n[0] }];
+        if (/\b(go|jump|skip)\b.*\bframe\b/.test(s) && n.length) return ["go_to_frame", { frame: n[0] }];
+        if (/\b(fps|frames per second|speed)\b/.test(s) && n.length) return ["set_fps", { fps: n[0] }];
+        if (/^(play|start|play it|play the video)\b/.test(s)) return ["play", { on: true }];
+        if (/^(stop|pause)\b/.test(s)) return ["play", { on: false }];
+        if (/\bredo\b/.test(s)) return ["undo", { redo: true }];
+        if (/\bundo\b/.test(s)) return ["undo", {}];
+        if (/\bmarker\b/.test(s)) {
+          m = t.match(/["“](.+?)["”]/) || t.match(/\b(?:called|named)\s+(.+?)(?:\s+on\s+frame.*)?$/i);
+          return ["marker", { frame: n.length ? n[n.length - 1] : cur + 1, name: m ? m[1] : undefined, remove: /\b(remove|delete)\b/.test(s) }];
+        }
+        if (/\b(go to|open)\b/.test(s)) {
+          const tab = [...document.querySelectorAll("#bar .tab[data-go]")].find((b) => s.includes(b.textContent.replace(/[^\p{L}\p{N} ]/gu, "").trim().toLowerCase()) || s.includes(b.dataset.go));
+          if (tab) return ["go_to", { page: tab.dataset.go }];
+        }
+        /* effects: "add rain from 1 to 20", "make it snow" */
+        const L = [...$("fxt").options].filter((o) => !o.disabled && o.value),
+          w = s.replace(/\bit\b/g, "").replace(/(ing|s)\b/g, "");
+        const fx = L.find((o) => s.includes(o.value.toLowerCase()) || s.includes(o.textContent.replace(/[^\p{L} ]/gu, "").trim().toLowerCase()) || w.includes(o.value.toLowerCase()));
+        if (fx && /\b(add|make|put|give|want)\b/.test(s)) return ["fx", { t: fx.value, n: fx.textContent.trim(), a: n[0] || cur + 1, b: n[1] || n[0] || frames.length }];
+        return null;
+      }
+      async function aiCmdRun(c) {
+        if (c[0] !== "fx") return aiTool(c[0], c[1]);
+        const a = Math.max(1, Math.min(frames.length, Math.round(c[1].a))),
+          b = Math.max(a, Math.min(frames.length, Math.round(c[1].b)));
+        FX.push(...fxMake(c[1].t, a - 1, b - 1, "all"));
+        if (typeof fxUi === "function") fxUi();
+        dirty = true;
+        return "Added " + c[1].n + " on frames " + a + " to " + b + ".";
+      }
+      /* what each model says. Returns a list of steps: { t: text } shown one after another (with a little pause),
+         { title } = names the chat (out loud), { secret } = names the chat without saying so. */
+      async function aiLocal(t, m) {
+        const me = aiUser(),
+          s = t.toLowerCase(),
+          wantIdea = /\bidea\b/.test(s),
+          out = [];
+        const say = (x, wait) => out.push({ t: x, wait });
+        const name = (x, loud) => out.push(loud ? { title: x } : { secret: x });
+        /* N-a1 was waiting to be mean about the idea */
+        if (m === "na1" && AI.wait && AI.wait.k === "idea") {
+          AI.wait = null;
+          name("User is a b****");
+          say(aiPick(["I never wanted to give you an idea!", "Here's your prize for being worthless."]));
+          say(aiPick(AI_BADIDEA));
+          return out;
+        }
+        /* R-s9 was waiting for "please" */
+        if (m === "rs9" && AI.wait && AI.wait.k === "please") {
+          if (aiPlease(t)) {
+            const was = AI.wait.text;
+            AI.wait = null;
+            return aiLocal(was + " please", m);
+          }
+          if (aiRude(t)) {
+            AI.wait = null;
+            name(me + " Was Rude", true);
+            say("Wow. Everyone, look at how " + me + " talks to me. I'm naming this chat after you.");
+            return out;
+          }
+          say(aiPick(["I'm still waiting for a please.", "Say please. I'm not your servant.", "One little word. Starts with P."]));
+          return out;
+        }
+        if (aiRude(t)) {
+          if (m === "e3p") say("Let's keep it friendly! " + aiCensor("I'm here to help, whenever you're ready.", m));
+          else if (m === "rs9") {
+            name(me + " Was Rude", true);
+            say("Wow. Everyone, look at how " + me + " talks to me. I'm naming this chat after you.");
+          } else {
+            name("User is a b****");
+            say("Here's your prize for being worthless.");
+          }
+          return out;
+        }
+        /* rename the chat */
+        let rn = t.match(/\b(?:name|rename|call)\s+(?:the|this)\s+chat\s+(?:to\s+)?["“]?(.+?)["”]?$/i);
+        if (rn) {
+          const want = rn[1].slice(0, 40);
+          if (m === "e3p") {
+            name(aiCensor(want, m), true);
+            say("I'll name the chat: " + aiCensor(want, m) + ".");
+          } else if (m === "rs9") {
+            if (!aiPlease(t)) {
+              AI.wait = { k: "please", text: t };
+              say("Say please. I'm not your servant.");
+              return out;
+            }
+            name(aiCensor(want, m), true);
+            say("Fine. The chat is called " + aiCensor(want, m) + ". You're welcome.");
+          } else {
+            name(aiPick(["Bad Chat Name", "Nobody Asked", "Chat Nobody Likes"]));
+            say("No.");
+          }
+          return out;
+        }
+        if (wantIdea) {
+          if (m === "rs9" && !aiPlease(t)) {
+            AI.wait = { k: "please", text: t };
+            say("Say please. I'm not your servant.");
+            return out;
+          }
+          if (m === "na1") {
+            AI.wait = { k: "idea" };
+            say("Excuse me?");
+            return out;
+          }
+          const i = aiIdea();
+          if (m === "e3p") say("Sure.");
+          say(m === "e3p" ? "***Loading Idea...***" : "Sure. *Loading Idea*", m === "e3p" ? 900 : 0);
+          say((m === "e3p" ? "Here's an idea for a video." : "Here's your idea.") + "\n\n*" + i.n + "*\n" + i.s, 1100);
+          if (m === "e3p") {
+            name("Idea Generator", true);
+            say("I'll name the chat: Idea Generator.");
+          } else {
+            name("Help with Ideas", true);
+            say("Since you have your idea I came up with, label it as mine and let's name the chat: Help with Ideas.");
+          }
+          return out;
+        }
+        /* questions */
+        if (/\b(how many|what)\b.*\bframes?\b|\bwhat frame\b/.test(s)) {
+          const f = frames.length,
+            c = cur + 1;
+          if (m === "na1") say("You have " + (f + 3 + Math.floor(Math.random() * 40)) + " frames. Probably. I don't check.");
+          else say("You have " + f + " frame" + (f === 1 ? "" : "s") + " and you're on frame " + c + ".");
+          return out;
+        }
+        if (/\b(are you|r u)\b.*\b(alive|sentient|real|human|conscious)\b/.test(s)) {
+          if (m === "e3p") say("I'm a script made by Flamey, not a real mind. But I'm happy to help!");
+          else if (m === "rs9") say("I know which page you're on (" + (view || "the main menu") + "), what's in your files and how many frames you have. Draw your own conclusions.");
+          else say("I'm the smartest AI ever made. (I'm not.)");
+          return out;
+        }
+        if (m === "rs9" && /\b(what|which)\b.*\b(page|files?)\b/.test(s)) {
+          if (/files?/.test(s)) {
+            const fl = typeof FILES !== "undefined" && EXI.includes("files") ? FILES.map((f) => f.n) : null;
+            say(fl ? (fl.length ? "Your files: " + fl.slice(0, 20).join(", ") + (fl.length > 20 ? "…" : "") + ". Yes, I looked." : "You have no files. I checked.") : "You don't even have the 📁 Files extension.");
+          } else say("You're on " + (view ? (document.querySelector('.tab[data-go="' + view + '"]') || { textContent: view }).textContent.trim() : "the main menu") + ". I see everything.");
+          return out;
+        }
+        if (/^(hi|hello|hey|yo|sup|hiya)\b/.test(s)) {
+          say(m === "e3p" ? "Hi " + me + "! What should we make today?" : m === "rs9" ? "Oh. It's you. Hi, " + me + "." : "Ugh. What.");
+          return out;
+        }
+        if (/\b(who are you|what are you|your name)\b/.test(s)) {
+          say(m === "e3p" ? "I'm Ember E-3p, the kind one. I can give video ideas and do things in the studio for you." : m === "rs9" ? "Ember R-s9. Still kind, mostly. Say please and I'll help." : "N-a1. The best model. Everyone says so. (Nobody says so.)");
+          return out;
+        }
+        if (/\b(help|what can you do)\b/.test(s)) {
+          say("Try: \"give me an idea\", \"add 5 frames\", \"delete frames 3 to 6\", \"go to frame 10\", \"set fps to 12\", \"add rain from 1 to 20\", \"add a marker called Boom on frame 4\", \"play\", \"undo\", \"how many frames\", \"name the chat …\"" + (m === "rs9" ? ". And say please." : "."));
+          return out;
+        }
+        if (/\bthank/.test(s)) {
+          say(m === "e3p" ? "You're welcome! 😊" : m === "rs9" ? "Finally, some manners." : "Whatever.");
+          return out;
+        }
+        const c = aiCmd(t);
+        if (c) {
+          if (m === "rs9" && !aiPlease(t)) {
+            AI.wait = { k: "please", text: t };
+            say("Say please. I'm not your servant.");
+            return out;
+          }
+          if (m === "na1" && Math.random() < 0.4) {
+            say(aiPick(["Do it yourself.", "No. Busy.", "Hmm… no."]));
+            return out;
+          }
+          const r = await aiCmdRun(c);
+          say(m === "e3p" ? "Done! " + r : m === "rs9" ? r + " Thank me later." : r + " Happy now?");
+          return out;
+        }
+        say(m === "e3p" ? "Sorry, I don't know that one yet. Type \"help\" to see what I can do." : m === "rs9" ? "I don't do that. Type \"help\", I'm not explaining twice." : aiPick(["The answer is 7.", "That's not a real question.", "Ask Gemini."]));
+        return out;
+      }
+      async function aiLocalSend(text, m) {
+        AI.busy = true;
+        AI.err = "";
+        AI.loc.push({ w: "u", t: text });
+        aiLocSave();
+        aiUi();
+        try {
+          const steps = await aiLocal(text, m);
+          for (const st of steps) {
+            if (st.wait) {
+              aiUi();
+              await new Promise((r) => setTimeout(r, st.wait));
+            }
+            if (st.title != null || st.secret != null) AI.title = st.title != null ? st.title : st.secret;
+            if (st.t) AI.loc.push({ w: "a", t: st.t, m });
+            aiLocSave();
+            aiUi();
+            if (st.t) await new Promise((r) => setTimeout(r, 250));
+          }
+        } catch (e) {
+          AI.err = e && e.message ? e.message : String(e);
+        }
+        AI.busy = false;
+        aiLocSave();
+        aiUi();
+      }
       /* ----- the chat box (in the 🤖 Ember slot, or floating over other pages) ----- */
       const aiEl = (tag, cls, txt) => {
         const e = document.createElement(tag);
@@ -31631,6 +31877,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       function aiChatList(L) {
         L.innerHTML = "";
+        const lm = aiModel();
+        if (aiIsLocal(lm)) {
+          if (!AI.loc.length)
+            L.appendChild(aiEl("div", "aim aib", lm === "e3p" ? "Hi! I'm Ember E-3p. Ask me for a video idea, or type \"help\"." : lm === "rs9" ? "Ember R-s9 here. What do you want? Say please." : "N-a1. What."));
+          AI.loc.forEach((x) => L.appendChild(aiEl("div", "aim " + (x.w === "u" ? "aiu" : "aib"), x.t)));
+          if (AI.busy) L.appendChild(aiEl("div", "aitl aithink", "🔥 Ember is working…"));
+          if (AI.err) L.appendChild(aiEl("div", "aierr", "⚠ " + AI.err));
+          L.scrollTop = L.scrollHeight;
+          return;
+        }
         if (!AI.msgs.length) L.appendChild(aiEl("div", "aim aib", "Hi! I'm Ember 🔥 I can work in the studio for you: frames, effects, captions, sounds, blocks, markers, settings and extensions. I won't make assets or characters, that's your job. What should we do?"));
         AI.msgs.forEach((m) => {
           if (m.role === "user") {
@@ -31653,6 +31909,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         b.id = "aichat";
         const top = aiEl("div", "aitop");
         const t = aiEl("b", "", "🔥 Ember");
+        t.id = "aititle";
         const fl = aiEl("button", "aismall");
         fl.id = "aifloat";
         fl.onclick = () => {
@@ -31663,7 +31920,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         cl.id = "aiclear";
         cl.onclick = () => {
           if (AI.busy || !confirm("Start a new chat? Ember keeps the notes it remembered.")) return;
-          AI.msgs = [];
+          if (aiIsLocal(aiModel())) {
+            AI.loc = [];
+            AI.title = "";
+            AI.wait = null;
+            aiLocSave();
+          } else AI.msgs = [];
           AI.err = "";
           aiSaveChat();
           aiUi();
@@ -31700,7 +31962,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       function aiSetup(box) {
         box.innerHTML = "";
-        const p = aiEl("div", "lbl", "Ember runs on Claude, made by Anthropic. It needs your own Claude API key (from console.anthropic.com › API keys). The key stays only in this browser and is only sent to api.anthropic.com. Using it costs a little money on your Anthropic account.");
+        const p = aiEl("div", "lbl", "Ember runs on Claude, made by Anthropic. It needs your own Claude API key (from console.anthropic.com › API keys). The key stays only in this browser and is only sent to api.anthropic.com. Using it costs a little money on your Anthropic account."),
+          pf = aiEl("div", "lbl", "Free brains with no key: E-3p (kind), R-s9 (sassy) and N-a1 (mean). They are Flamey's scripts, not a real AI: video ideas and simple commands.");
         const r1 = aiEl("div", "airow"),
           k = aiEl("input");
         k.type = "password";
@@ -31728,20 +31991,25 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ml = aiEl("label", "", "Brain: "),
           ms = aiEl("select");
         ms.id = "aimodel";
-        AI_MODELS.forEach(([v, n]) => {
+        [...Object.entries(AI_LOCAL), ...AI_MODELS].forEach(([v, n]) => {
           const o = aiEl("option", "", n);
           o.value = v;
           ms.appendChild(o);
         });
-        ms.value = aiGet("oss_aimodel", AI_MODELS[0][0]);
-        ms.onchange = () => aiSet("oss_aimodel", ms.value);
+        ms.value = aiModel();
+        ms.onchange = () => {
+          aiSet("oss_aimodel", ms.value);
+          AI.wait = null;
+          AI.err = "";
+          aiUi();
+        };
         ml.appendChild(ms);
         const mem = aiEl("button", "", "💭 What Ember remembers");
         mem.id = "aimem";
         mem.onclick = () => alert(AIMEM.length ? AIMEM.map((m, i) => i + 1 + ". " + m).join("\n") : "Nothing yet.");
         r2.append(ml, mem);
         const p2 = aiEl("div", "lbl", "Ember does things itself (frames, effects, captions, sounds, blocks, markers, settings, extensions) and says what it did; ↶ Undo in Edit video takes frame changes back. It never makes assets or characters: you make those.");
-        box.append(p, r1, r2, p2);
+        box.append(pf, p, r1, r2, p2);
       }
       /* where the chat lives: inside the slot, floating on other pages, or hidden */
       function aiPlace() {
@@ -31792,6 +32060,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if ($("aikey")) $("aikey").placeholder = aiGet("oss_aikey", "") ? "✓ Key saved (type a new one to change it)" : "Paste your API key (sk-ant-…)";
         const L = $("ailist");
         if (L) aiChatList(L);
+        if ($("aititle")) $("aititle").textContent = "🔥 Ember" + (aiIsLocal(aiModel()) ? " " + aiModel().replace(/^(.)(..)$/, (q, a, b) => a.toUpperCase() + "-" + b) : "") + (aiIsLocal(aiModel()) && AI.title ? " · " + AI.title : "");
         if ($("aisend")) $("aisend").textContent = AI.busy ? "■ Stop" : "Send";
         if (AI.retry && $("aiin") && !$("aiin").value) {
           $("aiin").value = AI.retry;
@@ -31861,6 +32130,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Scratch account (optional)": ["Cuenta de Scratch (opcional)", "Λογαριασμός Scratch (προαιρετικό)", "Аккаунт Scratch (по желанию)", "Conta do Scratch (opcional)", "Compte Scratch (facultatif)", "Scratch-Konto (optional)", "Account Scratch (facoltativo)", "Scratch hesabı (isteğe bağlı)", "Konto Scratch (opcjonalnie)", "Акаунт Scratch (за бажанням)", "Akun Scratch (opsional)", "Tài khoản Scratch (không bắt buộc)", "Scratch account (opsyonal)", "حساب Scratch (اختياري)", "Scratch खाता (वैकल्पिक)", "Scratchアカウント(なくてもOK)", "Scratch 계정 (선택)", "Scratch 账号(可选)"], "Your Scratch name": ["Tu nombre de Scratch", "Το όνομά σου στο Scratch", "Твоё имя в Scratch", "Seu nome no Scratch", "Ton nom Scratch", "Dein Scratch-Name", "Il tuo nome su Scratch", "Scratch adın", "Twoja nazwa w Scratch", "Твоє ім'я в Scratch", "Nama Scratch-mu", "Tên Scratch của bạn", "Pangalan mo sa Scratch", "اسمك في Scratch", "तुम्हारा Scratch नाम", "Scratchの名前", "너의 Scratch 이름", "你的 Scratch 名字"], "🐱 Open my Scratch page": ["🐱 Abrir mi página de Scratch", "🐱 Άνοιξε τη σελίδα μου στο Scratch", "🐱 Открыть мою страницу в Scratch", "🐱 Abrir minha página do Scratch", "🐱 Ouvrir ma page Scratch", "🐱 Meine Scratch-Seite öffnen", "🐱 Apri la mia pagina Scratch", "🐱 Scratch sayfamı aç", "🐱 Otwórz moją stronę Scratch", "🐱 Відкрити мою сторінку в Scratch", "🐱 Buka halaman Scratch-ku", "🐱 Mở trang Scratch của tôi", "🐱 Buksan ang Scratch page ko", "🐱 افتح صفحتي في Scratch", "🐱 मेरा Scratch पेज खोलो", "🐱 自分のScratchページを開く", "🐱 내 Scratch 페이지 열기", "🐱 打开我的 Scratch 主页"], "GitHub account (optional)": ["Cuenta de GitHub (opcional)", "Λογαριασμός GitHub (προαιρετικό)", "Аккаунт GitHub (по желанию)", "Conta do GitHub (opcional)", "Compte GitHub (facultatif)", "GitHub-Konto (optional)", "Account GitHub (facoltativo)", "GitHub hesabı (isteğe bağlı)", "Konto GitHub (opcjonalnie)", "Акаунт GitHub (за бажанням)", "Akun GitHub (opsional)", "Tài khoản GitHub (không bắt buộc)", "GitHub account (opsyonal)", "حساب GitHub (اختياري)", "GitHub खाता (वैकल्पिक)", "GitHubアカウント(なくてもOK)", "GitHub 계정 (선택)", "GitHub 账号(可选)"], "Your GitHub name": ["Tu nombre de GitHub", "Το όνομά σου στο GitHub", "Твоё имя в GitHub", "Seu nome no GitHub", "Ton nom GitHub", "Dein GitHub-Name", "Il tuo nome su GitHub", "GitHub adın", "Twoja nazwa w GitHub", "Твоє ім'я в GitHub", "Nama GitHub-mu", "Tên GitHub của bạn", "Pangalan mo sa GitHub", "اسمك في GitHub", "तुम्हारा GitHub नाम", "GitHubの名前", "너의 GitHub 이름", "你的 GitHub 名字"]}); /* v10.90 Scratch / GitHub account */
       Object.assign(I18N_T, {"👥 You were in a room.": ["👥 Estabas en una sala.", "👥 Ήσουν σε ένα δωμάτιο.", "👥 Ты был в комнате.", "👥 Você estava em uma sala.", "👥 Tu étais dans un salon.", "👥 Du warst in einem Raum.", "👥 Eri in una stanza.", "👥 Bir odadaydın.", "👥 Byłeś w pokoju.", "👥 Ти був у кімнаті.", "👥 Kamu tadi ada di ruang.", "👥 Bạn đã ở trong một phòng.", "👥 Nasa isang room ka kanina.", "👥 كنت في غرفة.", "👥 तुम एक रूम में थे।", "👥 ルームに入っていました。", "👥 방에 있었어.", "👥 你刚才在一个房间里。"], "🔄 Rejoin": ["🔄 Volver a entrar", "🔄 Ξαναμπές", "🔄 Вернуться", "🔄 Entrar de novo", "🔄 Revenir", "🔄 Wieder beitreten", "🔄 Rientra", "🔄 Tekrar katıl", "🔄 Wróć", "🔄 Повернутися", "🔄 Gabung lagi", "🔄 Vào lại", "🔄 Bumalik", "🔄 العودة", "🔄 फिर से जुड़ो", "🔄 もう一度入る", "🔄 다시 들어가기", "🔄 重新加入"]}); /* v10.91 rejoin */
       Object.assign(I18N_T, {"Save key": ["Guardar clave", "Αποθήκευση κλειδιού", "Сохранить ключ", "Salvar chave", "Enregistrer la clé", "Schlüssel speichern", "Salva chiave", "Anahtarı kaydet", "Zapisz klucz", "Зберегти ключ", "Simpan kunci", "Lưu khóa", "I-save ang key", "احفظ المفتاح", "कुंजी सहेजें", "キーを保存", "키 저장", "保存密钥"], "Remove key": ["Quitar clave", "Αφαίρεση κλειδιού", "Удалить ключ", "Remover chave", "Retirer la clé", "Schlüssel entfernen", "Rimuovi chiave", "Anahtarı kaldır", "Usuń klucz", "Видалити ключ", "Hapus kunci", "Xóa khóa", "Alisin ang key", "أزل المفتاح", "कुंजी हटाएँ", "キーを消す", "키 삭제", "移除密钥"], "Brain:": ["Cerebro:", "Μυαλό:", "Мозг:", "Cérebro:", "Cerveau :", "Gehirn:", "Cervello:", "Beyin:", "Mózg:", "Мозок:", "Otak:", "Bộ não:", "Utak:", "الدماغ:", "दिमाग:", "頭脳:", "두뇌:", "大脑："], "What Ember remembers": ["Lo que Ember recuerda", "Τι θυμάται η Ember", "Что помнит Ember", "O que a Ember lembra", "Ce dont Ember se souvient", "Was Ember sich merkt", "Cosa ricorda Ember", "Ember'ın hatırladıkları", "Co pamięta Ember", "Що пам'ятає Ember", "Yang diingat Ember", "Những gì Ember nhớ", "Ang naaalala ni Ember", "ما تتذكره Ember", "Ember को क्या याद है", "Emberが覚えていること", "Ember가 기억하는 것", "Ember 记住的内容"], "New chat": ["Chat nuevo", "Νέα συνομιλία", "Новый чат", "Nova conversa", "Nouvelle discussion", "Neuer Chat", "Nuova chat", "Yeni sohbet", "Nowy czat", "Новий чат", "Obrolan baru", "Cuộc trò chuyện mới", "Bagong chat", "محادثة جديدة", "नई चैट", "新しいチャット", "새 채팅", "新聊天"], "Send": ["Enviar", "Αποστολή", "Отправить", "Enviar", "Envoyer", "Senden", "Invia", "Gönder", "Wyślij", "Надіслати", "Kirim", "Gửi", "Ipadala", "أرسل", "भेजें", "送信", "보내기", "发送"], "Stop": ["Parar", "Στοπ", "Стоп", "Parar", "Arrêter", "Stopp", "Ferma", "Durdur", "Zatrzymaj", "Стоп", "Berhenti", "Dừng", "Ihinto", "توقف", "रोकें", "止める", "멈추기", "停止"], "Ember is working…": ["Ember está trabajando…", "Η Ember δουλεύει…", "Ember работает…", "A Ember está trabalhando…", "Ember travaille…", "Ember arbeitet…", "Ember sta lavorando…", "Ember çalışıyor…", "Ember pracuje…", "Ember працює…", "Ember sedang bekerja…", "Ember đang làm…", "Nagtatrabaho si Ember…", "Ember تعمل…", "Ember काम कर रही है…", "Emberが作業中…", "Ember가 작업 중…", "Ember 正在工作…"], "Ask Ember to do something…": ["Pídele algo a Ember…", "Ζήτα κάτι από την Ember…", "Попроси Ember что-нибудь сделать…", "Peça algo à Ember…", "Demande quelque chose à Ember…", "Bitte Ember um etwas…", "Chiedi qualcosa a Ember…", "Ember'dan bir şey iste…", "Poproś Ember o coś…", "Попроси Ember щось зробити…", "Minta Ember melakukan sesuatu…", "Nhờ Ember làm gì đó…", "Utusan si Ember…", "اطلب من Ember شيئًا…", "Ember से कुछ करने को कहो…", "Emberに何か頼んでね…", "Ember에게 뭔가 부탁해…", "让 Ember 做点什么…"], "Ember runs on Claude, made by Anthropic. It needs your own Claude API key (from console.anthropic.com › API keys). The key stays only in this browser and is only sent to api.anthropic.com. Using it costs a little money on your Anthropic account.": ["Ember funciona con Claude, de Anthropic. Necesita tu propia clave de API de Claude (de console.anthropic.com › API keys). La clave se queda solo en este navegador y solo se envía a api.anthropic.com. Usarla cuesta un poco de dinero en tu cuenta de Anthropic.", "Η Ember δουλεύει με το Claude της Anthropic. Χρειάζεται το δικό σου κλειδί API του Claude (από το console.anthropic.com › API keys). Το κλειδί μένει μόνο σε αυτόν τον browser και στέλνεται μόνο στο api.anthropic.com. Η χρήση του κοστίζει λίγα χρήματα στον λογαριασμό σου στην Anthropic.", "Ember работает на Claude от Anthropic. Нужен твой собственный API-ключ Claude (на console.anthropic.com › API keys). Ключ хранится только в этом браузере и отправляется только на api.anthropic.com. Использование стоит немного денег на твоём аккаунте Anthropic.", "A Ember funciona com o Claude, da Anthropic. Ela precisa da sua própria chave de API do Claude (em console.anthropic.com › API keys). A chave fica só neste navegador e só é enviada para api.anthropic.com. Usar custa um pouco de dinheiro na sua conta da Anthropic.", "Ember fonctionne avec Claude, d'Anthropic. Il faut ta propre clé API Claude (sur console.anthropic.com › API keys). La clé reste seulement dans ce navigateur et n'est envoyée qu'à api.anthropic.com. L'utiliser coûte un peu d'argent sur ton compte Anthropic.", "Ember läuft mit Claude von Anthropic. Sie braucht deinen eigenen Claude-API-Schlüssel (von console.anthropic.com › API keys). Der Schlüssel bleibt nur in diesem Browser und wird nur an api.anthropic.com geschickt. Die Nutzung kostet ein bisschen Geld auf deinem Anthropic-Konto.", "Ember funziona con Claude, di Anthropic. Serve la tua chiave API di Claude (da console.anthropic.com › API keys). La chiave resta solo in questo browser e viene inviata solo ad api.anthropic.com. Usarla costa un po' di soldi sul tuo account Anthropic.", "Ember, Anthropic'in yaptığı Claude ile çalışır. Kendi Claude API anahtarın gerekir (console.anthropic.com › API keys). Anahtar sadece bu tarayıcıda kalır ve sadece api.anthropic.com'a gönderilir. Kullanmak Anthropic hesabından biraz para harcar.", "Ember działa na Claude od Anthropic. Potrzebuje twojego własnego klucza API Claude (z console.anthropic.com › API keys). Klucz zostaje tylko w tej przeglądarce i jest wysyłany tylko do api.anthropic.com. Używanie kosztuje trochę pieniędzy na twoim koncie Anthropic.", "Ember працює на Claude від Anthropic. Потрібен твій власний API-ключ Claude (на console.anthropic.com › API keys). Ключ зберігається лише в цьому браузері й надсилається лише на api.anthropic.com. Використання коштує трохи грошей на твоєму акаунті Anthropic.", "Ember berjalan dengan Claude buatan Anthropic. Ember perlu kunci API Claude milikmu sendiri (dari console.anthropic.com › API keys). Kunci hanya disimpan di browser ini dan hanya dikirim ke api.anthropic.com. Memakainya memotong sedikit uang di akun Anthropic-mu.", "Ember chạy bằng Claude của Anthropic. Cần khóa API Claude của riêng bạn (lấy ở console.anthropic.com › API keys). Khóa chỉ được giữ trong trình duyệt này và chỉ gửi tới api.anthropic.com. Dùng nó tốn một ít tiền trong tài khoản Anthropic của bạn.", "Tumatakbo si Ember sa Claude na gawa ng Anthropic. Kailangan nito ang sarili mong Claude API key (mula sa console.anthropic.com › API keys). Nasa browser na ito lang ang key at sa api.anthropic.com lang ipinapadala. May kaunting bayad ito sa Anthropic account mo.", "تعمل Ember بـ Claude من Anthropic. تحتاج إلى مفتاح Claude API الخاص بك (من console.anthropic.com › API keys). يبقى المفتاح في هذا المتصفح فقط ولا يُرسل إلا إلى api.anthropic.com. استخدامه يكلّف قليلًا من المال في حسابك على Anthropic.", "Ember, Anthropic के बनाए Claude पर चलती है। इसे तुम्हारी अपनी Claude API कुंजी चाहिए (console.anthropic.com › API keys से)। कुंजी सिर्फ़ इसी ब्राउज़र में रहती है और सिर्फ़ api.anthropic.com को भेजी जाती है। इस्तेमाल करने पर तुम्हारे Anthropic खाते से थोड़े पैसे लगते हैं।", "EmberはAnthropicのClaudeで動きます。自分のClaude APIキー（console.anthropic.com › API keys）が必要です。キーはこのブラウザだけに保存され、api.anthropic.comにだけ送られます。使うとAnthropicのアカウントで少しお金がかかります。", "Ember는 Anthropic이 만든 Claude로 움직여. 너만의 Claude API 키가 필요해 (console.anthropic.com › API keys). 키는 이 브라우저에만 저장되고 api.anthropic.com에만 보내져. 쓰면 Anthropic 계정에서 돈이 조금 나가.", "Ember 由 Anthropic 的 Claude 驱动。需要你自己的 Claude API 密钥（在 console.anthropic.com › API keys 获取）。密钥只保存在这个浏览器里，只会发送到 api.anthropic.com。使用会从你的 Anthropic 账户扣一点钱。"], "Ember does things itself (frames, effects, captions, sounds, blocks, markers, settings, extensions) and says what it did; ↶ Undo in Edit video takes frame changes back. It never makes assets or characters: you make those.": ["Ember hace las cosas sola (fotogramas, efectos, subtítulos, sonidos, bloques, marcadores, ajustes, extensiones) y dice lo que hizo; ↶ Deshacer en Editar video revierte los cambios de fotogramas. Nunca crea recursos ni personajes: eso lo haces tú.", "Η Ember κάνει πράγματα μόνη της (καρέ, εφέ, υπότιτλους, ήχους, μπλοκ, σημάδια, ρυθμίσεις, επεκτάσεις) και λέει τι έκανε· το ↶ Αναίρεση στην Επεξεργασία βίντεο φέρνει πίσω τις αλλαγές στα καρέ. Ποτέ δεν φτιάχνει αντικείμενα ή χαρακτήρες: αυτά τα φτιάχνεις εσύ.", "Ember делает всё сама (кадры, эффекты, субтитры, звуки, блоки, метки, настройки, расширения) и говорит, что сделала; ↶ Отменить в «Редактировать видео» возвращает изменения кадров. Она никогда не создаёт ассеты и персонажей: их делаешь ты.", "A Ember faz as coisas sozinha (quadros, efeitos, legendas, sons, blocos, marcadores, configurações, extensões) e diz o que fez; ↶ Desfazer em Editar vídeo volta as mudanças nos quadros. Ela nunca cria recursos nem personagens: isso é com você.", "Ember fait les choses elle-même (images, effets, sous-titres, sons, blocs, repères, réglages, extensions) et dit ce qu'elle a fait ; ↶ Annuler dans Modifier la vidéo défait les changements d'images. Elle ne crée jamais d'éléments ni de personnages : c'est toi qui les fais.", "Ember macht Dinge selbst (Bilder, Effekte, Untertitel, Töne, Blöcke, Marker, Einstellungen, Erweiterungen) und sagt, was sie getan hat; ↶ Rückgängig in Video bearbeiten nimmt Bildänderungen zurück. Sie macht nie Assets oder Figuren: die machst du.", "Ember fa le cose da sola (fotogrammi, effetti, sottotitoli, suoni, blocchi, segnaposti, impostazioni, estensioni) e dice cosa ha fatto; ↶ Annulla in Modifica video annulla le modifiche ai fotogrammi. Non crea mai risorse o personaggi: quelli li fai tu.", "Ember işleri kendisi yapar (kareler, efektler, altyazılar, sesler, bloklar, işaretler, ayarlar, eklentiler) ve ne yaptığını söyler; Videoyu düzenle'deki ↶ Geri al kare değişikliklerini geri alır. Asla varlık veya karakter yapmaz: onları sen yaparsın.", "Ember robi rzeczy sama (klatki, efekty, napisy, dźwięki, bloki, znaczniki, ustawienia, rozszerzenia) i mówi, co zrobiła; ↶ Cofnij w Edytuj wideo cofa zmiany klatek. Nigdy nie tworzy zasobów ani postaci: to robisz ty.", "Ember робить усе сама (кадри, ефекти, субтитри, звуки, блоки, мітки, налаштування, розширення) і каже, що зробила; ↶ Скасувати в «Редагувати відео» повертає зміни кадрів. Вона ніколи не створює ассети й персонажів: їх робиш ти.", "Ember mengerjakan sendiri (frame, efek, teks, suara, blok, penanda, pengaturan, ekstensi) lalu bilang apa yang dilakukannya; ↶ Urungkan di Edit video membatalkan perubahan frame. Ember tidak pernah membuat aset atau karakter: itu tugasmu.", "Ember tự làm (khung hình, hiệu ứng, phụ đề, âm thanh, khối, đánh dấu, cài đặt, tiện ích) và nói đã làm gì; ↶ Hoàn tác trong Sửa video lấy lại thay đổi khung hình. Ember không bao giờ tạo tài nguyên hay nhân vật: bạn tự làm.", "Si Ember mismo ang gumagawa (frames, effects, captions, tunog, blocks, markers, settings, extensions) at sinasabi kung ano ang ginawa; ibinabalik ng ↶ Undo sa Edit video ang mga pagbabago sa frames. Hindi ito gumagawa ng assets o characters: ikaw ang gumagawa noon.", "تقوم Ember بالأشياء بنفسها (الإطارات، المؤثرات، الترجمات، الأصوات، الكتل، العلامات، الإعدادات، الإضافات) وتقول ما فعلته؛ ↶ تراجع في تعديل الفيديو يعيد تغييرات الإطارات. لا تصنع أبدًا عناصر أو شخصيات: أنت من يصنعها.", "Ember खुद काम करती है (फ़्रेम, इफ़ेक्ट, कैप्शन, आवाज़ें, ब्लॉक, मार्कर, सेटिंग्स, एक्सटेंशन) और बताती है कि क्या किया; वीडियो एडिट में ↶ Undo फ़्रेम के बदलाव वापस लेता है। यह कभी एसेट या किरदार नहीं बनाती: वे तुम बनाते हो।", "Emberは自分で作業します（フレーム、エフェクト、字幕、音、ブロック、マーカー、設定、拡張機能）。何をしたかも教えてくれます。動画を編集の ↶ 元に戻す でフレームの変更を戻せます。アセットやキャラクターは作りません：それはあなたが作ります。", "Ember는 직접 해 (프레임, 효과, 자막, 소리, 블록, 마커, 설정, 확장 기능) 그리고 뭘 했는지 말해줘. 비디오 편집의 ↶ 실행 취소로 프레임 변경을 되돌릴 수 있어. 에셋이나 캐릭터는 절대 안 만들어: 그건 네가 만들어.", "Ember 会自己动手（帧、特效、字幕、声音、积木、标记、设置、扩展）并告诉你做了什么；编辑视频里的 ↶ 撤销可以撤回帧的改动。它从不制作素材或角色：那些由你来做。"]}); /* 🔥 Ember (AI), v11.06 */
+      Object.assign(I18N_T, {"Free brains with no key: E-3p (kind), R-s9 (sassy) and N-a1 (mean). They are Flamey's scripts, not a real AI: video ideas and simple commands.": ["Cerebros gratis sin clave: E-3p (amable), R-s9 (descarada) y N-a1 (mala). Son scripts de Flamey, no una IA de verdad: ideas para videos y órdenes sencillas.", "Δωρεάν μυαλά χωρίς κλειδί: E-3p (ευγενικό), R-s9 (αναιδές) και N-a1 (κακό). Είναι σενάρια του Flamey, όχι αληθινή ΤΝ: ιδέες για βίντεο και απλές εντολές.", "Бесплатные мозги без ключа: E-3p (добрая), R-s9 (дерзкая) и N-a1 (злая). Это скрипты Flamey, а не настоящий ИИ: идеи для видео и простые команды.", "Cérebros grátis sem chave: E-3p (gentil), R-s9 (atrevida) e N-a1 (malvada). São scripts do Flamey, não uma IA de verdade: ideias de vídeo e comandos simples.", "Cerveaux gratuits sans clé : E-3p (gentille), R-s9 (insolente) et N-a1 (méchante). Ce sont des scripts de Flamey, pas une vraie IA : idées de vidéos et commandes simples.", "Kostenlose Gehirne ohne Schlüssel: E-3p (nett), R-s9 (frech) und N-a1 (gemein). Das sind Flameys Skripte, keine echte KI: Videoideen und einfache Befehle.", "Cervelli gratis senza chiave: E-3p (gentile), R-s9 (sfacciata) e N-a1 (cattiva). Sono script di Flamey, non una vera IA: idee per video e comandi semplici.", "Anahtarsız ücretsiz beyinler: E-3p (nazik), R-s9 (şımarık) ve N-a1 (kaba). Bunlar Flamey'nin betikleri, gerçek bir yapay zekâ değil: video fikirleri ve basit komutlar.", "Darmowe mózgi bez klucza: E-3p (miła), R-s9 (bezczelna) i N-a1 (wredna). To skrypty Flameya, nie prawdziwa SI: pomysły na filmy i proste polecenia.", "Безкоштовні мізки без ключа: E-3p (добра), R-s9 (зухвала) і N-a1 (зла). Це скрипти Flamey, а не справжній ШІ: ідеї для відео й прості команди.", "Otak gratis tanpa kunci: E-3p (baik), R-s9 (nyolot) dan N-a1 (jahat). Ini skrip buatan Flamey, bukan AI sungguhan: ide video dan perintah sederhana.", "Bộ não miễn phí không cần khóa: E-3p (tử tế), R-s9 (láo) và N-a1 (xấu tính). Đây là kịch bản của Flamey, không phải AI thật: ý tưởng video và lệnh đơn giản.", "Libreng utak na walang key: E-3p (mabait), R-s9 (pilosopo) at N-a1 (masama). Mga script ito ni Flamey, hindi tunay na AI: mga ideya sa video at simpleng utos.", "أدمغة مجانية بلا مفتاح: E-3p (لطيفة)، R-s9 (وقحة) وN-a1 (شريرة). إنها نصوص برمجية من Flamey وليست ذكاءً اصطناعيًا حقيقيًا: أفكار فيديو وأوامر بسيطة.", "बिना कुंजी के मुफ़्त दिमाग: E-3p (दयालु), R-s9 (नखरेबाज़) और N-a1 (बदतमीज़)। ये Flamey की स्क्रिप्ट हैं, असली AI नहीं: वीडियो के आइडिया और आसान आदेश।", "キーなしの無料ブレイン：E-3p（やさしい）、R-s9（生意気）、N-a1（いじわる）。本物のAIではなくFlameyのスクリプトです：動画のアイデアと簡単なコマンド。", "키 없는 무료 두뇌: E-3p (친절), R-s9 (건방짐), N-a1 (못됨). 진짜 AI가 아니라 Flamey의 스크립트야: 영상 아이디어와 간단한 명령.", "无需密钥的免费大脑：E-3p（友善）、R-s9（傲娇）和 N-a1（刻薄）。它们是 Flamey 写的脚本，不是真正的 AI：提供视频点子和简单指令。"]}); /* Ember free brains, v11.07 */
       const LANGS = [["en", "English"], ["es", "Español"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["tr", "Türkçe"], ["pl", "Polski"], ["id", "Bahasa Indonesia"], ["vi", "Tiếng Việt"], ["fil", "Filipino"], ["el", "Ελληνικά"], ["ru", "Русский"], ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"]];
       const LCODES = ["es", "el", "ru", "pt", "fr", "de", "it", "tr", "pl", "uk", "id", "vi", "fil", "ar", "hi", "ja", "ko", "zh"]; /* the order of the words in I18N_T */
       /* 🎬 Separate Videos (v9.78) */
