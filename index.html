@@ -1272,7 +1272,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.25</div>
+      <div id="studiover">Version 11.26</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -25915,6 +25915,164 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         e.at = at === "under" ? 0 : at || 0;
         return e;
       }
+      /* Flamey's faces (v11.26): the first is his usual smile */
+      const FLX_EMO = ["Happy", "Big smile", "Laughing", "Sad", "Crying", "Angry", "Surprised", "Scared", "Love", "Wink", "Sleepy", "Confused", "Shy", "Annoyed", "Determined", "Cool", "Sick", "Silly"];
+      function flxFace(x, w, h, f) {
+        const N = "#2a1f5c", ex = [w * 0.4, w * 0.6], ey = h * 0.56, my = h * 0.66, cx = w / 2;
+        x.save();
+        x.strokeStyle = x.fillStyle = N;
+        x.lineWidth = 3;
+        x.lineCap = x.lineJoin = "round";
+        const P = (fn) => {
+          x.beginPath();
+          fn();
+          x.stroke();
+        };
+        const F = (fn, col) => {
+          x.beginPath();
+          fn();
+          if (col) x.fillStyle = col;
+          x.fill();
+          x.fillStyle = N;
+        };
+        const line = (ax, ay, bx, by) => P(() => (x.moveTo(ax, ay), x.lineTo(bx, by)));
+        const stickEyes = (t, b) => ex.forEach((px) => line(px, ey - (t || 4), px, ey + (b || 4)));
+        const dotEyes = (r) => ex.forEach((px) => F(() => x.arc(px, ey, r || 3.2, 0, 7)));
+        const arcEyes = (up) => ex.forEach((px) => P(() => (up ? x.arc(px, ey + 3, 5, Math.PI + 0.3, -0.3) : x.arc(px, ey - 3, 5, 0.3, Math.PI - 0.3))));
+        const smile = (r, y) => P(() => x.arc(cx, y || my, r || 9, 0.35, Math.PI - 0.35));
+        const frown = (r) => P(() => x.arc(cx, my + 9, r || 8, Math.PI + 0.45, -0.45));
+        const brows = (inner, outer) =>
+          ex.forEach((px, i) => {
+            const s = i ? -1 : 1;
+            line(px - s * 6, ey - 9 - (outer || 0), px + s * 1, ey - 9 - (inner || 0));
+          });
+        const blush = () => ex.forEach((px, i) => F(() => x.ellipse(px + (i ? 7 : -7), ey + 9, 5, 3, 0, 0, 7), "rgba(255,110,150,0.65)"));
+        const tear = (px, y, l) => F(() => (x.moveTo(px, y), x.quadraticCurveTo(px + 4, y + l * 0.7, px, y + l), x.quadraticCurveTo(px - 4, y + l * 0.7, px, y)), "#bfe7ff");
+        switch (f) {
+          case "Happy":
+            stickEyes();
+            smile();
+            break;
+          case "Big smile":
+            stickEyes();
+            F(() => (x.moveTo(cx - 11, my - 1), x.arc(cx, my - 1, 11, 0, Math.PI), x.closePath()));
+            F(() => x.ellipse(cx, my + 6, 5, 3, 0, 0, Math.PI), "#ff7a95");
+            break;
+          case "Laughing":
+            ex.forEach((px, i) => { const d = i ? -4 : 4; P(() => (x.moveTo(px - d, ey - 4), x.lineTo(px + d, ey), x.lineTo(px - d, ey + 4))); });
+            F(() => (x.moveTo(cx - 12, my - 2), x.arc(cx, my - 2, 12, 0, Math.PI), x.closePath()));
+            F(() => x.ellipse(cx, my + 6, 6, 3.5, 0, 0, Math.PI), "#ff7a95");
+            tear(ex[0] - 9, ey - 2, 7);
+            tear(ex[1] + 9, ey - 2, 7);
+            break;
+          case "Sad":
+            stickEyes(3, 4);
+            brows(4, -2);
+            frown();
+            break;
+          case "Crying":
+            arcEyes(false);
+            brows(4, -2);
+            frown(9);
+            ex.forEach((px) => tear(px, ey + 3, 16));
+            break;
+          case "Angry":
+            stickEyes(2, 4);
+            brows(-4, 3);
+            P(() => (x.moveTo(cx - 9, my + 4), x.lineTo(cx - 3, my + 1), x.lineTo(cx + 3, my + 4), x.lineTo(cx + 9, my + 1)));
+            break;
+          case "Surprised":
+            ex.forEach((px) => P(() => x.arc(px, ey, 4.5, 0, 7)));
+            dotEyes(1.8);
+            brows(4, 4);
+            P(() => x.ellipse(cx, my + 3, 5, 7, 0, 0, 7));
+            break;
+          case "Scared":
+            ex.forEach((px) => P(() => x.arc(px, ey, 5, 0, 7)));
+            dotEyes(1.4);
+            brows(5, 0);
+            P(() => {
+              x.moveTo(cx - 11, my + 4);
+              for (let k = 1; k <= 6; k++) x.lineTo(cx - 11 + k * 3.7, my + 4 + (k % 2 ? -3 : 0));
+            });
+            F(() => (x.moveTo(w * 0.78, h * 0.44), x.quadraticCurveTo(w * 0.82, h * 0.5, w * 0.78, h * 0.52), x.quadraticCurveTo(w * 0.74, h * 0.5, w * 0.78, h * 0.44)), "#bfe7ff");
+            break;
+          case "Love":
+            ex.forEach((px) => F(() => {
+              x.moveTo(px, ey + 5);
+              x.bezierCurveTo(px - 9, ey - 1, px - 5, ey - 8, px, ey - 3);
+              x.bezierCurveTo(px + 5, ey - 8, px + 9, ey - 1, px, ey + 5);
+            }, "#ff3d6e"));
+            smile(9);
+            blush();
+            break;
+          case "Wink":
+            line(ex[0], ey - 4, ex[0], ey + 4);
+            P(() => x.arc(ex[1], ey + 3, 5, Math.PI + 0.3, -0.3));
+            P(() => x.arc(cx + 2, my - 2, 9, 0.2, Math.PI - 0.6));
+            break;
+          case "Sleepy":
+            ex.forEach((px) => line(px - 5, ey + 1, px + 5, ey + 1));
+            P(() => x.ellipse(cx, my + 3, 3, 4, 0, 0, 7));
+            x.font = "bold 13px Gaegu, Comic Sans MS, sans-serif";
+            x.fillText("z", w * 0.68, h * 0.42);
+            x.font = "bold 9px Gaegu, Comic Sans MS, sans-serif";
+            x.fillText("z", w * 0.76, h * 0.36);
+            break;
+          case "Confused":
+            stickEyes(4, 4);
+            line(ex[0] - 6, ey - 9, ex[0] + 2, ey - 11);
+            line(ex[1] - 2, ey - 8, ex[1] + 6, ey - 8);
+            P(() => (x.moveTo(cx - 9, my + 3), x.quadraticCurveTo(cx - 4, my - 1, cx, my + 3), x.quadraticCurveTo(cx + 4, my + 7, cx + 9, my + 2)));
+            break;
+          case "Shy":
+            arcEyes(false);
+            blush();
+            smile(5, my + 1);
+            break;
+          case "Annoyed":
+            ex.forEach((px) => (line(px - 5, ey - 1, px + 5, ey - 1), F(() => x.arc(px, ey + 1, 2.4, 0, Math.PI))));
+            line(cx - 7, my + 3, cx + 7, my + 3);
+            break;
+          case "Determined":
+            stickEyes(3, 4);
+            brows(-3, 2);
+            P(() => (x.moveTo(cx - 9, my + 2), x.quadraticCurveTo(cx, my + 6, cx + 9, my - 1)));
+            break;
+          case "Cool":
+            F(() => {
+              x.moveTo(ex[0] - 9, ey - 5);
+              x.lineTo(ex[1] + 9, ey - 5);
+              x.lineTo(ex[1] + 7, ey + 4);
+              x.quadraticCurveTo(ex[1], ey + 7, ex[1] - 6, ey + 3);
+              x.lineTo(ex[0] + 6, ey + 3);
+              x.quadraticCurveTo(ex[0], ey + 7, ex[0] - 7, ey + 4);
+              x.closePath();
+            }, "#1a1240");
+            line(ex[0] - 2, ey - 2, ex[0] + 2, ey - 2);
+            P(() => x.arc(cx + 2, my - 1, 8, 0.25, Math.PI - 0.9));
+            break;
+          case "Sick":
+            ex.forEach((px) => (line(px - 4, ey - 4, px + 4, ey + 4), line(px + 4, ey - 4, px - 4, ey + 4)));
+            P(() => {
+              x.moveTo(cx - 10, my + 3);
+              for (let k = 1; k <= 4; k++) x.quadraticCurveTo(cx - 10 + k * 5 - 2.5, my + (k % 2 ? 0 : 6), cx - 10 + k * 5, my + 3);
+            });
+            ex.forEach((px, i) => F(() => x.ellipse(px + (i ? 8 : -8), ey + 9, 6, 4, 0, 0, 7), "rgba(110,210,110,0.7)"));
+            break;
+          case "Silly":
+            dotEyes(2.6);
+            F(() => x.arc(ex[1] + 1, ey - 1, 1, 0, 7), "#fff");
+            smile(9);
+            F(() => (x.moveTo(cx - 5, my + 7), x.quadraticCurveTo(cx - 5, my + 17, cx + 1, my + 16), x.quadraticCurveTo(cx + 6, my + 15, cx + 5, my + 6)), "#ff7a95");
+            P(() => (x.moveTo(cx - 5, my + 7), x.quadraticCurveTo(cx - 5, my + 17, cx + 1, my + 16), x.quadraticCurveTo(cx + 6, my + 15, cx + 5, my + 6)));
+            break;
+          default:
+            stickEyes();
+            smile();
+        }
+        x.restore();
+      }
       function flxMakeRig(kind) {
         const nm = { man: "Man", stick: "Stickman", flamey: "Flamey" }[kind],
           r = newBlankRig(nm + (RIGS.some((q) => q.name === nm) ? " " + (RIGS.length + 1) : "")),
@@ -25955,7 +26113,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
              up through him to the top of his flame */
           r.extra = flxSkel({ names, body: 124, bw: 1, bc: "#2a1f5c", sh: 0.45, arm0: 8, ua: 50, fa: 44, aw: 6, ac: "#2a1f5c", sx: 60, ul: 50, ll: 44, lw: 6, lc: "#2a1f5c", hx: 0, leg0: 14 });
           r.extra.find((q) => q.id === "body").invisible = true;
-          flxPiece(r, "Flamey", "body", 128, 160, (x, w, h) => {
+          /* v11.26 (Flamey: "make flamey have more emotions"): his body piece has a look per emotion (FLX_EMO, flxFace); pick one with the look pictures in Rigs or per frame in Edit video */
+          const flBody = (face) => (x, w, h) => {
             const body = (k) => {
               x.beginPath();
               x.moveTo(w / 2, h * 0.04 + (1 - k) * h * 0.2);
@@ -25977,18 +26136,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             body(0.72);
             x.fill();
             x.stroke();
-            x.strokeStyle = x.fillStyle = "#2a1f5c";
-            x.lineWidth = 3;
-            [w * 0.4, w * 0.6].forEach((px) => {
-              x.beginPath();
-              x.moveTo(px, h * 0.52);
-              x.lineTo(px, h * 0.6);
-              x.stroke();
-            });
-            x.beginPath();
-            x.arc(w / 2, h * 0.66, 9, 0.35, Math.PI - 0.35);
-            x.stroke();
-          }, "under").oa = -32; /* behind the arms and legs, so they show when raised; the ✥ sits inside the bottom of his body */
+            flxFace(x, w, h, face);
+          };
+          const fp = flxPiece(r, "Flamey", "body", 128, 160, flBody(FLX_EMO[0]), "under");
+          fp.oa = -32; /* behind the arms and legs, so they show when raised; the ✥ sits inside the bottom of his body */
+          fp.looks = FLX_EMO.map((f) => {
+            const c = mk2(256, 320), x = c.getContext("2d");
+            x.scale(2, 2);
+            flBody(f)(x, 128, 160);
+            return { cv: c, u: c.toDataURL(), n: f };
+          });
+          fp.img = fp.looks[0];
         }
         r.pose = { a: PA(), rot: 0, dx: 0, dy: 0 };
         r.extra.forEach((e) => (r.pose.a[e.id] = r.pose.a[e.id] || 0));
