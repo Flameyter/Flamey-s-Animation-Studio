@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.13</div>
+      <div id="studiover">Version 11.14</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -31259,7 +31259,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         "Talk casually and keep replies short (1-4 sentences) unless asked for more. Answer in the language the person writes in.\n\n" +
         "You don't do things in the studio for the person: everything there (frames, effects, captions, sounds, markers, settings, blocks, extensions) they can do themselves, and they want to. " +
         "Your job is ideas, answers and help: video ideas, story and timing tips, explaining how to do something step by step (which page, which button), and spotting problems. " +
-        "Call `look` when you need the project's state (it also returns your saved memories) and `read_page` to see the page that is open, so your steps match what they see. " +
+        "Call `look` when you need the project's state (it also returns your saved memories), `frame_info` for what is on one frame, `read_page` to see the page that is open, and `search_help` to find how the studio does something, so your steps match what they see. " +
         "Use `list_blocks` when they ask about blocks, then explain which blocks to use; they place them themselves.\n\n" +
         "THE BIG RULE: never make what Flamey makes himself (assets, characters, rigs, pictures, voices, songs). You can only look and talk anyway.\n\n" +
         "Studio facts: frames count from 1. In blocks, x and y have 0,0 in the middle of the stage, x goes right and y goes up. " +
@@ -31273,6 +31273,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         aiT("look", "The project's state: name, size, FPS, frames, current frame and page, layers, asset and character names, effects, sounds, markers, block scripts, extensions, pages, and your saved memories."),
         aiT("read_page", "The words, buttons and boxes on the page that is open now (or another page by its id).", { page: { type: "string", description: "page id, e.g. edit, effects, audio; empty = the open one" } }),
         aiT("list_blocks", "List block types: their id, category, shape, words (%1 %2 = inputs) and inputs [type, default, menu].", { category: { type: "string", description: "empty = categories only" } }),
+        aiT("search_help", "Search the studio's Instructions page. Returns the best matching lines and their section, so your steps use the real button names.", { query: { type: "string" } }, ["query"]),
+        aiT("frame_info", "What is on one frame: each layer's assets, characters and texts, whether it has a drawing or Tween, and the effects, markers and sounds there.", { frame: { type: "integer", description: "from 1; empty = the current frame" } }),
         aiT("remember", "Save a short note for future chats.", { note: { type: "string" } }, ["note"]),
         aiT("forget", "Delete a saved note by its number (from 1).", { number: { type: "integer" } }, ["number"]),
       ];
@@ -31373,6 +31375,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           case "list_blocks":
             if (!EXI.includes("blocks")) return "The 🧱 Blocks extension isn't added (they can add it on the Extensions page).";
             return aiBlocks(a.category);
+          case "search_help": {
+            const L = aiHelp(a.query, 6);
+            return L.length ? JSON.stringify(L.map((x) => ({ section: x.sec, text: x.txt.slice(0, 600) }))) : "Nothing in the Instructions matches.";
+          }
+          case "frame_info":
+            return JSON.stringify(aiFrame(a.frame != null ? Math.round(aiNum(a.frame, cur + 1)) - 1 : cur));
           case "remember": {
             const s = String(a.note || "").trim().slice(0, 300);
             if (!s) return "Nothing to remember.";
@@ -31573,6 +31581,86 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       /* what each model says. Returns a list of steps: { t: text } shown one after another (with a little pause),
          { title } = names the chat (out loud), { secret } = names the chat without saying so. */
+      /* v11.14 (Flamey: add MORE things): more for every brain. Everything here only answers or suggests; nothing
+         changes the project. */
+      const aiStopW = new Set("a an the to of in on and or is are i my me how do can you what where it for with this that does make".split(" "));
+      const aiWords = (x) => String(x).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 1 && !aiStopW.has(w));
+      /* the Instructions page, searched by words: the best lines with the section they're in */
+      function aiHelp(q, n) {
+        const SYN = { sound: "audio", music: "audio", song: "audio", rain: "weather", snow: "weather", storm: "weather", fog: "weather", draw: "assets", character: "rigs", bone: "rigs", joint: "rigs", video: "export", save: "export", download: "export", text: "text", word: "text", move: "camera", zoom: "camera", shake: "shake", colour: "background", color: "background", sky: "background" },
+          base = aiWords(q).map((w) => w.replace(/(ing|es|s)$/, "")),
+          want = [...new Set(base.concat(base.map((w) => SYN[w]).filter(Boolean)))];
+        if (!want.length) return [];
+        const rows = [];
+        document.querySelectorAll(".v-instructions details").forEach((d) => {
+          const sec = (d.querySelector("summary") || { textContent: "" }).textContent.trim();
+          d.querySelectorAll("li, .lbl").forEach((li) => {
+            const txt = li.textContent.replace(/\s+/g, " ").trim(),
+              lead = aiWords((li.querySelector("b") || { textContent: "" }).textContent).map((w) => w.replace(/(ing|es|s)$/, "")),
+              have = aiWords(sec + " " + txt).map((w) => w.replace(/(ing|es|s)$/, ""));
+            let sc = 0;
+            want.forEach((w) => {
+              if (have.includes(w)) sc += 2;
+              else if (w.length > 3 && have.some((h) => h.startsWith(w) || w.startsWith(h))) sc += 1;
+            });
+            if (aiWords(sec).some((h) => want.includes(h.replace(/(ing|es|s)$/, "")))) sc += 2;
+            if (lead.some((h) => want.includes(h))) sc += 3;
+            if (sc > 0) rows.push({ sec, txt, sc: sc / (1 + txt.length / 1500) });
+          });
+        });
+        return rows.sort((a, b) => b.sc - a.sc).slice(0, n || 2);
+      }
+      /* what is on one frame (names only) */
+      function aiFrame(i) {
+        i = Math.max(0, Math.min(frames.length - 1, i));
+        const o = { frame: i + 1, layers: [] };
+        LAY.forEach((L) => {
+          const f = L.k[i];
+          if (!f) return;
+          const things = (f.items || []).map((it) => (it.rig ? "🧍 " + (it.rig.n || it.rig.name || "character") : "🖼 " + ((assets[it.a] && assets[it.a].n) || "asset"))),
+            txt = (f.texts || []).map((t) => "🔤 " + String(t.s).slice(0, 40));
+          if (things.length || txt.length || f.layer || f.v) o.layers.push({ layer: L.n, things: things.concat(txt), drawing: !!(f.layer || f.v), tween: !!f.tw });
+        });
+        o.effects = FX.filter((f) => f.start <= i && f.end >= i).map((f) => f.t);
+        o.markers = MARK.filter((q) => q.f === i).map((q) => q.n);
+        o.sounds_starting = AUD.filter((a) => a.start === i).map((a) => a.n);
+        return o;
+      }
+      const AI_JOKE = [
+        "Why did the animator break up with the timeline? Too many keyframes of the past.",
+        "My stickman went to the gym. Now he's a slightly thicker stickman.",
+        "Why don't frames ever argue? They always see things one at a time.",
+        "I tried to animate a ghost, but it kept going see-through.",
+        "What does a flame say on its birthday? Let's get lit! (Responsibly.)",
+        "My character asked for more frames. I said: in this economy?",
+        "Onion skin: the only onion that makes animators cry for a different reason.",
+        "Why was the rig so calm? It had a good backbone.",
+      ];
+      const AI_TIP = [
+        "Squash and stretch: squish a ball when it lands and stretch it when it falls. It looks alive straight away.",
+        "Anticipation: before a big move, go a little the other way first (crouch before the jump).",
+        "Ease in and out: put more frames near the start and end of a move and fewer in the middle.",
+        "Hold the pose: after a big action, keep the pose still for a few frames so people can read it.",
+        "Turn on Onion skin to see the frame before while you draw. Smooth moves get much easier.",
+        "Use 📍 markers for the big moments (punch, jump, joke) so you can jump between them while editing.",
+        "Overlapping action: hair, tails and capes stop a frame or two after the body stops.",
+        "Timing beats drawing: the same drawings at a different FPS feel completely different. Try 8 vs 12 vs 24.",
+        "Arcs: arms, heads and thrown things move in curves, not straight lines.",
+        "Keep the camera still unless it means something. A shake only hits hard if the camera was calm before.",
+        "Sound sells it: a little whoosh on a fast move makes it feel twice as fast.",
+        "Save a copy before a big change: 💾 Save the project as a file.",
+      ];
+      const AI_TITLE = { a: ["The", "Operation", "Return of the", "Attack of the", "Day of the", "Night of the", "Revenge of the", "Legend of the"], b: ["Lost", "Angry", "Tiny", "Last", "Glitchy", "Flaming", "Sleepy", "Secret", "Wobbly", "Upside-Down"], c: ["Frame", "Stickman", "Cloud", "Pencil", "Drop", "Loop", "Robot", "Pizza", "Dragon", "Rig"] };
+      const AI_CHAR = { a: ["Sparky", "Drip", "Pixel", "Bolt", "Mochi", "Scribble", "Ember", "Blip", "Noodle", "Fizz", "Gloop", "Chip"], b: ["the Brave", "the Confused", "McFrame", "the Third", "Jr.", "from Next Door", "the Speedy", "the Sleepy"] };
+      const AI_THUMB = ["a giant shocked face with a red arrow pointing at something tiny", "the main character mid-jump with motion lines and a bright yellow background", "two characters face to face with a VS in the middle", "a close-up of the funniest frame with big outlined text", "the scene right before something goes wrong, with ??? in big letters"];
+      const AI_HYPE = ["You've got this! One frame at a time.", "Every great animator started with a bouncing ball. Keep going!", "Your next video is going to be your best one yet.", "Small steps: finish one shot today. That's a win.", "Remember why you started: because making stuff is fun!"];
+      const aiLen = () => vidLenText().replace(/^🎞\s*Video length:\s*/, "");
+      const aiRate = () => {
+        const f = frames.length,
+          sc = Math.min(10, 2 + Math.min(4, f / 30) + Math.min(2, FX.length) + Math.min(1, AUD.length) + Math.min(1, MARK.length / 2));
+        return { sc: Math.round(sc), f };
+      };
+      const aiTell = (L) => L.map((x) => "• " + x.txt.slice(0, 280) + (x.sec ? " (" + x.sec.replace(/^[^\p{L}]+/u, "") + ")" : "")).join("\n");
       async function aiLocal(t, m) {
         const me = aiUser(),
           s = t.toLowerCase(),
@@ -31636,6 +31724,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           }
           return out;
         }
+        /* v11.14: more ideas: titles, character names, thumbnails */
+        if (/\b(title|name)\b.*\b(video|for)\b|\bcharacter name\b|\bname (for|of) (a|my) character\b|\bthumbnail\b/.test(s) && !/\bchat\b/.test(s)) {
+          if (m === "rs9" && !aiPlease(t)) {
+            AI.wait = { k: "please", text: t };
+            say("Say please. I'm not your servant.");
+            return out;
+          }
+          let x;
+          if (/thumbnail/.test(s)) x = "Thumbnail idea: " + aiPick(AI_THUMB) + ".";
+          else if (/character/.test(s)) x = "Character name: " + aiPick(AI_CHAR.a) + " " + aiPick(AI_CHAR.b) + ".";
+          else x = "Video title: " + aiPick(AI_TITLE.a) + " " + aiPick(AI_TITLE.b) + " " + aiPick(AI_TITLE.c) + ".";
+          if (m === "na1") say(aiPick(["Title: Untitled. Character: Bob. Thumbnail: black square. You're welcome.", "Name it \"Video 1 FINAL final (2)\".", "Call it Gerald. Everything is Gerald."]));
+          else say(m === "e3p" ? "Ooh, fun! " + x : x + " That one's mine, by the way.");
+          return out;
+        }
         if (wantIdea) {
           if (m === "rs9" && !aiPlease(t)) {
             AI.wait = { k: "please", text: t };
@@ -31658,6 +31761,103 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             name("Help with Ideas", true);
             say("Since you have your idea I came up with, label it as mine and let's name the chat: Help with Ideas.");
           }
+          return out;
+        }
+        /* how do I …: answers from the Instructions page */
+        if (/^(how|where)\b|\bhow (do|can|to)\b|\bwhere is\b|\bwhat does\b/.test(s) && !/\bhow (many|long|are you)\b/.test(s)) {
+          if (m === "rs9" && !aiPlease(t)) {
+            AI.wait = { k: "please", text: t };
+            say("Say please. I'm not your servant.");
+            return out;
+          }
+          const L = aiHelp(t, m === "e3p" ? 3 : 2);
+          if (m === "na1") {
+            say(aiPick(["Just press buttons until it works. That's what I do.", "Turn it off and on again.", "It's in Settings. (It's not in Settings.)", "Read the Instructions. I didn't."]));
+            return out;
+          }
+          if (!L.length) say(m === "e3p" ? "Hmm, I couldn't find that in the Instructions. Try other words, or open 📖 Instructions on the main menu." : "Not in the Instructions. Try other words.");
+          else say((m === "e3p" ? "Here's how! From the Instructions:\n" : "Fine. From the Instructions, since you asked nicely:\n") + aiTell(L));
+          return out;
+        }
+        if (/\b(joke|funny|make me laugh)\b/.test(s)) {
+          say(m === "na1" ? aiPick(["Your video. That's the joke.", "Knock knock. Who's there? Not me, I left."]) : aiPick(AI_JOKE) + (m === "rs9" ? " …Laugh. Now." : " 😄"));
+          return out;
+        }
+        if (/\b(tip|advice|better animat|improve|get better)\b/.test(s)) {
+          say(m === "na1" ? aiPick(["Tip: use more frames. Or fewer. Whatever.", "Tip: animate with your eyes closed. Builds character.", "Pro tip: don't."]) : (m === "e3p" ? "Animation tip: " : "Tip, free of charge: ") + aiPick(AI_TIP));
+          return out;
+        }
+        if (/\b(motivat|encourag|i can'?t do|give up|i'?m bad|i suck)\b/.test(s)) {
+          say(m === "e3p" ? aiPick(AI_HYPE) : m === "rs9" ? "Stop that. " + aiPick(AI_HYPE) : "Yeah, maybe give up. …Kidding. Mostly.");
+          return out;
+        }
+        if (/\b(how long|length)\b.*\b(video|it|animation)\b|\bvideo length\b/.test(s)) {
+          say(m === "na1" ? "About " + (3 + Math.floor(Math.random() * 90)) + " hours. Maybe minutes. I don't do math." : (m === "e3p" ? "Your video is " : "It's ") + aiLen() + ".");
+          return out;
+        }
+        if (/\bfps\b|\bframes per second\b/.test(s)) {
+          const fps = +$("fps").value || 8;
+          say(m === "na1" ? "Your FPS is " + (fps * 7 + 1) + ". Trust me." : "You're at " + fps + " FPS." + (m === "e3p" ? " Change it under the play buttons in Edit video, or in Settings." : ""));
+          return out;
+        }
+        if (/\b(what|which|list)\b.*\b(assets?|characters?|effects?|sounds?|markers?|layers?)\b/.test(s)) {
+          const k = (s.match(/\b(assets?|characters?|effects?|sounds?|markers?|layers?)\b/) || [""])[1].replace(/s$/, ""),
+            L = { asset: assets.map((a) => a.n), character: RIGS.map((r) => r.n || r.name), effect: FX.map((f) => f.t + " " + (f.start + 1) + "–" + (f.end + 1)), sound: AUD.map((a) => a.n), marker: MARK.map((q) => q.n + " @" + (q.f + 1)), layer: LAY.map((q) => q.n) }[k] || [];
+          if (m === "na1") say("You have " + (L.length + 5) + " " + k + "s. Their names are all Steve.");
+          else say(L.length ? (m === "e3p" ? "Your " + k + "s: " : "Your " + k + "s (I looked): ") + L.slice(0, 25).join(", ") + (L.length > 25 ? "…" : "") + "." : "You don't have any " + k + "s yet.");
+          return out;
+        }
+        if (/\bwhat('?s| is)? on (this|frame|the frame)\b|\bon this frame\b/.test(s)) {
+          const n0 = (t.match(/\d+/) || [])[0],
+            o = aiFrame(n0 ? +n0 - 1 : cur),
+            th = o.layers.flatMap((q) => q.things);
+          if (m === "na1") say("Frame " + o.frame + " has a banana on it. Probably.");
+          else say("Frame " + o.frame + ": " + (th.length ? th.join(", ") : "nothing placed") + (o.effects.length ? ". Effects: " + o.effects.join(", ") : "") + (o.markers.length ? ". Marker: " + o.markers.join(", ") : "") + ".");
+          return out;
+        }
+        if (/\b(rate|review|judge)\b.*\b(video|animation|project|it)\b/.test(s)) {
+          const r = aiRate();
+          if (m === "na1") say(aiPick(["2/10. Needs more Gerald.", "0/10, didn't watch.", "11/10. Just kidding. 3."]));
+          else
+            say(
+              (m === "e3p" ? "I'd give it " + r.sc + "/10 so far! " : r.sc + "/10. ") +
+                (r.f < 24 ? "It's short: more frames would give it room to breathe." : FX.length ? "Nice use of effects." : "Try an effect or two (Effects page).") +
+                (AUD.length ? "" : " A sound or music would help a lot."),
+            );
+          return out;
+        }
+        if (/\b(dice|die|roll)\b/.test(s)) {
+          const d = 1 + Math.floor(Math.random() * 6);
+          say(m === "na1" ? "I rolled a " + (d + 6) + "." : "🎲 " + d + "!");
+          return out;
+        }
+        if (/\b(coin|heads or tails|flip)\b/.test(s)) {
+          say(m === "na1" ? "It landed on its side. Again." : "🪙 " + aiPick(["Heads", "Tails"]) + "!");
+          return out;
+        }
+        if (/\bpick a number\b|\brandom number\b/.test(s)) {
+          const n1 = (t.match(/\d+/g) || []).map(Number),
+            hi = n1.length ? n1[n1.length - 1] : 100,
+            lo = n1.length > 1 ? n1[0] : 1;
+          say(m === "na1" ? "7. It's always 7." : String(lo + Math.floor(Math.random() * (Math.max(lo, hi) - lo + 1))) + "!");
+          return out;
+        }
+        if (/\bwhat (time|day|date)\b/.test(s)) {
+          const d = new Date();
+          say(m === "na1" ? "It's 2009. Why?" : /time/.test(s) ? "It's " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "." : "It's " + d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + ".");
+          return out;
+        }
+        if (/\b(what version|which version|version)\b/.test(s)) {
+          const v = $("studiover").textContent.trim();
+          say(m === "na1" ? "Version 1.0. Nothing changed since then." : "The studio is on " + v + ".");
+          return out;
+        }
+        if (/\b(compliment|am i (good|cool)|do you like me)\b/.test(s)) {
+          say(m === "e3p" ? aiPick(["You're a great animator, " + me + "!", "I like how you think!", "Your ideas are always fun."]) : m === "rs9" ? "You're… fine. Better than most users." : "No.");
+          return out;
+        }
+        if (/\b(bye|goodbye|see you|gn|good night)\b/.test(s)) {
+          say(m === "e3p" ? "Bye " + me + "! Have fun animating! 👋" : m === "rs9" ? "Finally. Bye." : "Don't come back. (Come back.)");
           return out;
         }
         /* questions */
@@ -31690,7 +31890,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return out;
         }
         if (/\b(help|what can you do)\b/.test(s)) {
-          say("Try: \"give me an idea\", \"how many frames\", \"name the chat …\"" + (m === "rs9" ? ", \"what page am I on\", \"what files do I have\". And say please." : "."));
+          say(
+            "Try: \"give me an idea\", \"a title for my video\", \"a character name\", \"a thumbnail idea\", \"how do I add sound\", \"give me a tip\", \"tell me a joke\", \"how long is my video\", \"what's on this frame\", \"what assets do I have\", \"rate my video\", \"roll a dice\", \"flip a coin\", \"name the chat …\"" +
+              (m === "rs9" ? ", \"what page am I on\", \"what files do I have\". And say please." : "."),
+          );
           return out;
         }
         if (/\bthank/.test(s)) {
@@ -31738,10 +31941,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (txt != null) e.textContent = txt;
         return e;
       };
-      const AI_TOOLWORD = { look: "👀 looked at the project", read_page: "📖 read the page", press: "👆 pressed", type: "⌨ typed", go_to: "🚪 opened", go_to_frame: "🎞 went to frame", add_frames: "➕ added frames", delete_frames: "🗑 deleted frames", set_fps: "⏱ set FPS", play: "▶ play", undo: "↶ undo", marker: "📍 marker", list_blocks: "🧱 looked at blocks", run_block: "🧱 ran", add_script: "🧱 added a script", delete_script: "🧱 deleted a script", extension: "🧩 extension", remember: "💭 remembered", forget: "💭 forgot" };
+      const AI_TOOLWORD = { look: "👀 looked at the project", read_page: "📖 read the page", press: "👆 pressed", type: "⌨ typed", go_to: "🚪 opened", go_to_frame: "🎞 went to frame", add_frames: "➕ added frames", delete_frames: "🗑 deleted frames", set_fps: "⏱ set FPS", play: "▶ play", undo: "↶ undo", marker: "📍 marker", list_blocks: "🧱 looked at blocks", run_block: "🧱 ran", add_script: "🧱 added a script", delete_script: "🧱 deleted a script", extension: "🧩 extension", remember: "💭 remembered", forget: "💭 forgot", search_help: "📖 searched the Instructions", frame_info: "🎞 looked at frame" };
       function aiToolLine(c) {
         const a = c.input || {},
-          v = a.button || a.page || a.type || a.id || a.note || (a.frame != null ? a.frame : "") || (a.count != null ? a.count + " " + (a.kind || "") : "") || (a.fps != null ? a.fps : "");
+          v = a.query || a.button || a.page || a.type || a.id || a.note || (a.frame != null ? a.frame : "") || (a.count != null ? a.count + " " + (a.kind || "") : "") || (a.fps != null ? a.fps : "");
         return (AI_TOOLWORD[c.name] || "⚙ " + c.name) + (v !== "" && v != null ? " " + String(v).slice(0, 40) : "");
       }
       function aiChatList(L) {
