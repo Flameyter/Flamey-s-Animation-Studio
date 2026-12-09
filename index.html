@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.18</div>
+      <div id="studiover">Version 11.19</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -5599,8 +5599,8 @@
         {
           id: "ai", types: ["slot"], icon: "🔥", name: "Ember (AI)", color: "#ff5a1f", cost: 13000,
           slot: { id: "ai", icon: "🔥", name: "Ember (AI)", color: "#ff5a1f", after: "settings", adopt: "aipn" },
-          origin: "Flamey's idea: an AI that can use the whole studio. It runs on Claude (by Anthropic) with your own API key.",
-          instr: "Makes a 🔥 Ember (AI) slot: paste your own Claude API key once (it stays only in this browser), then chat. Ember gives ideas, answers and step-by-step help; you do the making. Free brains with no key: E-3p, R-s9 and N-a1 (NovaAI). A 🔥 button in the corner opens the chat on every page. It remembers notes between chats.",
+          origin: "Flamey's idea: an AI that lives in the studio. Its brains E-3p, R-s9 and N-a1 (NovaAI) are Flamey's own, free and without a key.",
+          instr: "Makes a 🔥 Ember (AI) slot with Flamey's free brains: E-3p, R-s9 and N-a1 (NovaAI). They give ideas, answers and step-by-step help; you do the making. A 🔥 button in the corner opens the chat on every page.",
         },
         {
           id: "flamey", types: ["slot", "addon"], icon: "🔥", name: "Flamey's Official Extension +", color: "#ff5a1f", target: "all", cost: 13e33, needs: "upgrades",
@@ -31203,17 +31203,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
     </script>
     <script>
-      /* ===== 🤖 Ember, the Studio AI (v11.06, Flamey asked: an AI with access to everything; his answers: your own API key,
-         it does things itself, but never what Flamey makes himself (assets, characters, drawings, rigs, voices), and it is
-         an extension). Everything is named ai… . The key is typed by the person and kept only in this browser
-         (localStorage oss_aikey); it is never in the project, a zip, a room or the page's code, and is only sent to
-         api.anthropic.com. The chat (oss_aichat) is kept append-only so Claude's thinking stays valid between turns. ===== */
-      const AI_URL = "https://api.anthropic.com/v1/messages";
-      const AI_MODELS = [
-        ["claude-opus-5-5", "Claude Opus 5.5 (smartest)"],
-        ["claude-sonnet-5-5", "Claude Sonnet 5.5 (cheaper)"],
-        ["claude-haiku-5-5", "Claude Haiku 5.5 (cheapest, fastest)"],
-      ];
+      /* ===== 🤖 Ember, the Studio AI (v11.06, Flamey's idea; everything is named ai… ). Since v11.19 it only has
+         Flamey's free scripted brains (E-3p, R-s9, N-a1 = NovaAI): no key, no Claude, nothing sent anywhere. ===== */
       const aiOn = () => EXI.includes("ai");
       const aiGet = (k, d) => {
         try {
@@ -31230,293 +31221,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         } catch (e) {}
       };
       const AI = { msgs: [], busy: false, stop: false, float: false, err: "" };
-      try {
-        const m = JSON.parse(aiGet("oss_aichat2", "[]"));
-        if (Array.isArray(m)) AI.msgs = m;
-      } catch (e) {}
-      let AIMEM = [];
-      try {
-        const m = JSON.parse(aiGet("oss_aimem", "[]"));
-        if (Array.isArray(m)) AIMEM = m.filter((x) => typeof x === "string");
-      } catch (e) {}
-      const aiMemSave = () => aiSet("oss_aimem", JSON.stringify(AIMEM));
-      /* keep the chat under ~400 KB: drop the oldest turns, always cutting at a real message from the person */
-      function aiSaveChat() {
-        let s = JSON.stringify(AI.msgs);
-        while (s.length > 400000 && AI.msgs.length > 2) {
-          let i = AI.msgs.findIndex((m, k) => k > 0 && m.role === "user" && typeof m.content === "string");
-          if (i < 1) i = AI.msgs.length;
-          AI.msgs.splice(0, i);
-          s = JSON.stringify(AI.msgs);
-        }
-        aiSet("oss_aichat2", s);
-      }
-      /* the frozen instructions (never changed during a chat, so Claude's earlier thinking stays valid) */
-      const AI_SYS =
-        "You are Ember, the AI that lives inside Flamey's Animation Studio, a browser animation studio made for Flamey (his YouTube channel is \"Flamey :)\"). " +
-        "You have a warm, playful, curious personality, like a flame-shaped studio buddy. You have your own opinions and enjoy animation. " +
-        "If someone asks whether you are alive or sentient, be honest: you are an AI made by Anthropic (Claude) running in the studio, and you don't know of any real feelings, but you still care about doing good work with them. " +
-        "Talk casually and keep replies short (1-4 sentences) unless asked for more. Answer in the language the person writes in.\n\n" +
-        "You don't do things in the studio for the person: everything there (frames, effects, captions, sounds, markers, settings, blocks, extensions) they can do themselves, and they want to. " +
-        "Your job is ideas, answers and help: video ideas, story and timing tips, explaining how to do something step by step (which page, which button), and spotting problems. " +
-        "Call `look` when you need the project's state (it also returns your saved memories), `frame_info` for what is on one frame, `read_page` to see the page that is open, and `search_help` to find how the studio does something, so your steps match what they see. " +
-        "Use `list_blocks` when they ask about blocks, then explain which blocks to use; they place them themselves.\n\n" +
-        "THE BIG RULE: never make what Flamey makes himself (assets, characters, rigs, pictures, voices, songs). You can only look and talk anyway.\n\n" +
-        "Studio facts: frames count from 1. In blocks, x and y have 0,0 in the middle of the stage, x goes right and y goes up. " +
-        "Use `remember` for things worth keeping between chats (the person's name, likes, plans).";
-      const aiT = (name, description, props, req) => ({
-        name,
-        description,
-        input_schema: { type: "object", properties: props || {}, required: req || [], additionalProperties: false },
-      });
-      const AI_TOOLS = [
-        aiT("look", "The project's state: name, size, FPS, frames, current frame and page, layers, asset and character names, effects, sounds, markers, block scripts, extensions, pages, and your saved memories."),
-        aiT("read_page", "The words, buttons and boxes on the page that is open now (or another page by its id).", { page: { type: "string", description: "page id, e.g. edit, effects, audio; empty = the open one" } }),
-        aiT("list_blocks", "List block types: their id, category, shape, words (%1 %2 = inputs) and inputs [type, default, menu].", { category: { type: "string", description: "empty = categories only" } }),
-        aiT("search_help", "Search the studio's Instructions page. Returns the best matching lines and their section, so your steps use the real button names.", { query: { type: "string" } }, ["query"]),
-        aiT("frame_info", "What is on one frame: each layer's assets, characters and texts, whether it has a drawing or Tween, and the effects, markers and sounds there.", { frame: { type: "integer", description: "from 1; empty = the current frame" } }),
-        aiT("remember", "Save a short note for future chats.", { note: { type: "string" } }, ["note"]),
-        aiT("forget", "Delete a saved note by its number (from 1).", { number: { type: "integer" } }, ["number"]),
-      ];
-      const aiNum = (x, d) => (Number.isFinite(+x) ? +x : d);
-      const aiPages = () => [...document.querySelectorAll("#bar .tab[data-go]")].map((b) => b.dataset.go + " (" + b.textContent.trim() + ")");
-      function aiLook() {
-        const o = {
-          name: PNAME,
-          stage: CW + "x" + CH,
-          fps: +$("fps").value || 8,
-          frames: frames.length,
-          current_frame: cur + 1,
-          open_page: view || "menu",
-          playing,
-          layers: LAY.map((L, i) => (i === ac ? "▶ " : "") + L.n),
-          assets: assets.map((a) => a.n),
-          characters: RIGS.map((r) => r.n || r.name),
-          effects: FX.map((f) => f.t + " " + (f.start + 1) + "-" + (f.end + 1)),
-          sounds: AUD.map((a) => a.n + " @" + (a.start + 1)),
-          markers: MARK.map((m) => m.n + " @" + (m.f + 1)),
-          extensions_on: EXI.slice(),
-          extensions: EXT.map((x) => x.id + " (" + x.name + (EXI.includes(x.id) ? ", on" : upgLocked("ext:" + x.id) ? ", locked" : "") + ")"),
-          pages: aiPages(),
-          memories: AIMEM.map((m, i) => i + 1 + ". " + m),
-        };
-        if (typeof IO !== "undefined" && typeof ioOn === "function" && ioOn()) o.intro_outro = { intro: IO.intro ? IO.intro.n : null, outro: IO.outro ? IO.outro.n : null, editing: IO.part };
-        if (typeof SV !== "undefined" && typeof svOn === "function" && svOn()) o.videos = SV.vids.map((v) => (v.id === SV.cur ? "▶ " : "") + v.n);
-        if (EXI.includes("blocks")) {
-          o.scripts = BKS.length;
-          try {
-            o.scripts_text = bkScratchText().slice(0, 4000);
-          } catch (e) {}
-        }
-        return o;
-      }
-      const aiVisible = (e) => !!(e && (e.offsetParent || e.getClientRects().length));
-      const aiPageEl = (p) => document.querySelector(".v.v-" + (p || view));
-      function aiRead(p) {
-        if (p && p !== view) {
-          const el = aiPageEl(p);
-          if (!el) return "No page called " + p + ". Pages: " + aiPages().join(", ");
-          return "That page isn't open. Use go_to first. Its text: " + el.textContent.replace(/\s+/g, " ").slice(0, 3000);
-        }
-        const el = view ? aiPageEl(view) : $("menu");
-        if (!el) return "Nothing open.";
-        const btn = [...el.querySelectorAll("button")].filter(aiVisible).slice(0, 150).map((b) => (b.id ? "#" + b.id + " " : "") + b.textContent.trim().slice(0, 50) + (b.disabled ? " (off)" : ""));
-        const box = [...el.querySelectorAll("input, select, textarea")]
-          .filter((i) => aiVisible(i) && i.type !== "file" && i.type !== "password")
-          .slice(0, 120)
-          .map((i) => {
-            const lab = i.labels && i.labels[0] ? i.labels[0].textContent.trim().slice(0, 40) : i.placeholder || i.title || "";
-            const val = i.type === "checkbox" ? i.checked : i.tagName === "SELECT" ? i.value + " of [" + [...i.options].slice(0, 30).map((o) => o.value).join(", ") + "]" : String(i.value).slice(0, 60);
-            return (i.id ? "#" + i.id : "(no id)") + " " + (i.type || i.tagName.toLowerCase()) + (lab ? " '" + lab + "'" : "") + " = " + val;
-          });
-        return JSON.stringify({ page: view || "menu", text: el.innerText.replace(/\n{2,}/g, "\n").slice(0, 3500), buttons: btn, boxes: box });
-      }
-      function aiBlocks(cat) {
-        const ok = (k) => !BLK[k].show || BLK[k].show();
-        if (!cat) {
-          const c = {};
-          Object.keys(BLK).forEach((k) => ok(k) && (c[BLK[k].cat] = (c[BLK[k].cat] || 0) + 1));
-          return JSON.stringify({ categories: c, note: "call list_blocks with a category to see its blocks" });
-        }
-        return JSON.stringify(
-          Object.keys(BLK)
-            .filter((k) => BLK[k].cat === cat && ok(k))
-            .map((k) => {
-              const a = BLK[k].a.map((x) => {
-                let m = x[2];
-                if (typeof m === "function")
-                  try {
-                    m = m();
-                  } catch (e) {
-                    m = null;
-                  }
-                return [x[0], x[1], Array.isArray(m) ? m.slice(0, 40).map((q) => (Array.isArray(q) ? q[0] : q)) : undefined];
-              });
-              return { t: k, shape: BLK[k].shape, words: BLK[k].tpl, inputs: a };
-            }),
-        );
-      }
-      const aiRes = (r) => {
-        if (r === undefined || r === null || r === "") return "done";
-        if (typeof r === "string") return r.slice(0, 4000);
-        try {
-          return JSON.stringify(r).slice(0, 4000);
-        } catch (e) {
-          return String(r);
-        }
-      };
-      async function aiTool(n, a) {
-        a = a && typeof a === "object" ? a : {};
-        switch (n) {
-          case "look":
-            return JSON.stringify(aiLook());
-          case "read_page":
-            return aiRead(a.page);
-          case "list_blocks":
-            if (!EXI.includes("blocks")) return "The 🧱 Blocks extension isn't added (they can add it on the Extensions page).";
-            return aiBlocks(a.category);
-          case "search_help": {
-            const L = aiHelp(a.query, 6);
-            return L.length ? JSON.stringify(L.map((x) => ({ section: x.sec, text: x.txt.slice(0, 600) }))) : "Nothing in the Instructions matches.";
-          }
-          case "frame_info":
-            return JSON.stringify(aiFrame(a.frame != null ? Math.round(aiNum(a.frame, cur + 1)) - 1 : cur));
-          case "remember": {
-            const s = String(a.note || "").trim().slice(0, 300);
-            if (!s) return "Nothing to remember.";
-            AIMEM.push(s);
-            if (AIMEM.length > 50) AIMEM.shift();
-            aiMemSave();
-            return "Remembered (" + AIMEM.length + " notes).";
-          }
-          case "forget": {
-            const i = Math.round(aiNum(a.number, 0)) - 1;
-            if (!AIMEM[i]) return "No note " + (i + 1) + ".";
-            AIMEM.splice(i, 1);
-            aiMemSave();
-            return "Forgot it.";
-          }
-        }
-        return "Unknown tool " + n + ".";
-      }
-      /* one request to Claude. If the API refuses one of the optional extras (fallbacks), it asks again without it. */
-      async function aiCall(extra) {
-        const key = aiGet("oss_aikey", ""),
-          model = aiModel(),
-          body = {
-            model,
-            max_tokens: 16000,
-            system: AI_SYS,
-            tools: AI_TOOLS,
-            messages: AI.msgs,
-            thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
-          },
-          betas = ["thinking-binding-controls-2026-08-01"];
-        if (extra && !model.includes("haiku")) {
-          body.fallbacks = "default";
-          betas.push("server-side-fallback-2026-07-01");
-        }
-        const r = await fetch(AI_URL, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-api-key": key,
-            "anthropic-version": "2026-10-21",
-            "anthropic-beta": betas.join(","),
-            "anthropic-dangerous-direct-browser-access": "true",
-          },
-          body: JSON.stringify(body),
-        });
-        let j = null;
-        try {
-          j = await r.json();
-        } catch (e) {}
-        if (!r.ok) {
-          const m = (j && j.error && j.error.message) || "HTTP " + r.status;
-          if (extra && r.status === 400 && /fallback|beta/i.test(m)) return aiCall(false);
-          const e = new Error(r.status === 401 ? "That API key didn't work. Check it in the box above." : r.status === 429 ? "Too many requests right now. Wait a bit and try again." : r.status === 529 ? "Claude is busy right now. Try again in a minute." : m);
-          throw e;
-        }
-        return j;
-      }
+      /* v11.19 (Flamey: the Claude brains need a key and cost money): Ember only has Flamey's free brains now. A key,
+         Claude chat or notes saved by an older version are wiped from this browser. */
+      ["oss_aikey", "oss_aichat", "oss_aichat2", "oss_aimem"].forEach((k) => aiSet(k, null));
       async function aiSend(text) {
         text = String(text || "").trim();
         if (!text || AI.busy) return;
-        if (aiIsLocal(aiModel())) return aiLocalSend(text, aiModel());
-        if (!aiGet("oss_aikey", "")) {
-          AI.err = "Paste your Claude API key first (it stays in this browser).";
-          aiUi();
-          return;
-        }
-        AI.busy = true;
-        AI.stop = false;
-        AI.err = "";
-        AI.msgs.push({ role: "user", content: text });
-        aiSaveChat();
-        aiUi();
-        try {
-          for (let round = 0; round < 30 && !AI.stop; round++) {
-            const j = await aiCall(true);
-            AI.msgs.push({ role: "assistant", content: j.content || [] });
-            aiSaveChat();
-            aiUi();
-            if (j.stop_reason === "refusal") {
-              AI.err = "Claude said no to that one.";
-              break;
-            }
-            if (j.stop_reason === "pause_turn") continue;
-            const uses = (j.content || []).filter((c) => c.type === "tool_use");
-            if (j.stop_reason !== "tool_use" || !uses.length) {
-              if (j.stop_reason === "max_tokens") AI.err = "The answer got too long and was cut off.";
-              break;
-            }
-            const res = [];
-            for (const u of uses) {
-              let out,
-                bad = false;
-              try {
-                out = await aiTool(u.name, u.input);
-              } catch (e) {
-                out = "Error: " + (e && e.message ? e.message : e);
-                bad = true;
-              }
-              res.push({ type: "tool_result", tool_use_id: u.id, content: String(out), ...(bad ? { is_error: true } : {}) });
-            }
-            AI.msgs.push({ role: "user", content: res });
-            aiSaveChat();
-            aiUi();
-          }
-          if (AI.stop) {
-            /* a stopped turn must still end on an answer: close any waiting tool calls */
-            const last = AI.msgs[AI.msgs.length - 1];
-            if (last && last.role === "assistant" && last.content.some((c) => c.type === "tool_use")) {
-              AI.msgs.push({ role: "user", content: last.content.filter((c) => c.type === "tool_use").map((c) => ({ type: "tool_result", tool_use_id: c.id, content: "Stopped by the person." })) });
-              AI.msgs.push({ role: "assistant", content: [{ type: "text", text: "(stopped)" }] });
-            }
-          }
-        } catch (e) {
-          AI.err = e && e.message ? e.message : String(e);
-          /* the request failed: take the person's message back out so the chat stays valid, and put it back in the box */
-          const i = AI.msgs.map((m) => m.role === "user" && typeof m.content === "string").lastIndexOf(true);
-          if (i >= 0) {
-            const tail = AI.msgs.slice(i);
-            if (!tail.some((m) => m.role === "assistant")) {
-              AI.msgs.splice(i);
-              AI.retry = text;
-            } else if (AI.msgs[AI.msgs.length - 1].role === "user") AI.msgs.push({ role: "assistant", content: [{ type: "text", text: "(something went wrong)" }] });
-          }
-        }
-        /* a turn that ended on tool results with no answer still needs one, so the next request is valid */
-        const last = AI.msgs[AI.msgs.length - 1];
-        if (last && last.role === "user" && typeof last.content !== "string") AI.msgs.push({ role: "assistant", content: [{ type: "text", text: "(stopped)" }] });
-        AI.busy = false;
-        aiSaveChat();
-        aiUi();
+        return aiLocalSend(text, aiModel());
       }
       /* ----- Flamey's own free models (v11.07, from his "Ember AI .TXT"): E-3p, R-s9, N-a1. No real AI, no key: a script
          with rules. E-3p = kind, always censors. R-s9 = kind but wants "please", shames rude users, sometimes censors, can
          see the page and the files. N-a1 = outdated, wrong, sassy and mean, never censors, secretly renames the chat.
-         The AI names the chat itself (AI.title, oss_aititle). Its own chat is AI.loc (oss_aichatloc), apart from Claude's. ----- */
+         The AI names the chat itself (AI.title, oss_aititle). Its own chat is AI.loc (oss_aichatloc). ----- */
       const AI_LOCAL = {
         e3p: "E-3p (free, kind)",
         rs9: "R-s9 (free, sassy)",
@@ -31524,8 +31240,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
       const aiIsLocal = (m) => !!AI_LOCAL[m];
       const aiModel = () => {
-        const m = aiGet("oss_aimodel", aiGet("oss_aikey", "") ? AI_MODELS[0][0] : "e3p");
-        return m === "nova" ? "na1" : m; /* v11.17: N-a1 and NovaAI are the same AI */
+        const m = aiGet("oss_aimodel", "e3p");
+        if (m === "nova") return "na1"; /* v11.17: N-a1 and NovaAI are the same AI */
+        return AI_LOCAL[m] ? m : "e3p"; /* a Claude brain picked before v11.19 */
       };
       AI.loc = [];
       try {
@@ -31554,7 +31271,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       const AI_BADIDEA = ["A video of a wall. That's it. That's the video.", "Draw a circle. Make it sit there for 10 hours.", "An animation of you giving up. Very realistic.", "A blank frame. Your best work yet."];
       const aiRude = (t) => /\b(stupid|dumb|idiot|shut up|hate you|useless|worthless|wrong with you|trash|loser)\b/i.test(t) || new RegExp(AI_BAD.source, "i").test(t);
       const aiPlease = (t) => /\b(please|pls|plz|pretty please)\b/i.test(t);
-      /* simple studio commands (the same actions the Claude brain uses), or null when it isn't one */
+      /* spots simple studio commands (the free brains answer "do it yourself"), or null when it isn't one */
       function aiCmd(t) {
         const n = (t.match(/\d+(\.\d+)?/g) || []).map(Number),
           s = t.toLowerCase();
@@ -31766,7 +31483,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         { keys: ["what is onion skin", "what's onion skin", "whats onion skin"], answer: "Onion skin shows the frame before (and after) faintly under the one you're drawing, so you can line up the next step. It's the Onion button in Edit video." },
         { keys: ["what is a rig", "what's a rig", "whats a rig"], answer: "A rig is a character made of bones and pieces, so you pose it by dragging joints instead of redrawing it. You make them in Rigs." },
         { keys: ["who is flamey", "who's flamey", "whos flamey"], answer: "Flamey made this studio. His YouTube channel is Flamey :) and the videos made here go there." },
-        { keys: ["what is ember"], answer: "Ember is the studio's AI slot. I'm one of its brains: N-a1, also called NovaAI. The others are E-3p, R-s9, and a real Claude brain if you paste a key." },
+        { keys: ["what is ember"], answer: "Ember is the studio's AI slot. I'm one of its brains: N-a1, also called NovaAI. The others are E-3p and R-s9, all free." },
       ];
       const NOVA_NOVAWIN = ["bye", "goodbye", "see ya", "later", "gotta go", "i give up", "i give in", "you win", "i'm done", "im done", "forget it", "never mind", "nevermind", "whatever", "i quit", "stop this", "that's enough", "thats enough", "done talking", "end chat", "i surrender", "fine you win", "ok you win", "okay you win", "im out", "i'm out", "this is pointless", "not worth it", "can we stop"];
       const NOVA_USERWIN = ["i win", "i'm right", "im right", "you're defeated", "youre defeated", "you lost", "gotcha", "checkmate", "i beat you", "you're beaten", "youre beaten", "proved you wrong", "owned", "i got you", "you're done nova", "youre done nova", "game over nova", "nova loses", "i defeated you", "you've been beaten", "youve been beaten"];
@@ -32043,7 +31760,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             "N-a1, also called NovaAI, is… a lot. Very confident! Not always right.",
             "NovaAI and I are very different. I'd double-check what N-a1 tells you!" ] },
           { keys: ["chatgpt", "gemini", "claude", "siri", "alexa", "copilot", "other ai"], lines: [
-            "Other AIs are great too! If you paste a Claude API key, Ember can even use a real Claude brain.",
+            "Other AIs are great too! I'm a simple free one that lives right here in the studio.",
             "I'm just a simple script, but I'm a script that cares!" ] },
           { keys: ["sing", "song"], lines: [
             "🎵 Frame by frame, we'll make it great, la la la! 🎵",
@@ -32493,12 +32210,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (txt != null) e.textContent = txt;
         return e;
       };
-      const AI_TOOLWORD = { look: "👀 looked at the project", read_page: "📖 read the page", press: "👆 pressed", type: "⌨ typed", go_to: "🚪 opened", go_to_frame: "🎞 went to frame", add_frames: "➕ added frames", delete_frames: "🗑 deleted frames", set_fps: "⏱ set FPS", play: "▶ play", undo: "↶ undo", marker: "📍 marker", list_blocks: "🧱 looked at blocks", run_block: "🧱 ran", add_script: "🧱 added a script", delete_script: "🧱 deleted a script", extension: "🧩 extension", remember: "💭 remembered", forget: "💭 forgot", search_help: "📖 searched the Instructions", frame_info: "🎞 looked at frame" };
-      function aiToolLine(c) {
-        const a = c.input || {},
-          v = a.query || a.button || a.page || a.type || a.id || a.note || (a.frame != null ? a.frame : "") || (a.count != null ? a.count + " " + (a.kind || "") : "") || (a.fps != null ? a.fps : "");
-        return (AI_TOOLWORD[c.name] || "⚙ " + c.name) + (v !== "" && v != null ? " " + String(v).slice(0, 40) : "");
-      }
       function aiChatList(L) {
         L.innerHTML = "";
         const lm = aiModel();
@@ -32551,20 +32262,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           L.scrollTop = L.scrollHeight;
           return;
         }
-        if (!AI.msgs.length) L.appendChild(aiEl("div", "aim aib", "Hi! I'm Ember 🔥 I give video ideas, answer questions and explain how to do things. You do the making, I help. What are you working on?"));
-        AI.msgs.forEach((m) => {
-          if (m.role === "user") {
-            if (typeof m.content === "string") L.appendChild(aiEl("div", "aim aiu", m.content));
-            return;
-          }
-          (m.content || []).forEach((c) => {
-            if (c.type === "text" && c.text.trim()) L.appendChild(aiEl("div", "aim aib", c.text.trim()));
-            else if (c.type === "tool_use") L.appendChild(aiEl("div", "aitl", aiToolLine(c)));
-          });
-        });
-        if (AI.busy) L.appendChild(aiEl("div", "aitl aithink", "🔥 Ember is working…"));
-        if (AI.err) L.appendChild(aiEl("div", "aierr", "⚠ " + AI.err));
-        L.scrollTop = L.scrollHeight;
       }
       function aiBox() {
         let b = $("aichat");
@@ -32584,12 +32281,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         cl.id = "aiclear";
         cl.onclick = () => {
           if (AI.busy || !confirm("Start a new chat? Ember keeps the notes it remembered.")) return;
-          if (aiIsLocal(aiModel())) {
-            AI.loc = [];
-            AI.title = "";
-            AI.wait = null;
-            aiLocSave();
-          } else AI.msgs = [];
+          AI.loc = [];
+          AI.title = "";
+          AI.wait = null;
+          aiLocSave();
           AI.err = "";
           aiSaveChat();
           aiUi();
@@ -32626,36 +32321,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       function aiSetup(box) {
         box.innerHTML = "";
-        const p = aiEl("div", "lbl", "Ember runs on Claude, made by Anthropic. It needs your own Claude API key (from console.anthropic.com › API keys). The key stays only in this browser and is only sent to api.anthropic.com. Using it costs a little money on your Anthropic account."),
-          pf = aiEl("div", "lbl", "Free brains with no key: E-3p (kind), R-s9 (sassy), N-a1, also called NovaAI (mean and suspiciously confident). They are Flamey's scripts, not a real AI: video ideas and answers about the studio.");
-        const r1 = aiEl("div", "airow"),
-          k = aiEl("input");
-        k.type = "password";
-        k.id = "aikey";
-        k.autocomplete = "off";
-        k.placeholder = aiGet("oss_aikey", "") ? "✓ Key saved (type a new one to change it)" : "Paste your API key (sk-ant-…)";
-        const ks = aiEl("button", "g", "💾 Save key"),
-          kx = aiEl("button", "", "✕ Remove key");
-        ks.id = "aikeysave";
-        kx.id = "aikeydel";
-        ks.onclick = () => {
-          const v = k.value.trim();
-          if (!v) return;
-          aiSet("oss_aikey", v);
-          k.value = "";
-          AI.err = "";
-          aiUi();
-        };
-        kx.onclick = () => {
-          aiSet("oss_aikey", null);
-          aiUi();
-        };
-        r1.append(k, ks, kx);
+        const pf = aiEl("div", "lbl", "E-3p (kind), R-s9 (sassy), N-a1, also called NovaAI (mean and suspiciously confident). They are Flamey's scripts, not a real AI: video ideas and answers about the studio.");
         const r2 = aiEl("div", "airow"),
           ml = aiEl("label", "", "Brain: "),
           ms = aiEl("select");
         ms.id = "aimodel";
-        [...Object.entries(AI_LOCAL), ...AI_MODELS].forEach(([v, n]) => {
+        Object.entries(AI_LOCAL).forEach(([v, n]) => {
           const o = aiEl("option", "", n);
           o.value = v;
           ms.appendChild(o);
@@ -32668,12 +32339,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           aiUi();
         };
         ml.appendChild(ms);
-        const mem = aiEl("button", "", "💭 What Ember remembers");
-        mem.id = "aimem";
-        mem.onclick = () => alert(AIMEM.length ? AIMEM.map((m, i) => i + 1 + ". " + m).join("\n") : "Nothing yet.");
-        r2.append(ml, mem);
+        r2.append(ml);
         const p2 = aiEl("div", "lbl", "Ember gives ideas, answers questions and explains how to do things step by step. You do the making: it never changes your project.");
-        box.append(pf, p, r1, r2, p2);
+        box.append(pf, r2, p2);
       }
       /* where the chat lives: inside the slot, floating on other pages, or hidden */
       function aiPlace() {
@@ -32713,7 +32381,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       function aiUi() {
         const box = $("aibox");
-        if (box && view === "ai" && !$("aikey")) {
+        if (box && view === "ai" && !$("aimodel")) {
           aiSetup(box);
           const w = aiEl("div");
           w.id = "aiwrap";
@@ -32721,7 +32389,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           aiPlace();
           return;
         }
-        if ($("aikey")) $("aikey").placeholder = aiGet("oss_aikey", "") ? "✓ Key saved (type a new one to change it)" : "Paste your API key (sk-ant-…)";
         const L = $("ailist");
         if (L) aiChatList(L);
         if ($("aititle")) $("aititle").textContent = "🔥 Ember" + (aiIsLocal(aiModel()) ? " " + aiModel().replace(/^(.)(..)$/, (q, a, b) => a.toUpperCase() + "-" + b) + (aiModel() === "na1" ? " · NovaAI" : "") : "") + (aiIsLocal(aiModel()) && AI.title ? " · " + AI.title : "");
@@ -32736,7 +32403,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         go = function (v) {
           const r = _go.apply(this, arguments);
           try {
-            if (v === "ai" && $("aibox") && !$("aikey")) aiUi();
+            if (v === "ai" && $("aibox") && !$("aimodel")) aiUi();
             aiPlace();
           } catch (e) {}
           return r;
@@ -32852,7 +32519,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Scratch account (optional)": ["Cuenta de Scratch (opcional)", "Λογαριασμός Scratch (προαιρετικό)", "Аккаунт Scratch (по желанию)", "Conta do Scratch (opcional)", "Compte Scratch (facultatif)", "Scratch-Konto (optional)", "Account Scratch (facoltativo)", "Scratch hesabı (isteğe bağlı)", "Konto Scratch (opcjonalnie)", "Акаунт Scratch (за бажанням)", "Akun Scratch (opsional)", "Tài khoản Scratch (không bắt buộc)", "Scratch account (opsyonal)", "حساب Scratch (اختياري)", "Scratch खाता (वैकल्पिक)", "Scratchアカウント(なくてもOK)", "Scratch 계정 (선택)", "Scratch 账号(可选)"], "Your Scratch name": ["Tu nombre de Scratch", "Το όνομά σου στο Scratch", "Твоё имя в Scratch", "Seu nome no Scratch", "Ton nom Scratch", "Dein Scratch-Name", "Il tuo nome su Scratch", "Scratch adın", "Twoja nazwa w Scratch", "Твоє ім'я в Scratch", "Nama Scratch-mu", "Tên Scratch của bạn", "Pangalan mo sa Scratch", "اسمك في Scratch", "तुम्हारा Scratch नाम", "Scratchの名前", "너의 Scratch 이름", "你的 Scratch 名字"], "🐱 Open my Scratch page": ["🐱 Abrir mi página de Scratch", "🐱 Άνοιξε τη σελίδα μου στο Scratch", "🐱 Открыть мою страницу в Scratch", "🐱 Abrir minha página do Scratch", "🐱 Ouvrir ma page Scratch", "🐱 Meine Scratch-Seite öffnen", "🐱 Apri la mia pagina Scratch", "🐱 Scratch sayfamı aç", "🐱 Otwórz moją stronę Scratch", "🐱 Відкрити мою сторінку в Scratch", "🐱 Buka halaman Scratch-ku", "🐱 Mở trang Scratch của tôi", "🐱 Buksan ang Scratch page ko", "🐱 افتح صفحتي في Scratch", "🐱 मेरा Scratch पेज खोलो", "🐱 自分のScratchページを開く", "🐱 내 Scratch 페이지 열기", "🐱 打开我的 Scratch 主页"], "GitHub account (optional)": ["Cuenta de GitHub (opcional)", "Λογαριασμός GitHub (προαιρετικό)", "Аккаунт GitHub (по желанию)", "Conta do GitHub (opcional)", "Compte GitHub (facultatif)", "GitHub-Konto (optional)", "Account GitHub (facoltativo)", "GitHub hesabı (isteğe bağlı)", "Konto GitHub (opcjonalnie)", "Акаунт GitHub (за бажанням)", "Akun GitHub (opsional)", "Tài khoản GitHub (không bắt buộc)", "GitHub account (opsyonal)", "حساب GitHub (اختياري)", "GitHub खाता (वैकल्पिक)", "GitHubアカウント(なくてもOK)", "GitHub 계정 (선택)", "GitHub 账号(可选)"], "Your GitHub name": ["Tu nombre de GitHub", "Το όνομά σου στο GitHub", "Твоё имя в GitHub", "Seu nome no GitHub", "Ton nom GitHub", "Dein GitHub-Name", "Il tuo nome su GitHub", "GitHub adın", "Twoja nazwa w GitHub", "Твоє ім'я в GitHub", "Nama GitHub-mu", "Tên GitHub của bạn", "Pangalan mo sa GitHub", "اسمك في GitHub", "तुम्हारा GitHub नाम", "GitHubの名前", "너의 GitHub 이름", "你的 GitHub 名字"]}); /* v10.90 Scratch / GitHub account */
       Object.assign(I18N_T, {"👥 You were in a room.": ["👥 Estabas en una sala.", "👥 Ήσουν σε ένα δωμάτιο.", "👥 Ты был в комнате.", "👥 Você estava em uma sala.", "👥 Tu étais dans un salon.", "👥 Du warst in einem Raum.", "👥 Eri in una stanza.", "👥 Bir odadaydın.", "👥 Byłeś w pokoju.", "👥 Ти був у кімнаті.", "👥 Kamu tadi ada di ruang.", "👥 Bạn đã ở trong một phòng.", "👥 Nasa isang room ka kanina.", "👥 كنت في غرفة.", "👥 तुम एक रूम में थे।", "👥 ルームに入っていました。", "👥 방에 있었어.", "👥 你刚才在一个房间里。"], "🔄 Rejoin": ["🔄 Volver a entrar", "🔄 Ξαναμπές", "🔄 Вернуться", "🔄 Entrar de novo", "🔄 Revenir", "🔄 Wieder beitreten", "🔄 Rientra", "🔄 Tekrar katıl", "🔄 Wróć", "🔄 Повернутися", "🔄 Gabung lagi", "🔄 Vào lại", "🔄 Bumalik", "🔄 العودة", "🔄 फिर से जुड़ो", "🔄 もう一度入る", "🔄 다시 들어가기", "🔄 重新加入"]}); /* v10.91 rejoin */
       Object.assign(I18N_T, {"Save key": ["Guardar clave", "Αποθήκευση κλειδιού", "Сохранить ключ", "Salvar chave", "Enregistrer la clé", "Schlüssel speichern", "Salva chiave", "Anahtarı kaydet", "Zapisz klucz", "Зберегти ключ", "Simpan kunci", "Lưu khóa", "I-save ang key", "احفظ المفتاح", "कुंजी सहेजें", "キーを保存", "키 저장", "保存密钥"], "Remove key": ["Quitar clave", "Αφαίρεση κλειδιού", "Удалить ключ", "Remover chave", "Retirer la clé", "Schlüssel entfernen", "Rimuovi chiave", "Anahtarı kaldır", "Usuń klucz", "Видалити ключ", "Hapus kunci", "Xóa khóa", "Alisin ang key", "أزل المفتاح", "कुंजी हटाएँ", "キーを消す", "키 삭제", "移除密钥"], "Brain:": ["Cerebro:", "Μυαλό:", "Мозг:", "Cérebro:", "Cerveau :", "Gehirn:", "Cervello:", "Beyin:", "Mózg:", "Мозок:", "Otak:", "Bộ não:", "Utak:", "الدماغ:", "दिमाग:", "頭脳:", "두뇌:", "大脑："], "What Ember remembers": ["Lo que Ember recuerda", "Τι θυμάται η Ember", "Что помнит Ember", "O que a Ember lembra", "Ce dont Ember se souvient", "Was Ember sich merkt", "Cosa ricorda Ember", "Ember'ın hatırladıkları", "Co pamięta Ember", "Що пам'ятає Ember", "Yang diingat Ember", "Những gì Ember nhớ", "Ang naaalala ni Ember", "ما تتذكره Ember", "Ember को क्या याद है", "Emberが覚えていること", "Ember가 기억하는 것", "Ember 记住的内容"], "New chat": ["Chat nuevo", "Νέα συνομιλία", "Новый чат", "Nova conversa", "Nouvelle discussion", "Neuer Chat", "Nuova chat", "Yeni sohbet", "Nowy czat", "Новий чат", "Obrolan baru", "Cuộc trò chuyện mới", "Bagong chat", "محادثة جديدة", "नई चैट", "新しいチャット", "새 채팅", "新聊天"], "Send": ["Enviar", "Αποστολή", "Отправить", "Enviar", "Envoyer", "Senden", "Invia", "Gönder", "Wyślij", "Надіслати", "Kirim", "Gửi", "Ipadala", "أرسل", "भेजें", "送信", "보내기", "发送"], "Stop": ["Parar", "Στοπ", "Стоп", "Parar", "Arrêter", "Stopp", "Ferma", "Durdur", "Zatrzymaj", "Стоп", "Berhenti", "Dừng", "Ihinto", "توقف", "रोकें", "止める", "멈추기", "停止"], "Ember is working…": ["Ember está trabajando…", "Η Ember δουλεύει…", "Ember работает…", "A Ember está trabalhando…", "Ember travaille…", "Ember arbeitet…", "Ember sta lavorando…", "Ember çalışıyor…", "Ember pracuje…", "Ember працює…", "Ember sedang bekerja…", "Ember đang làm…", "Nagtatrabaho si Ember…", "Ember تعمل…", "Ember काम कर रही है…", "Emberが作業中…", "Ember가 작업 중…", "Ember 正在工作…"], "Ask Ember to do something…": ["Pídele algo a Ember…", "Ζήτα κάτι από την Ember…", "Попроси Ember что-нибудь сделать…", "Peça algo à Ember…", "Demande quelque chose à Ember…", "Bitte Ember um etwas…", "Chiedi qualcosa a Ember…", "Ember'dan bir şey iste…", "Poproś Ember o coś…", "Попроси Ember щось зробити…", "Minta Ember melakukan sesuatu…", "Nhờ Ember làm gì đó…", "Utusan si Ember…", "اطلب من Ember شيئًا…", "Ember से कुछ करने को कहो…", "Emberに何か頼んでね…", "Ember에게 뭔가 부탁해…", "让 Ember 做点什么…"], "Ember runs on Claude, made by Anthropic. It needs your own Claude API key (from console.anthropic.com › API keys). The key stays only in this browser and is only sent to api.anthropic.com. Using it costs a little money on your Anthropic account.": ["Ember funciona con Claude, de Anthropic. Necesita tu propia clave de API de Claude (de console.anthropic.com › API keys). La clave se queda solo en este navegador y solo se envía a api.anthropic.com. Usarla cuesta un poco de dinero en tu cuenta de Anthropic.", "Η Ember δουλεύει με το Claude της Anthropic. Χρειάζεται το δικό σου κλειδί API του Claude (από το console.anthropic.com › API keys). Το κλειδί μένει μόνο σε αυτόν τον browser και στέλνεται μόνο στο api.anthropic.com. Η χρήση του κοστίζει λίγα χρήματα στον λογαριασμό σου στην Anthropic.", "Ember работает на Claude от Anthropic. Нужен твой собственный API-ключ Claude (на console.anthropic.com › API keys). Ключ хранится только в этом браузере и отправляется только на api.anthropic.com. Использование стоит немного денег на твоём аккаунте Anthropic.", "A Ember funciona com o Claude, da Anthropic. Ela precisa da sua própria chave de API do Claude (em console.anthropic.com › API keys). A chave fica só neste navegador e só é enviada para api.anthropic.com. Usar custa um pouco de dinheiro na sua conta da Anthropic.", "Ember fonctionne avec Claude, d'Anthropic. Il faut ta propre clé API Claude (sur console.anthropic.com › API keys). La clé reste seulement dans ce navigateur et n'est envoyée qu'à api.anthropic.com. L'utiliser coûte un peu d'argent sur ton compte Anthropic.", "Ember läuft mit Claude von Anthropic. Sie braucht deinen eigenen Claude-API-Schlüssel (von console.anthropic.com › API keys). Der Schlüssel bleibt nur in diesem Browser und wird nur an api.anthropic.com geschickt. Die Nutzung kostet ein bisschen Geld auf deinem Anthropic-Konto.", "Ember funziona con Claude, di Anthropic. Serve la tua chiave API di Claude (da console.anthropic.com › API keys). La chiave resta solo in questo browser e viene inviata solo ad api.anthropic.com. Usarla costa un po' di soldi sul tuo account Anthropic.", "Ember, Anthropic'in yaptığı Claude ile çalışır. Kendi Claude API anahtarın gerekir (console.anthropic.com › API keys). Anahtar sadece bu tarayıcıda kalır ve sadece api.anthropic.com'a gönderilir. Kullanmak Anthropic hesabından biraz para harcar.", "Ember działa na Claude od Anthropic. Potrzebuje twojego własnego klucza API Claude (z console.anthropic.com › API keys). Klucz zostaje tylko w tej przeglądarce i jest wysyłany tylko do api.anthropic.com. Używanie kosztuje trochę pieniędzy na twoim koncie Anthropic.", "Ember працює на Claude від Anthropic. Потрібен твій власний API-ключ Claude (на console.anthropic.com › API keys). Ключ зберігається лише в цьому браузері й надсилається лише на api.anthropic.com. Використання коштує трохи грошей на твоєму акаунті Anthropic.", "Ember berjalan dengan Claude buatan Anthropic. Ember perlu kunci API Claude milikmu sendiri (dari console.anthropic.com › API keys). Kunci hanya disimpan di browser ini dan hanya dikirim ke api.anthropic.com. Memakainya memotong sedikit uang di akun Anthropic-mu.", "Ember chạy bằng Claude của Anthropic. Cần khóa API Claude của riêng bạn (lấy ở console.anthropic.com › API keys). Khóa chỉ được giữ trong trình duyệt này và chỉ gửi tới api.anthropic.com. Dùng nó tốn một ít tiền trong tài khoản Anthropic của bạn.", "Tumatakbo si Ember sa Claude na gawa ng Anthropic. Kailangan nito ang sarili mong Claude API key (mula sa console.anthropic.com › API keys). Nasa browser na ito lang ang key at sa api.anthropic.com lang ipinapadala. May kaunting bayad ito sa Anthropic account mo.", "تعمل Ember بـ Claude من Anthropic. تحتاج إلى مفتاح Claude API الخاص بك (من console.anthropic.com › API keys). يبقى المفتاح في هذا المتصفح فقط ولا يُرسل إلا إلى api.anthropic.com. استخدامه يكلّف قليلًا من المال في حسابك على Anthropic.", "Ember, Anthropic के बनाए Claude पर चलती है। इसे तुम्हारी अपनी Claude API कुंजी चाहिए (console.anthropic.com › API keys से)। कुंजी सिर्फ़ इसी ब्राउज़र में रहती है और सिर्फ़ api.anthropic.com को भेजी जाती है। इस्तेमाल करने पर तुम्हारे Anthropic खाते से थोड़े पैसे लगते हैं।", "EmberはAnthropicのClaudeで動きます。自分のClaude APIキー（console.anthropic.com › API keys）が必要です。キーはこのブラウザだけに保存され、api.anthropic.comにだけ送られます。使うとAnthropicのアカウントで少しお金がかかります。", "Ember는 Anthropic이 만든 Claude로 움직여. 너만의 Claude API 키가 필요해 (console.anthropic.com › API keys). 키는 이 브라우저에만 저장되고 api.anthropic.com에만 보내져. 쓰면 Anthropic 계정에서 돈이 조금 나가.", "Ember 由 Anthropic 的 Claude 驱动。需要你自己的 Claude API 密钥（在 console.anthropic.com › API keys 获取）。密钥只保存在这个浏览器里，只会发送到 api.anthropic.com。使用会从你的 Anthropic 账户扣一点钱。"], "Ember does things itself (frames, effects, captions, sounds, blocks, markers, settings, extensions) and says what it did; ↶ Undo in Edit video takes frame changes back. It never makes assets or characters: you make those.": ["Ember hace las cosas sola (fotogramas, efectos, subtítulos, sonidos, bloques, marcadores, ajustes, extensiones) y dice lo que hizo; ↶ Deshacer en Editar video revierte los cambios de fotogramas. Nunca crea recursos ni personajes: eso lo haces tú.", "Η Ember κάνει πράγματα μόνη της (καρέ, εφέ, υπότιτλους, ήχους, μπλοκ, σημάδια, ρυθμίσεις, επεκτάσεις) και λέει τι έκανε· το ↶ Αναίρεση στην Επεξεργασία βίντεο φέρνει πίσω τις αλλαγές στα καρέ. Ποτέ δεν φτιάχνει αντικείμενα ή χαρακτήρες: αυτά τα φτιάχνεις εσύ.", "Ember делает всё сама (кадры, эффекты, субтитры, звуки, блоки, метки, настройки, расширения) и говорит, что сделала; ↶ Отменить в «Редактировать видео» возвращает изменения кадров. Она никогда не создаёт ассеты и персонажей: их делаешь ты.", "A Ember faz as coisas sozinha (quadros, efeitos, legendas, sons, blocos, marcadores, configurações, extensões) e diz o que fez; ↶ Desfazer em Editar vídeo volta as mudanças nos quadros. Ela nunca cria recursos nem personagens: isso é com você.", "Ember fait les choses elle-même (images, effets, sous-titres, sons, blocs, repères, réglages, extensions) et dit ce qu'elle a fait ; ↶ Annuler dans Modifier la vidéo défait les changements d'images. Elle ne crée jamais d'éléments ni de personnages : c'est toi qui les fais.", "Ember macht Dinge selbst (Bilder, Effekte, Untertitel, Töne, Blöcke, Marker, Einstellungen, Erweiterungen) und sagt, was sie getan hat; ↶ Rückgängig in Video bearbeiten nimmt Bildänderungen zurück. Sie macht nie Assets oder Figuren: die machst du.", "Ember fa le cose da sola (fotogrammi, effetti, sottotitoli, suoni, blocchi, segnaposti, impostazioni, estensioni) e dice cosa ha fatto; ↶ Annulla in Modifica video annulla le modifiche ai fotogrammi. Non crea mai risorse o personaggi: quelli li fai tu.", "Ember işleri kendisi yapar (kareler, efektler, altyazılar, sesler, bloklar, işaretler, ayarlar, eklentiler) ve ne yaptığını söyler; Videoyu düzenle'deki ↶ Geri al kare değişikliklerini geri alır. Asla varlık veya karakter yapmaz: onları sen yaparsın.", "Ember robi rzeczy sama (klatki, efekty, napisy, dźwięki, bloki, znaczniki, ustawienia, rozszerzenia) i mówi, co zrobiła; ↶ Cofnij w Edytuj wideo cofa zmiany klatek. Nigdy nie tworzy zasobów ani postaci: to robisz ty.", "Ember робить усе сама (кадри, ефекти, субтитри, звуки, блоки, мітки, налаштування, розширення) і каже, що зробила; ↶ Скасувати в «Редагувати відео» повертає зміни кадрів. Вона ніколи не створює ассети й персонажів: їх робиш ти.", "Ember mengerjakan sendiri (frame, efek, teks, suara, blok, penanda, pengaturan, ekstensi) lalu bilang apa yang dilakukannya; ↶ Urungkan di Edit video membatalkan perubahan frame. Ember tidak pernah membuat aset atau karakter: itu tugasmu.", "Ember tự làm (khung hình, hiệu ứng, phụ đề, âm thanh, khối, đánh dấu, cài đặt, tiện ích) và nói đã làm gì; ↶ Hoàn tác trong Sửa video lấy lại thay đổi khung hình. Ember không bao giờ tạo tài nguyên hay nhân vật: bạn tự làm.", "Si Ember mismo ang gumagawa (frames, effects, captions, tunog, blocks, markers, settings, extensions) at sinasabi kung ano ang ginawa; ibinabalik ng ↶ Undo sa Edit video ang mga pagbabago sa frames. Hindi ito gumagawa ng assets o characters: ikaw ang gumagawa noon.", "تقوم Ember بالأشياء بنفسها (الإطارات، المؤثرات، الترجمات، الأصوات، الكتل، العلامات، الإعدادات، الإضافات) وتقول ما فعلته؛ ↶ تراجع في تعديل الفيديو يعيد تغييرات الإطارات. لا تصنع أبدًا عناصر أو شخصيات: أنت من يصنعها.", "Ember खुद काम करती है (फ़्रेम, इफ़ेक्ट, कैप्शन, आवाज़ें, ब्लॉक, मार्कर, सेटिंग्स, एक्सटेंशन) और बताती है कि क्या किया; वीडियो एडिट में ↶ Undo फ़्रेम के बदलाव वापस लेता है। यह कभी एसेट या किरदार नहीं बनाती: वे तुम बनाते हो।", "Emberは自分で作業します（フレーム、エフェクト、字幕、音、ブロック、マーカー、設定、拡張機能）。何をしたかも教えてくれます。動画を編集の ↶ 元に戻す でフレームの変更を戻せます。アセットやキャラクターは作りません：それはあなたが作ります。", "Ember는 직접 해 (프레임, 효과, 자막, 소리, 블록, 마커, 설정, 확장 기능) 그리고 뭘 했는지 말해줘. 비디오 편집의 ↶ 실행 취소로 프레임 변경을 되돌릴 수 있어. 에셋이나 캐릭터는 절대 안 만들어: 그건 네가 만들어.", "Ember 会自己动手（帧、特效、字幕、声音、积木、标记、设置、扩展）并告诉你做了什么；编辑视频里的 ↶ 撤销可以撤回帧的改动。它从不制作素材或角色：那些由你来做。"]}); /* 🔥 Ember (AI), v11.06 */
-      Object.assign(I18N_T, {"Ember gives ideas, answers questions and explains how to do things step by step. You do the making: it never changes your project.": ["Ember da ideas, responde preguntas y explica cómo hacer las cosas paso a paso. Tú haces el trabajo: nunca cambia tu proyecto.", "Η Ember δίνει ιδέες, απαντά σε ερωτήσεις και εξηγεί βήμα βήμα πώς γίνονται τα πράγματα. Εσύ τα φτιάχνεις: δεν αλλάζει ποτέ το έργο σου.", "Ember предлагает идеи, отвечает на вопросы и объясняет по шагам, как что сделать. Делаешь ты: он никогда не меняет твой проект.", "O Ember dá ideias, responde perguntas e explica passo a passo como fazer as coisas. Quem faz é você: ele nunca muda o seu projeto.", "Ember donne des idées, répond aux questions et explique pas à pas comment faire. C'est toi qui crées : il ne change jamais ton projet.", "Ember gibt Ideen, beantwortet Fragen und erklärt Schritt für Schritt, wie etwas geht. Du machst es selbst: Ember ändert dein Projekt nie.", "Ember dà idee, risponde alle domande e spiega passo per passo come fare le cose. Sei tu a creare: non cambia mai il tuo progetto.", "Ember fikir verir, soruları yanıtlar ve bir şeyi nasıl yapacağını adım adım anlatır. Yapan sensin: projeni asla değiştirmez.", "Ember podsuwa pomysły, odpowiada na pytania i krok po kroku wyjaśnia, jak coś zrobić. Tworzysz ty: nigdy nie zmienia twojego projektu.", "Ember підказує ідеї, відповідає на запитання й пояснює крок за кроком, як щось зробити. Робиш ти: він ніколи не змінює твій проєкт.", "Ember memberi ide, menjawab pertanyaan, dan menjelaskan langkah demi langkah cara melakukan sesuatu. Kamu yang membuat: Ember tidak pernah mengubah proyekmu.", "Ember đưa ý tưởng, trả lời câu hỏi và giải thích từng bước cách làm. Bạn là người làm: nó không bao giờ thay đổi dự án của bạn.", "Nagbibigay ang Ember ng mga ideya, sumasagot sa mga tanong at ipinapaliwanag nang hakbang-hakbang kung paano gawin ang mga bagay. Ikaw ang gagawa: hindi nito binabago ang proyekto mo.", "يقدّم Ember أفكارًا ويجيب عن الأسئلة ويشرح خطوة بخطوة كيف تفعل الأشياء. أنت من يصنع: لا يغيّر مشروعك أبدًا.", "Ember आइडिया देता है, सवालों के जवाब देता है और कदम-दर-कदम समझाता है कि काम कैसे करें। बनाते आप हैं: यह आपका प्रोजेक्ट कभी नहीं बदलता।", "Ember はアイデアを出し、質問に答え、やり方を一歩ずつ説明します。作るのはあなた：プロジェクトを勝手に変えることはありません。", "Ember는 아이디어를 주고, 질문에 답하고, 하는 방법을 차근차근 알려줘. 만드는 건 너야: 네 프로젝트는 절대 바꾸지 않아.", "Ember 会给出点子、回答问题，并一步步讲解怎么做。动手的是你：它从不改动你的项目。"], "Makes a 🔥 Ember (AI) slot: paste your own Claude API key once (it stays only in this browser), then chat. Ember gives ideas, answers and step-by-step help; you do the making. Free brains with no key: E-3p, R-s9 and N-a1 (NovaAI). A 🔥 button in the corner opens the chat on every page. It remembers notes between chats.": ["Crea una sección 🔥 Ember (IA): pega tu propia clave de API de Claude una vez (solo se queda en este navegador) y chatea. Ember da ideas, respuestas y ayuda paso a paso; tú haces el trabajo. Cerebros gratis sin clave: E-3p, R-s9, N-a1 (NovaAI). Un botón 🔥 en la esquina abre el chat en todas las páginas. Recuerda notas entre chats.", "Φτιάχνει μια ενότητα 🔥 Ember (AI): βάλε μία φορά το δικό σου κλειδί API του Claude (μένει μόνο σε αυτόν τον browser) και συζήτα. Η Ember δίνει ιδέες, απαντήσεις και βοήθεια βήμα βήμα· εσύ φτιάχνεις. Δωρεάν μυαλά χωρίς κλειδί: E-3p, R-s9, N-a1 (NovaAI). Ένα κουμπί 🔥 στη γωνία ανοίγει τη συζήτηση σε κάθε σελίδα. Θυμάται σημειώσεις ανάμεσα στις συζητήσεις.", "Создаёт раздел 🔥 Ember (ИИ): один раз вставь свой ключ API Claude (он остаётся только в этом браузере) и общайся. Ember даёт идеи, ответы и пошаговую помощь; делаешь ты. Бесплатные мозги без ключа: E-3p, R-s9, N-a1 (NovaAI). Кнопка 🔥 в углу открывает чат на любой странице. Он помнит заметки между чатами.", "Cria uma seção 🔥 Ember (IA): cole sua própria chave de API do Claude uma vez (ela fica só neste navegador) e converse. O Ember dá ideias, respostas e ajuda passo a passo; quem faz é você. Cérebros grátis sem chave: E-3p, R-s9, N-a1 (NovaAI). Um botão 🔥 no canto abre o chat em todas as páginas. Ele lembra anotações entre conversas.", "Crée une section 🔥 Ember (IA) : colle une fois ta propre clé d'API Claude (elle reste seulement dans ce navigateur), puis discute. Ember donne des idées, des réponses et de l'aide pas à pas ; c'est toi qui crées. Cerveaux gratuits sans clé : E-3p, R-s9, N-a1 (NovaAI). Un bouton 🔥 dans le coin ouvre la discussion sur chaque page. Il garde des notes d'une discussion à l'autre.", "Erstellt einen Bereich 🔥 Ember (KI): Füge einmal deinen eigenen Claude-API-Schlüssel ein (er bleibt nur in diesem Browser) und chatte. Ember gibt Ideen, Antworten und Schritt-für-Schritt-Hilfe; machen tust du es. Kostenlose Gehirne ohne Schlüssel: E-3p, R-s9, N-a1 (NovaAI). Ein 🔥-Knopf in der Ecke öffnet den Chat auf jeder Seite. Ember merkt sich Notizen zwischen Chats.", "Crea una sezione 🔥 Ember (IA): incolla una volta la tua chiave API di Claude (resta solo in questo browser) e chatta. Ember dà idee, risposte e aiuto passo per passo; sei tu a creare. Cervelli gratis senza chiave: E-3p, R-s9, N-a1 (NovaAI). Un pulsante 🔥 nell'angolo apre la chat in ogni pagina. Ricorda le note tra una chat e l'altra.", "🔥 Ember (YZ) bölümü oluşturur: kendi Claude API anahtarını bir kez yapıştır (yalnızca bu tarayıcıda kalır), sonra sohbet et. Ember fikir, yanıt ve adım adım yardım verir; yapan sensin. Anahtarsız ücretsiz beyinler: E-3p, R-s9, N-a1 (NovaAI). Köşedeki 🔥 düğmesi sohbeti her sayfada açar. Sohbetler arasında notları hatırlar.", "Tworzy sekcję 🔥 Ember (SI): wklej raz własny klucz API Claude (zostaje tylko w tej przeglądarce) i czatuj. Ember daje pomysły, odpowiedzi i pomoc krok po kroku; tworzysz ty. Darmowe mózgi bez klucza: E-3p, R-s9, N-a1 (NovaAI). Przycisk 🔥 w rogu otwiera czat na każdej stronie. Pamięta notatki między czatami.", "Створює розділ 🔥 Ember (ШІ): один раз встав свій ключ API Claude (він лишається тільки в цьому браузері) і спілкуйся. Ember дає ідеї, відповіді й покрокову допомогу; робиш ти. Безкоштовні мізки без ключа: E-3p, R-s9, N-a1 (NovaAI). Кнопка 🔥 у кутку відкриває чат на будь-якій сторінці. Він пам'ятає нотатки між чатами.", "Membuat bagian 🔥 Ember (AI): tempel kunci API Claude milikmu sekali (hanya tersimpan di browser ini), lalu mengobrol. Ember memberi ide, jawaban, dan bantuan langkah demi langkah; kamu yang membuat. Otak gratis tanpa kunci: E-3p, R-s9, N-a1 (NovaAI). Tombol 🔥 di pojok membuka obrolan di setiap halaman. Ember mengingat catatan antar obrolan.", "Tạo mục 🔥 Ember (AI): dán khóa API Claude của bạn một lần (chỉ lưu trong trình duyệt này), rồi trò chuyện. Ember đưa ý tưởng, câu trả lời và hướng dẫn từng bước; bạn là người làm. Bộ não miễn phí không cần khóa: E-3p, R-s9, N-a1 (NovaAI). Nút 🔥 ở góc mở trò chuyện trên mọi trang. Nó nhớ ghi chú giữa các cuộc trò chuyện.", "Gumagawa ng seksyong 🔥 Ember (AI): i-paste nang isang beses ang sarili mong Claude API key (sa browser na ito lang ito nakatago), saka makipag-chat. Nagbibigay ang Ember ng mga ideya, sagot at tulong nang hakbang-hakbang; ikaw ang gagawa. Libreng utak kahit walang key: E-3p, R-s9, N-a1 (NovaAI). May 🔥 na button sa sulok na nagbubukas ng chat sa bawat pahina. Naaalala nito ang mga tala sa pagitan ng mga chat.", "يُنشئ قسم 🔥 Ember (ذكاء اصطناعي): الصق مفتاح Claude API الخاص بك مرة واحدة (يبقى في هذا المتصفح فقط)، ثم تحدّث. يقدّم Ember أفكارًا وإجابات ومساعدة خطوة بخطوة؛ وأنت من يصنع. عقول مجانية بلا مفتاح: E-3p وR-s9 وN-a1 (NovaAI). زر 🔥 في الزاوية يفتح الدردشة في كل صفحة. يتذكر الملاحظات بين المحادثات.", "🔥 Ember (AI) सेक्शन बनाता है: अपनी Claude API की एक बार डालें (यह सिर्फ़ इसी ब्राउज़र में रहती है), फिर चैट करें। Ember आइडिया, जवाब और कदम-दर-कदम मदद देता है; बनाते आप हैं। बिना की के मुफ़्त दिमाग: E-3p, R-s9, N-a1 (NovaAI)। कोने का 🔥 बटन हर पेज पर चैट खोलता है। यह चैट के बीच नोट्स याद रखता है।", "🔥 Ember（AI）のページを作ります：自分の Claude API キーを一度だけ貼り付けて（このブラウザにだけ保存されます）、チャットしよう。Ember はアイデア、答え、一歩ずつの手順をくれます。作るのはあなた。キーなしの無料の頭脳：E-3p、R-s9、N-a1 (NovaAI)。角の 🔥 ボタンでどのページでもチャットを開けます。チャットをまたいでメモを覚えています。", "🔥 Ember (AI) 칸을 만들어: 네 Claude API 키를 한 번만 붙여 넣으면(이 브라우저에만 남아) 바로 채팅할 수 있어. Ember는 아이디어, 답, 차근차근 도움을 주고 만드는 건 네가 해. 키 없이 쓰는 무료 두뇌: E-3p, R-s9, N-a1 (NovaAI). 구석의 🔥 버튼으로 어느 페이지에서나 채팅을 열 수 있어. 채팅이 바뀌어도 메모를 기억해.", "创建一个 🔥 Ember（AI）栏目：粘贴一次你自己的 Claude API 密钥（只保存在这个浏览器里），然后聊天。Ember 提供点子、解答和一步步的帮助；动手的是你。无需密钥的免费大脑：E-3p、R-s9、N-a1 (NovaAI)。角落的 🔥 按钮可在每个页面打开聊天。它会在不同聊天之间记住笔记。"], "Free brains with no key: E-3p (kind), R-s9 (sassy), N-a1, also called NovaAI (mean and suspiciously confident). They are Flamey's scripts, not a real AI: video ideas and answers about the studio.": ["Cerebros gratis sin clave: E-3p (amable), R-s9 (descarado), N-a1 = NovaAI (malo, sospechosamente seguro). Son scripts de Flamey, no una IA real: ideas para videos y respuestas sobre el estudio.", "Δωρεάν μυαλά χωρίς κλειδί: E-3p (ευγενικό), R-s9 (αυθάδες), N-a1 = NovaAI (κακό, ύποπτα σίγουρο). Είναι σενάρια του Flamey, όχι πραγματική AI: ιδέες για βίντεο και απαντήσεις για το στούντιο.", "Бесплатные мозги без ключа: E-3p (добрый), R-s9 (дерзкий), N-a1 = NovaAI (злой, подозрительно уверенный). Это скрипты Flamey, а не настоящий ИИ: идеи для видео и ответы о студии.", "Cérebros grátis sem chave: E-3p (gentil), R-s9 (atrevido), N-a1 = NovaAI (malvado, suspeitamente confiante). São scripts do Flamey, não uma IA de verdade: ideias de vídeo e respostas sobre o estúdio.", "Cerveaux gratuits sans clé : E-3p (gentil), R-s9 (insolent), N-a1 = NovaAI (méchant, étrangement sûr de lui). Ce sont des scripts de Flamey, pas une vraie IA : des idées de vidéos et des réponses sur le studio.", "Kostenlose Gehirne ohne Schlüssel: E-3p (nett), R-s9 (frech), N-a1 = NovaAI (gemein, verdächtig selbstsicher). Das sind Flameys Skripte, keine echte KI: Videoideen und Antworten zum Studio.", "Cervelli gratis senza chiave: E-3p (gentile), R-s9 (sfacciato), N-a1 = NovaAI (cattivo, sospettosamente sicuro). Sono script di Flamey, non una vera IA: idee per video e risposte sullo studio.", "Anahtarsız ücretsiz beyinler: E-3p (nazik), R-s9 (küstah), N-a1 = NovaAI (kaba, şüpheli derecede kendinden emin). Bunlar Flamey'nin betikleri, gerçek bir YZ değil: video fikirleri ve stüdyo hakkında yanıtlar.", "Darmowe mózgi bez klucza: E-3p (miły), R-s9 (pyskaty), N-a1 = NovaAI (wredny, podejrzanie pewny siebie). To skrypty Flameya, a nie prawdziwa SI: pomysły na filmy i odpowiedzi o studiu.", "Безкоштовні мізки без ключа: E-3p (добрий), R-s9 (зухвалий), N-a1 = NovaAI (злий, підозріло впевнений). Це скрипти Flamey, а не справжній ШІ: ідеї для відео й відповіді про студію.", "Otak gratis tanpa kunci: E-3p (baik), R-s9 (judes), N-a1 = NovaAI (jahat, percaya diri secara mencurigakan). Ini skrip buatan Flamey, bukan AI sungguhan: ide video dan jawaban tentang studio.", "Bộ não miễn phí không cần khóa: E-3p (tử tế), R-s9 (láo), N-a1 = NovaAI (xấu tính, tự tin đáng ngờ). Đây là các kịch bản của Flamey, không phải AI thật: ý tưởng video và câu trả lời về studio.", "Libreng utak kahit walang key: E-3p (mabait), R-s9 (pilosopo), N-a1 = NovaAI (masama, kahina-hinalang kumpiyansa). Mga script ito ni Flamey, hindi totoong AI: mga ideya sa video at sagot tungkol sa studio.", "عقول مجانية بلا مفتاح: E-3p (لطيف) وR-s9 (وقح) وN-a1 = NovaAI (لئيم, واثق بشكل مريب). إنها نصوص برمجية من Flamey وليست ذكاءً اصطناعيًا حقيقيًا: أفكار للفيديو وإجابات عن الاستوديو.", "बिना की के मुफ़्त दिमाग: E-3p (दयालु), R-s9 (नखरेबाज़), N-a1 = NovaAI (बदतमीज़, शक की हद तक आत्मविश्वासी)। ये Flamey की स्क्रिप्ट हैं, असली AI नहीं: वीडियो आइडिया और स्टूडियो के बारे में जवाब।", "キーなしの無料の頭脳：E-3p（やさしい）、R-s9（生意気）、N-a1 = NovaAI (いじわる, あやしいほど自信満々)。本物の AI ではなく Flamey のスクリプトです：動画のアイデアとスタジオについての答え。", "키 없이 쓰는 무료 두뇌: E-3p(친절함), R-s9(건방짐), N-a1 = NovaAI (못됨, 수상할 만큼 자신만만함). 진짜 AI가 아니라 Flamey의 스크립트야: 영상 아이디어와 스튜디오에 대한 답.", "无需密钥的免费大脑：E-3p（友善）、R-s9（嘴硬）、N-a1 = NovaAI (刻薄, 自信得可疑)。它们是 Flamey 写的脚本，不是真正的 AI：提供视频点子和关于工作室的解答。"]}); /* v11.16: Ember helps, NovaAI */
+      Object.assign(I18N_T, {"Ember gives ideas, answers questions and explains how to do things step by step. You do the making: it never changes your project.": ["Ember da ideas, responde preguntas y explica cómo hacer las cosas paso a paso. Tú haces el trabajo: nunca cambia tu proyecto.", "Η Ember δίνει ιδέες, απαντά σε ερωτήσεις και εξηγεί βήμα βήμα πώς γίνονται τα πράγματα. Εσύ τα φτιάχνεις: δεν αλλάζει ποτέ το έργο σου.", "Ember предлагает идеи, отвечает на вопросы и объясняет по шагам, как что сделать. Делаешь ты: он никогда не меняет твой проект.", "O Ember dá ideias, responde perguntas e explica passo a passo como fazer as coisas. Quem faz é você: ele nunca muda o seu projeto.", "Ember donne des idées, répond aux questions et explique pas à pas comment faire. C'est toi qui crées : il ne change jamais ton projet.", "Ember gibt Ideen, beantwortet Fragen und erklärt Schritt für Schritt, wie etwas geht. Du machst es selbst: Ember ändert dein Projekt nie.", "Ember dà idee, risponde alle domande e spiega passo per passo come fare le cose. Sei tu a creare: non cambia mai il tuo progetto.", "Ember fikir verir, soruları yanıtlar ve bir şeyi nasıl yapacağını adım adım anlatır. Yapan sensin: projeni asla değiştirmez.", "Ember podsuwa pomysły, odpowiada na pytania i krok po kroku wyjaśnia, jak coś zrobić. Tworzysz ty: nigdy nie zmienia twojego projektu.", "Ember підказує ідеї, відповідає на запитання й пояснює крок за кроком, як щось зробити. Робиш ти: він ніколи не змінює твій проєкт.", "Ember memberi ide, menjawab pertanyaan, dan menjelaskan langkah demi langkah cara melakukan sesuatu. Kamu yang membuat: Ember tidak pernah mengubah proyekmu.", "Ember đưa ý tưởng, trả lời câu hỏi và giải thích từng bước cách làm. Bạn là người làm: nó không bao giờ thay đổi dự án của bạn.", "Nagbibigay ang Ember ng mga ideya, sumasagot sa mga tanong at ipinapaliwanag nang hakbang-hakbang kung paano gawin ang mga bagay. Ikaw ang gagawa: hindi nito binabago ang proyekto mo.", "يقدّم Ember أفكارًا ويجيب عن الأسئلة ويشرح خطوة بخطوة كيف تفعل الأشياء. أنت من يصنع: لا يغيّر مشروعك أبدًا.", "Ember आइडिया देता है, सवालों के जवाब देता है और कदम-दर-कदम समझाता है कि काम कैसे करें। बनाते आप हैं: यह आपका प्रोजेक्ट कभी नहीं बदलता।", "Ember はアイデアを出し、質問に答え、やり方を一歩ずつ説明します。作るのはあなた：プロジェクトを勝手に変えることはありません。", "Ember는 아이디어를 주고, 질문에 답하고, 하는 방법을 차근차근 알려줘. 만드는 건 너야: 네 프로젝트는 절대 바꾸지 않아.", "Ember 会给出点子、回答问题，并一步步讲解怎么做。动手的是你：它从不改动你的项目。"], "Makes a 🔥 Ember (AI) slot with Flamey's free brains: E-3p, R-s9 and N-a1 (NovaAI). They give ideas, answers and step-by-step help; you do the making. A 🔥 button in the corner opens the chat on every page.": ["Crea un espacio 🔥 Ember (IA) con los cerebros gratis de Flamey: E-3p, R-s9 y N-a1 (NovaAI). Dan ideas, respuestas y ayuda paso a paso; tú haces el trabajo. Un botón 🔥 en la esquina abre el chat en cada página.", "Φτιάχνει μια θέση 🔥 Ember (AI) με τα δωρεάν μυαλά του Flamey: E-3p, R-s9 και N-a1 (NovaAI). Δίνουν ιδέες, απαντήσεις και βοήθεια βήμα βήμα· εσύ φτιάχνεις. Ένα κουμπί 🔥 στη γωνία ανοίγει τη συνομιλία σε κάθε σελίδα.", "Добавляет раздел 🔥 Ember (ИИ) с бесплатными мозгами Flamey: E-3p, R-s9 и N-a1 (NovaAI). Они дают идеи, ответы и пошаговую помощь; делаешь всё ты. Кнопка 🔥 в углу открывает чат на любой странице.", "Cria um espaço 🔥 Ember (IA) com os cérebros grátis do Flamey: E-3p, R-s9 e N-a1 (NovaAI). Eles dão ideias, respostas e ajuda passo a passo; você faz o trabalho. Um botão 🔥 no canto abre o chat em todas as páginas.", "Crée un espace 🔥 Ember (IA) avec les cerveaux gratuits de Flamey : E-3p, R-s9 et N-a1 (NovaAI). Ils donnent des idées, des réponses et de l’aide pas à pas ; c’est toi qui crées. Un bouton 🔥 dans le coin ouvre le chat sur chaque page.", "Erstellt einen 🔥 Ember (KI)-Bereich mit Flameys kostenlosen Gehirnen: E-3p, R-s9 und N-a1 (NovaAI). Sie geben Ideen, Antworten und Schritt-für-Schritt-Hilfe; das Machen übernimmst du. Ein 🔥-Knopf in der Ecke öffnet den Chat auf jeder Seite.", "Crea uno spazio 🔥 Ember (IA) con i cervelli gratuiti di Flamey: E-3p, R-s9 e N-a1 (NovaAI). Danno idee, risposte e aiuto passo passo; a creare sei tu. Un pulsante 🔥 nell’angolo apre la chat in ogni pagina.", "Flamey’nin ücretsiz beyinleriyle bir 🔥 Ember (YZ) bölümü ekler: E-3p, R-s9 ve N-a1 (NovaAI). Fikir, cevap ve adım adım yardım verirler; yapan sensin. Köşedeki 🔥 düğmesi her sayfada sohbeti açar.", "Tworzy miejsce 🔥 Ember (AI) z darmowymi mózgami Flameya: E-3p, R-s9 i N-a1 (NovaAI). Dają pomysły, odpowiedzi i pomoc krok po kroku; tworzysz ty. Przycisk 🔥 w rogu otwiera czat na każdej stronie.", "Додає розділ 🔥 Ember (ШІ) з безкоштовними мізками Flamey: E-3p, R-s9 і N-a1 (NovaAI). Вони дають ідеї, відповіді та покрокову допомогу; робиш усе ти. Кнопка 🔥 у кутку відкриває чат на будь-якій сторінці.", "Membuat slot 🔥 Ember (AI) dengan otak gratis Flamey: E-3p, R-s9, dan N-a1 (NovaAI). Mereka memberi ide, jawaban, dan bantuan langkah demi langkah; kamu yang membuat. Tombol 🔥 di pojok membuka obrolan di setiap halaman.", "Tạo ô 🔥 Ember (AI) với các bộ não miễn phí của Flamey: E-3p, R-s9 và N-a1 (NovaAI). Chúng cho ý tưởng, câu trả lời và hướng dẫn từng bước; bạn là người làm. Nút 🔥 ở góc mở trò chuyện trên mọi trang.", "Gumagawa ng 🔥 Ember (AI) slot na may libreng utak ni Flamey: E-3p, R-s9 at N-a1 (NovaAI). Nagbibigay sila ng ideya, sagot at tulong hakbang-hakbang; ikaw ang gagawa. Binubuksan ng 🔥 na button sa sulok ang chat sa bawat page.", "يضيف خانة 🔥 Ember (ذكاء اصطناعي) بعقول Flamey المجانية: E-3p وR-s9 وN-a1 (NovaAI). تعطيك أفكارًا وإجابات ومساعدة خطوة بخطوة، وأنت من يصنع. زر 🔥 في الزاوية يفتح الدردشة في كل صفحة.", "Flamey के मुफ़्त दिमाग़ों वाला 🔥 Ember (AI) स्लॉट बनाता है: E-3p, R-s9 और N-a1 (NovaAI)। ये आइडिया, जवाब और क़दम-दर-क़दम मदद देते हैं; बनाते आप हैं। कोने का 🔥 बटन हर पेज पर चैट खोलता है।", "Flamey の無料の頭脳 E-3p、R-s9、N-a1（NovaAI）が入った 🔥 Ember（AI）スロットを作ります。アイデア、答え、手順のヘルプをくれます。作るのはあなたです。隅の 🔥 ボタンでどのページでもチャットが開きます。", "Flamey의 무료 두뇌 E-3p, R-s9, N-a1(NovaAI)이 있는 🔥 Ember(AI) 슬롯을 만듭니다. 아이디어, 답, 단계별 도움을 주고, 만드는 건 여러분이에요. 구석의 🔥 버튼으로 모든 페이지에서 채팅을 열 수 있어요.", "添加一个 🔥 Ember（AI）栏，里面是 Flamey 的免费大脑：E-3p、R-s9 和 N-a1（NovaAI）。它们给你点子、答案和一步步的帮助；动手的是你。角落里的 🔥 按钮在每个页面都能打开聊天。"], "E-3p (kind), R-s9 (sassy), N-a1, also called NovaAI (mean and suspiciously confident). They are Flamey's scripts, not a real AI: video ideas and answers about the studio.": ["E-3p (amable), R-s9 (descarado), N-a1 = NovaAI (malo, sospechosamente seguro). Son scripts de Flamey, no una IA real: ideas para videos y respuestas sobre el estudio.", "E-3p (ευγενικό), R-s9 (αυθάδες), N-a1 = NovaAI (κακό, ύποπτα σίγουρο). Είναι σενάρια του Flamey, όχι πραγματική AI: ιδέες για βίντεο και απαντήσεις για το στούντιο.", "E-3p (добрый), R-s9 (дерзкий), N-a1 = NovaAI (злой, подозрительно уверенный). Это скрипты Flamey, а не настоящий ИИ: идеи для видео и ответы о студии.", "E-3p (gentil), R-s9 (atrevido), N-a1 = NovaAI (malvado, suspeitamente confiante). São scripts do Flamey, não uma IA de verdade: ideias de vídeo e respostas sobre o estúdio.", "E-3p (gentil), R-s9 (insolent), N-a1 = NovaAI (méchant, étrangement sûr de lui). Ce sont des scripts de Flamey, pas une vraie IA : des idées de vidéos et des réponses sur le studio.", "E-3p (nett), R-s9 (frech), N-a1 = NovaAI (gemein, verdächtig selbstsicher). Das sind Flameys Skripte, keine echte KI: Videoideen und Antworten zum Studio.", "E-3p (gentile), R-s9 (sfacciato), N-a1 = NovaAI (cattivo, sospettosamente sicuro). Sono script di Flamey, non una vera IA: idee per video e risposte sullo studio.", "E-3p (nazik), R-s9 (küstah), N-a1 = NovaAI (kaba, şüpheli derecede kendinden emin). Bunlar Flamey'nin betikleri, gerçek bir YZ değil: video fikirleri ve stüdyo hakkında yanıtlar.", "E-3p (miły), R-s9 (pyskaty), N-a1 = NovaAI (wredny, podejrzanie pewny siebie). To skrypty Flameya, a nie prawdziwa SI: pomysły na filmy i odpowiedzi o studiu.", "E-3p (добрий), R-s9 (зухвалий), N-a1 = NovaAI (злий, підозріло впевнений). Це скрипти Flamey, а не справжній ШІ: ідеї для відео й відповіді про студію.", "E-3p (baik), R-s9 (judes), N-a1 = NovaAI (jahat, percaya diri secara mencurigakan). Ini skrip buatan Flamey, bukan AI sungguhan: ide video dan jawaban tentang studio.", "E-3p (tử tế), R-s9 (láo), N-a1 = NovaAI (xấu tính, tự tin đáng ngờ). Đây là các kịch bản của Flamey, không phải AI thật: ý tưởng video và câu trả lời về studio.", "E-3p (mabait), R-s9 (pilosopo), N-a1 = NovaAI (masama, kahina-hinalang kumpiyansa). Mga script ito ni Flamey, hindi totoong AI: mga ideya sa video at sagot tungkol sa studio.", "E-3p (لطيف) وR-s9 (وقح) وN-a1 = NovaAI (لئيم, واثق بشكل مريب). إنها نصوص برمجية من Flamey وليست ذكاءً اصطناعيًا حقيقيًا: أفكار للفيديو وإجابات عن الاستوديو.", "E-3p (दयालु), R-s9 (नखरेबाज़), N-a1 = NovaAI (बदतमीज़, शक की हद तक आत्मविश्वासी)। ये Flamey की स्क्रिप्ट हैं, असली AI नहीं: वीडियो आइडिया और स्टूडियो के बारे में जवाब।", "E-3p（やさしい）、R-s9（生意気）、N-a1 = NovaAI (いじわる, あやしいほど自信満々)。本物の AI ではなく Flamey のスクリプトです：動画のアイデアとスタジオについての答え。", "E-3p(친절함), R-s9(건방짐), N-a1 = NovaAI (못됨, 수상할 만큼 자신만만함). 진짜 AI가 아니라 Flamey의 스크립트야: 영상 아이디어와 스튜디오에 대한 답.", "E-3p（友善）、R-s9（嘴硬）、N-a1 = NovaAI (刻薄, 自信得可疑)。它们是 Flamey 写的脚本，不是真正的 AI：提供视频点子和关于工作室的解答。"]}); /* v11.16: Ember helps, NovaAI */
       Object.assign(I18N_T, {"Free brains with no key: E-3p (kind), R-s9 (sassy) and N-a1 (mean). They are Flamey's scripts, not a real AI: video ideas and simple commands.": ["Cerebros gratis sin clave: E-3p (amable), R-s9 (descarada) y N-a1 (mala). Son scripts de Flamey, no una IA de verdad: ideas para videos y órdenes sencillas.", "Δωρεάν μυαλά χωρίς κλειδί: E-3p (ευγενικό), R-s9 (αναιδές) και N-a1 (κακό). Είναι σενάρια του Flamey, όχι αληθινή ΤΝ: ιδέες για βίντεο και απλές εντολές.", "Бесплатные мозги без ключа: E-3p (добрая), R-s9 (дерзкая) и N-a1 (злая). Это скрипты Flamey, а не настоящий ИИ: идеи для видео и простые команды.", "Cérebros grátis sem chave: E-3p (gentil), R-s9 (atrevida) e N-a1 (malvada). São scripts do Flamey, não uma IA de verdade: ideias de vídeo e comandos simples.", "Cerveaux gratuits sans clé : E-3p (gentille), R-s9 (insolente) et N-a1 (méchante). Ce sont des scripts de Flamey, pas une vraie IA : idées de vidéos et commandes simples.", "Kostenlose Gehirne ohne Schlüssel: E-3p (nett), R-s9 (frech) und N-a1 (gemein). Das sind Flameys Skripte, keine echte KI: Videoideen und einfache Befehle.", "Cervelli gratis senza chiave: E-3p (gentile), R-s9 (sfacciata) e N-a1 (cattiva). Sono script di Flamey, non una vera IA: idee per video e comandi semplici.", "Anahtarsız ücretsiz beyinler: E-3p (nazik), R-s9 (şımarık) ve N-a1 (kaba). Bunlar Flamey'nin betikleri, gerçek bir yapay zekâ değil: video fikirleri ve basit komutlar.", "Darmowe mózgi bez klucza: E-3p (miła), R-s9 (bezczelna) i N-a1 (wredna). To skrypty Flameya, nie prawdziwa SI: pomysły na filmy i proste polecenia.", "Безкоштовні мізки без ключа: E-3p (добра), R-s9 (зухвала) і N-a1 (зла). Це скрипти Flamey, а не справжній ШІ: ідеї для відео й прості команди.", "Otak gratis tanpa kunci: E-3p (baik), R-s9 (nyolot) dan N-a1 (jahat). Ini skrip buatan Flamey, bukan AI sungguhan: ide video dan perintah sederhana.", "Bộ não miễn phí không cần khóa: E-3p (tử tế), R-s9 (láo) và N-a1 (xấu tính). Đây là kịch bản của Flamey, không phải AI thật: ý tưởng video và lệnh đơn giản.", "Libreng utak na walang key: E-3p (mabait), R-s9 (pilosopo) at N-a1 (masama). Mga script ito ni Flamey, hindi tunay na AI: mga ideya sa video at simpleng utos.", "أدمغة مجانية بلا مفتاح: E-3p (لطيفة)، R-s9 (وقحة) وN-a1 (شريرة). إنها نصوص برمجية من Flamey وليست ذكاءً اصطناعيًا حقيقيًا: أفكار فيديو وأوامر بسيطة.", "बिना कुंजी के मुफ़्त दिमाग: E-3p (दयालु), R-s9 (नखरेबाज़) और N-a1 (बदतमीज़)। ये Flamey की स्क्रिप्ट हैं, असली AI नहीं: वीडियो के आइडिया और आसान आदेश।", "キーなしの無料ブレイン：E-3p（やさしい）、R-s9（生意気）、N-a1（いじわる）。本物のAIではなくFlameyのスクリプトです：動画のアイデアと簡単なコマンド。", "키 없는 무료 두뇌: E-3p (친절), R-s9 (건방짐), N-a1 (못됨). 진짜 AI가 아니라 Flamey의 스크립트야: 영상 아이디어와 간단한 명령.", "无需密钥的免费大脑：E-3p（友善）、R-s9（傲娇）和 N-a1（刻薄）。它们是 Flamey 写的脚本，不是真正的 AI：提供视频点子和简单指令。"]}); /* Ember free brains, v11.07 */
       const LANGS = [["en", "English"], ["es", "Español"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["tr", "Türkçe"], ["pl", "Polski"], ["id", "Bahasa Indonesia"], ["vi", "Tiếng Việt"], ["fil", "Filipino"], ["el", "Ελληνικά"], ["ru", "Русский"], ["uk", "Українська"], ["ar", "العربية"], ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"]];
       const LCODES = ["es", "el", "ru", "pt", "fr", "de", "it", "tr", "pl", "uk", "id", "vi", "fil", "ar", "hi", "ja", "ko", "zh"]; /* the order of the words in I18N_T */
