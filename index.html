@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.12</div>
+      <div id="studiover">Version 11.13</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -3201,6 +3201,22 @@
            somewhere else (the frames in between fill in);
          - if nothing later is different, the frame is the end: they glide in from where they last stood still.
          Run again after every edit, so moving the end again re-glides. */
+      /* v11.13 (Flamey: a moved joint jumped back): changing a frame in the middle of a glide makes it a new stop,
+         so the glide goes start -> this frame -> old end instead of being filled in again over the change */
+      function twSplit(L, fi) {
+        const pre = L.id + ":";
+        Object.keys(twRec).forEach((k) => {
+          if (!k.startsWith(pre)) return;
+          const pt = k.slice(pre.length).split(":"),
+            s = +pt[1],
+            r = twRec[k];
+          if (/^to/.test(pt[1]) || !(r && r.e > fi && s < fi)) return;
+          pt[1] = String(fi);
+          const nk = pre + pt.join(":");
+          if (!(twRec[nk] && twRec[nk].e > r.e)) twRec[nk] = { e: r.e };
+          r.e = fi;
+        });
+      }
       function twSweep(L) {
         const snapAll = {},
           save = (g) => {
@@ -15548,7 +15564,7 @@
       const etTween = () => {
         clearTimeout(etSweepT);
         etSweepT = setTimeout(() => {
-          if (LAY[ac].k.some((x) => x.tw)) twSweep(LAY[ac]);
+          if (LAY[ac].k.some((x) => x.tw)) (twSplit(LAY[ac], cur), twSweep(LAY[ac]));
         }, 300);
       };
       const etSet = (fn) => {
@@ -17905,6 +17921,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               f = L && L.k[p.fi];
             if (f && sigF(f) !== p.sg) {
               if (L.k.some((x) => x.tw)) {
+                twSplit(L, p.fi);
                 const n = twSweep(L);
                 if (n) twSay("Tween: " + n + " thing" + (n > 1 ? "s" : "") + " now glide.");
                 ui();
