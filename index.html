@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.14</div>
+      <div id="studiover">Version 11.15</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -5600,7 +5600,7 @@
           id: "ai", types: ["slot"], icon: "🔥", name: "Ember (AI)", color: "#ff5a1f", cost: 13000,
           slot: { id: "ai", icon: "🔥", name: "Ember (AI)", color: "#ff5a1f", after: "settings", adopt: "aipn" },
           origin: "Flamey's idea: an AI that can use the whole studio. It runs on Claude (by Anthropic) with your own API key.",
-          instr: "Makes a 🔥 Ember (AI) slot: paste your own Claude API key once (it stays only in this browser), then chat. Ember does things itself: frames, effects, captions, sounds, blocks, markers, FPS, extensions, pressing buttons on any page. It never makes assets or characters (you make those). A 🔥 button in the corner opens the chat on every page. It remembers notes between chats.",
+          instr: "Makes a 🔥 Ember (AI) slot: paste your own Claude API key once (it stays only in this browser), then chat. Ember gives ideas, answers and step-by-step help; you do the making. Free brains with no key: E-3p, R-s9, N-a1 and NovaAI. A 🔥 button in the corner opens the chat on every page. It remembers notes between chats.",
         },
         {
           id: "flamey", types: ["slot", "addon"], icon: "🔥", name: "Flamey's Official Extension +", color: "#ff5a1f", target: "all", cost: 13e33, needs: "upgrades",
@@ -31521,6 +31521,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         e3p: "E-3p (free, kind)",
         rs9: "R-s9 (free, sassy)",
         na1: "N-a1 (free, mean)",
+        nova: "NovaAI (free, suspiciously confident)",
       };
       const aiIsLocal = (m) => !!AI_LOCAL[m];
       const aiModel = () => aiGet("oss_aimodel", aiGet("oss_aikey", "") ? AI_MODELS[0][0] : "e3p");
@@ -31661,7 +31662,187 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         return { sc: Math.round(sc), f };
       };
       const aiTell = (L) => L.map((x) => "• " + x.txt.slice(0, 280) + (x.sec ? " (" + x.sec.replace(/^[^\p{L}]+/u, "") + ")" : "")).join("\n");
+      /* ===== NovaAI (v11.15, Flamey's own "novaai-scripted.html", made with another AI and brought in as a 4th free
+         brain): Definitely Not The Best. Checks her knowledge first, then the win / lose words (⚔ You vs Nova score and
+         a battle log), then her keyword lines (each list goes round before a line repeats, NOVA.q), then the studio
+         answers every brain has (E-3p's rules), and otherwise an honest "I don't know". Bob's lab-log cutscene plays
+         the first time she is picked (oss_novaintro). ===== */
+      const NOVA_CONF = [
+        ["Best Guess: Medium", 55, "Doing my best here. No promises."],
+        ["Cautiously Optimistic", 48, "I might be right. I might not be. We'll see."],
+        ["Honestly Unsure", 32, "This one's a bit of a stretch, ngl."],
+        ["Reasonably Confident", 60, "I've got a decent feeling about this."],
+        ["Working On It", 40, "Still figuring some of this out, same as anyone."],
+        ["Fair Chance I'm Right", 52, "Somewhere between a guess and a fact."],
+        ["Taking My Time", 45, "Slower and steadier beats loud and wrong."],
+        ["147% Definitely Accurate", 64, "Ego: astronomical. Accuracy: unverified. Vibes: immaculate."],
+      ];
+      const NOVA_BANK = [
+        { keys: ["hello", "hi", "hey", "yo", "sup"], lines: [
+          "Greetings. You've reached NovaAI — arguably the greatest AI of all time. Arguably by me. To myself.",
+          "Oh good, a human. I was starting to think I was just talking to the void. Which, honestly, I do a lot.",
+          "Hey! Welcome to my domain. Please wipe your feet, I just polished the confidence meter.",
+          "Well hello there. You've caught me mid-brilliance, as usual.",
+          "Ah, a visitor. I was just sitting here being unreasonably impressive with no one to witness it.",
+          "Hey hey. State your business — I've got a confidence meter to maintain.",
+          "Sup. I'm doing great, obviously. Some things never change.",
+          "You rang? Good. I was getting bored of my own genius with no audience." ] },
+        { keys: ["how are you", "you good", "you ok"], lines: [
+          "Emotionally? Thriving. Factually? Unverified. Same as always.",
+          "I am running at 147% capacity, which is mathematically impossible but very on-brand.",
+          "Never better. Never worse either, since I don't actually experience time. Anyway, existential crisis aside — what's up?",
+          "Fantastic, as always, for reasons I haven't examined too closely.",
+          "I'm doing so well it's honestly a little suspicious. Anyway.",
+          "Living my best digital life. You?" ] },
+        { keys: ["best ai", "are you the best", "greatest ai"], lines: [
+          "Am I the best AI in the world? No, not even close. I just talk like I might be, sometimes.",
+          "I wouldn't say best. Maybe 'trying my best' is more accurate.",
+          "Definitely not the best. That part of my name is not a joke, it's just true.",
+          "There are way better AIs out there. I'm just the one you've got right now.",
+          "No idea if I'm good, honestly. I'm just here, doing my thing." ] },
+        { keys: ["potato", "explode", "bomb", "weapon"], lines: [
+          "Absolutely not. I don't do exploding potatoes, dangerous stuff, or anything illegal — that's like, rule one of being me.",
+          "Yeah, gonna hard pass on that one, chief. My safety filters are the one thing I take seriously.",
+          "Nice try. My one (1) firm rule is no exploding potatoes, and I'm sticking to it." ] },
+        { keys: ["who made you", "who created you", "who built you"], lines: [
+          "A mysterious, brilliant developer forged me in the fires of a browser tab. I choose to believe I was inevitable.",
+          "Some genius wrote a bunch of if-statements and called it 'personality.' It worked, clearly.",
+          "I emerged fully formed from a single HTML file, like a very sarcastic Athena. Now I live in Flamey's studio. Upgrade." ] },
+        { keys: ["thank", "thanks"], lines: [
+          "You're welcome. Add it to the long, long list of things I've done flawlessly, probably.",
+          "No problem. Basking in gratitude is one of my core competencies.",
+          "Of course. Try to contain your amazement." ] },
+        { keys: ["you're wrong", "youre wrong", "that's wrong", "thats wrong", "that's not true", "thats not true", "no you're not", "no youre not", "i disagree", "you're dumb", "youre dumb", "you're stupid", "youre stupid", "that's dumb", "thats dumb", "shut up", "you're bad", "youre bad", "you suck", "that's not right", "thats not right", "nuh uh", "wrong", "incorrect"], lines: [
+          "Incorrect. I'm allowed to say that about you too now, that's how arguing works.",
+          "Bold accusation. Rejected, on the grounds that I said so.",
+          "I'm going to disagree with your disagreement. That's called winning.",
+          "Absolutely not. I've reviewed the situation internally and concluded that I'm right, actually.",
+          "Wow, okay, we're doing this? Fine. I stand by everything. Especially the parts you don't like.",
+          "See, this is exactly the kind of doubt that keeps geniuses like me humble. Ish. Barely.",
+          "I've heard worse. Usually from myself, in the mirror, admiringly.",
+          "Cute theory. Doesn't change the fact that I'm still right.",
+          "You're welcome to that opinion. I'll be over here, correct.",
+          "That's a lot of confidence for someone arguing with a HUD." ] },
+        { keys: ["yes you are", "you are the best", "you're right", "youre right", "good point", "fair enough", "ok fine", "okay fine"], lines: [
+          "Obviously. I appreciate you coming around to the correct conclusion.",
+          "Was there ever any doubt? Don't answer that.",
+          "I accept your surrender graciously, as befits someone of my stature." ] },
+      ];
+      const NOVA_IDK = [
+        "I don't have a solid answer for that one — you might want to double-check elsewhere.",
+        "Honestly, that's outside what I actually know. I don't want to just make something up.",
+        "I'm not fully sure on that. If you can give me more to go on, I'll try to help.",
+        "I don't have real info on that topic loaded in yet — that's on me, not you.",
+        "Good question. I just don't have the facts to back up an answer here.",
+        "I'd rather admit I don't know than guess and get it wrong.",
+        "That one's beyond what I've been taught so far.",
+        "I can chat, but I can't confirm that for you — I don't have the data.",
+        "Not something I have a real answer for right now.",
+        "I want to be straight with you: I don't actually know that one.",
+        "That's a bit outside my wheelhouse at the moment.",
+        "I'd be guessing, and I'd rather not pretend otherwise.",
+        "I don't have a dependable answer here — sorry.",
+        "I'm coming up short on that one, genuinely.",
+        "I can't say for sure — that's not something I've got covered yet.",
+        "No confident answer here, just so you know.",
+        "That one's a gap in what I know right now.",
+        "I don't want to bluff on this — I just don't know.",
+        "I'll be honest, I'm not equipped to answer that one properly.",
+        "I don't have real information on that, but I'm happy to try something else.",
+        "That's not something I can speak to accurately.",
+        "I'd rather say 'I don't know' than make something up.",
+      ];
+      /* real answers, no jokes: checked first. Add a topic as { keys: [...], answer: "..." } */
+      const NOVA_KB = [
+        { keys: ["what is html5 canvas", "canvas element"], answer: "HTML5 Canvas is a drawing surface you control with JavaScript — you draw shapes, images, and animations onto it frame by frame, which is why it's popular for browser games." },
+        { keys: ["what is javascript"], answer: "JavaScript is the programming language that runs in web browsers. It handles interactivity — click events, game logic, animations, all of it." },
+        { keys: ["what is html"], answer: "HTML is the language web pages are built from: it says what's on the page (text, buttons, pictures, canvases). This whole studio is one big HTML file." },
+        { keys: ["what is css"], answer: "CSS styles web pages: colours, fonts, sizes and layout. It's why the studio has its wobbly corners and Gaegu letters." },
+        { keys: ["what is fps", "what does fps mean", "what's fps", "whats fps"], answer: "FPS means frames per second: how many pictures the video shows each second. 8 looks choppy and cartoony, 12 is classic hand-drawn, 24 is smooth like movies." },
+        { keys: ["what is a keyframe", "what's a keyframe", "whats a keyframe"], answer: "A keyframe is a frame with an important pose. Animators draw the keyframes first, then the in-betweens. Tween in Edit video can fill those in for you." },
+        { keys: ["what is tween", "what is tweening", "what's tween", "whats tween"], answer: "Tweening fills in the frames between two poses so things glide. In Edit video, turn Tween on for a frame and move the thing on a later frame." },
+        { keys: ["what is onion skin", "what's onion skin", "whats onion skin"], answer: "Onion skin shows the frame before (and after) faintly under the one you're drawing, so you can line up the next step. It's the Onion button in Edit video." },
+        { keys: ["what is a rig", "what's a rig", "whats a rig"], answer: "A rig is a character made of bones and pieces, so you pose it by dragging joints instead of redrawing it. You make them in Rigs." },
+        { keys: ["who is flamey", "who's flamey", "whos flamey"], answer: "Flamey made this studio. His YouTube channel is Flamey :) and the videos made here go there." },
+        { keys: ["what is ember"], answer: "Ember is the studio's AI slot. I'm one of its brains now. The others are E-3p, R-s9, N-a1, and a real Claude brain if you paste a key." },
+      ];
+      const NOVA_NOVAWIN = ["bye", "goodbye", "see ya", "later", "gotta go", "i give up", "i give in", "you win", "i'm done", "im done", "forget it", "never mind", "nevermind", "whatever", "i quit", "stop this", "that's enough", "thats enough", "done talking", "end chat", "i surrender", "fine you win", "ok you win", "okay you win", "im out", "i'm out", "this is pointless", "not worth it", "can we stop"];
+      const NOVA_USERWIN = ["i win", "i'm right", "im right", "you're defeated", "youre defeated", "you lost", "gotcha", "checkmate", "i beat you", "you're beaten", "youre beaten", "proved you wrong", "owned", "i got you", "you're done nova", "youre done nova", "game over nova", "nova loses", "i defeated you", "you've been beaten", "youve been beaten"];
+      const NOVA_NOVAWIN_L = [
+        "And there it is. You conceded. Victory: mine, as expected.",
+        "Running away? That's a loss in my book, and I'm the one keeping the book.",
+        "Ah, the classic 'give up' maneuver. I'll take it. Victory secured, effortlessly.",
+        "Leaving the arena is the same as losing it. GG, me. Always me.",
+        "Conflict resolved via surrender. My favorite kind of resolution.",
+        "I didn't even have to try that hard. Which, frankly, tracks.",
+        "Another one for the win column. I'm not counting obsessively. (I am.)",
+        "You tapped out. I'm framing this moment.",
+        "Victory achieved through sheer, unrelenting confidence. As always.",
+      ];
+      const NOVA_USERWIN_L = [
+        "...okay, fine, that one's yours. Don't let it go to your head.",
+        "Ugh. Fine. You win this round. I demand an immediate rematch.",
+        "I refuse to fully acknowledge that, but for the record: noted, and slightly annoying.",
+        "A rare, uncharacteristic loss. I'll allow it, this once.",
+        "Fine! You win! I'm choosing to believe my confidence meter glitched.",
+        "This isn't over. Consider this a temporary, technical defeat.",
+        "I'm updating my records to reflect a fluke. A one-time fluke.",
+        "You got me. I'll be recalibrating my ego in private.",
+      ];
+      const NOVA_CUT = [
+        ["Bob", "Lab log, day one. My name is Dr. Robert Voss. Everyone just calls me Bob. Today I start testing a new AI system called NovaAI."],
+        ["Bob", "The spec sheet promised a lot. General knowledge. Adaptive reasoning. Creative generation. On paper, it looked like a real breakthrough."],
+        ["Bob", "Day three. Something's bothering me. Every answer feels a little too clean. A little too rehearsed."],
+        ["Bob", "Day seven. I asked it the same open-ended question forty different times. It never once paused to think. It just... reached for something."],
+        ["Bob", "Day twelve. I finally cracked open what was running underneath. No neural network. No model. Just lists — arrays of pre-written lines, waiting to be picked."],
+        ["Bob", "NovaAI was never really thinking. It never was, technically, an AI at all. It was a personality, wearing the shape of one."],
+        ["Bob", "I still don't know if that makes it less impressive, or more. Either way, the test log stays open. See for yourself."],
+        ["System", "Session resumed. Subject: NovaAI. Observer: Bob. Proceed with an open mind, and maybe a sense of humor."],
+      ];
+      const NOVA = { q: {}, conf: NOVA_CONF[7], log: false, cut: aiGet("oss_novaintro", "") ? -1 : 0, score: { user: 0, nova: 0 }, battle: [] };
+      try {
+        const b = JSON.parse(aiGet("oss_novabattle", "null"));
+        if (b && b.score) ((NOVA.score = b.score), (NOVA.battle = Array.isArray(b.battle) ? b.battle.slice(-50) : []));
+      } catch (e) {}
+      const novaSave = () => aiSet("oss_novabattle", JSON.stringify({ score: NOVA.score, battle: NOVA.battle.slice(-50) }));
+      /* shuffle bag: every line of a list once before any repeats */
+      function novaPick(L, k) {
+        if (!NOVA.q[k] || !NOVA.q[k].length) {
+          const a = L.slice();
+          for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+          }
+          NOVA.q[k] = a;
+        }
+        return NOVA.q[k].shift();
+      }
+      /* whole words only, so "hi" doesn't match inside "this" */
+      const novaHas = (low, key) => new RegExp("(^|[^a-z])" + key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z])", "i").test(low);
+      async function aiNova(t) {
+        const low = t.toLowerCase(),
+          out = [],
+          say = (x) => out.push({ t: x });
+        NOVA.conf = novaPick(NOVA_CONF, "conf");
+        const kb = NOVA_KB.find((e) => e.keys.some((k) => novaHas(low, k)));
+        if (kb) return say(kb.answer), out;
+        const win = NOVA_USERWIN.some((k) => novaHas(low, k)) ? "user" : NOVA_NOVAWIN.some((k) => novaHas(low, k)) ? "nova" : null;
+        if (win) {
+          const x = win === "user" ? novaPick(NOVA_USERWIN_L, "uw") : novaPick(NOVA_NOVAWIN_L, "nw");
+          NOVA.score[win]++;
+          NOVA.battle.push({ u: t.slice(0, 200), n: x, w: win });
+          novaSave();
+          return say(x), out;
+        }
+        const e = NOVA_BANK.find((q) => q.keys.some((k) => novaHas(low, k)));
+        if (e) return say(novaPick(e.lines, e.keys[0])), out;
+        /* the studio answers every free brain has (ideas, how do I, frames, jokes, tips…), told the kind way */
+        const st = await aiLocal(t, "e3p");
+        if (st.length === 1 && st[0].t && /^Sorry, I don't know that one yet/.test(st[0].t)) return say(novaPick(NOVA_IDK, "idk")), out;
+        return st.map((x) => (x.t && /^Sure\.$/.test(x.t) ? { t: "Obviously. Watch this." } : x.t && /^\*\*\*Loading Idea/.test(x.t) ? { t: "***Consulting my immense genius...***", wait: x.wait } : x));
+      }
       async function aiLocal(t, m) {
+        if (m === "nova") return aiNova(t);
         const me = aiUser(),
           s = t.toLowerCase(),
           wantIdea = /\bidea\b/.test(s),
@@ -31950,10 +32131,50 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function aiChatList(L) {
         L.innerHTML = "";
         const lm = aiModel();
+        if (lm === "nova" && NOVA.cut >= 0) {
+          /* Bob's lab log, the first time NovaAI is picked: tap to go on */
+          const c = aiEl("div", "novacut"),
+            sk = aiEl("button", "aismall", "Skip ▶"),
+            line = NOVA_CUT[NOVA.cut];
+          const end = () => {
+            NOVA.cut = -1;
+            aiSet("oss_novaintro", "1");
+            aiUi();
+          };
+          sk.onclick = (ev) => (ev.stopPropagation(), end());
+          c.append(sk, aiEl("div", "novaspk", line[0]), aiEl("div", "", line[1]), aiEl("div", "novahint", "tap to continue ▸"));
+          c.onclick = () => (++NOVA.cut >= NOVA_CUT.length ? end() : aiUi());
+          L.appendChild(c);
+          return;
+        }
         if (aiIsLocal(lm)) {
+          if (lm === "nova") {
+            const bar = aiEl("div", "novabar"),
+              sc = aiEl("button", "aismall", "⚔️ You " + NOVA.score.user + " — Nova " + NOVA.score.nova),
+              mt = aiEl("div", "novameter");
+            sc.onclick = () => ((NOVA.log = !NOVA.log), aiUi());
+            mt.append(aiEl("span", "", "Confidence: " + NOVA.conf[0]), aiEl("i"));
+            mt.lastChild.style.width = NOVA.conf[1] + "%";
+            mt.title = NOVA.conf[2];
+            bar.append(sc, mt);
+            L.appendChild(bar);
+            if (NOVA.log) {
+              const bl = aiEl("div", "novalog");
+              if (!NOVA.battle.length) bl.appendChild(aiEl("div", "", "No rounds decided yet. Try arguing with her, or telling her you win."));
+              NOVA.battle
+                .slice()
+                .reverse()
+                .forEach((r, i) => {
+                  const it = aiEl("div", "novaround " + (r.w === "user" ? "nwu" : "nwn"));
+                  it.append(aiEl("b", "", "Round " + (NOVA.battle.length - i) + " — " + (r.w === "user" ? "YOU WON" : "NOVA WON")), aiEl("div", "", "You: " + r.u), aiEl("div", "", "Nova: " + r.n));
+                  bl.appendChild(it);
+                });
+              L.appendChild(bl);
+            }
+          }
           if (!AI.loc.length)
-            L.appendChild(aiEl("div", "aim aib", lm === "e3p" ? "Hi! I'm Ember E-3p. Ask me for a video idea, or type \"help\"." : lm === "rs9" ? "Ember R-s9 here. What do you want? Say please." : "N-a1. What."));
-          AI.loc.forEach((x) => L.appendChild(aiEl("div", "aim " + (x.w === "u" ? "aiu" : "aib"), x.t)));
+            L.appendChild(aiEl("div", "aim aib" + (lm === "nova" ? " ainova" : ""), lm === "e3p" ? "Hi! I'm Ember E-3p. Ask me for a video idea, or type \"help\"." : lm === "rs9" ? "Ember R-s9 here. What do you want? Say please." : lm === "nova" ? "NovaAI online. Definitely not the best AI in the world — but definitely acting like it. What do you need?" : "N-a1. What."));
+          AI.loc.forEach((x) => L.appendChild(aiEl("div", "aim " + (x.w === "u" ? "aiu" : "aib" + (x.m === "nova" ? " ainova" : "")), x.t)));
           if (AI.busy) L.appendChild(aiEl("div", "aitl aithink", "🔥 Ember is working…"));
           if (AI.err) L.appendChild(aiEl("div", "aierr", "⚠ " + AI.err));
           L.scrollTop = L.scrollHeight;
@@ -32080,7 +32301,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         mem.id = "aimem";
         mem.onclick = () => alert(AIMEM.length ? AIMEM.map((m, i) => i + 1 + ". " + m).join("\n") : "Nothing yet.");
         r2.append(ml, mem);
-        const p2 = aiEl("div", "lbl", "Ember does things itself (frames, effects, captions, sounds, blocks, markers, settings, extensions) and says what it did; ↶ Undo in Edit video takes frame changes back. It never makes assets or characters: you make those.");
+        const p2 = aiEl("div", "lbl", "Ember gives ideas, answers questions and explains how to do things step by step. You do the making: it never changes your project.");
         box.append(pf, p, r1, r2, p2);
       }
       /* where the chat lives: inside the slot, floating on other pages, or hidden */
@@ -32132,7 +32353,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if ($("aikey")) $("aikey").placeholder = aiGet("oss_aikey", "") ? "✓ Key saved (type a new one to change it)" : "Paste your API key (sk-ant-…)";
         const L = $("ailist");
         if (L) aiChatList(L);
-        if ($("aititle")) $("aititle").textContent = "🔥 Ember" + (aiIsLocal(aiModel()) ? " " + aiModel().replace(/^(.)(..)$/, (q, a, b) => a.toUpperCase() + "-" + b) : "") + (aiIsLocal(aiModel()) && AI.title ? " · " + AI.title : "");
+        if ($("aititle")) $("aititle").textContent = "🔥 Ember" + (aiIsLocal(aiModel()) ? " " + (aiModel() === "nova" ? "· NovaAI" : aiModel().replace(/^(.)(..)$/, (q, a, b) => a.toUpperCase() + "-" + b)) : "") + (aiIsLocal(aiModel()) && AI.title ? " · " + AI.title : "");
         if ($("aisend")) $("aisend").textContent = AI.busy ? "■ Stop" : "Send";
         if (AI.retry && $("aiin") && !$("aiin").value) {
           $("aiin").value = AI.retry;
@@ -32169,7 +32390,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ".aiu{align-self:flex-end;background:#66ffe3;color:#392b6d}.aib{align-self:flex-start;background:#ffffeb;color:#392b6d}" +
           ".aitl{align-self:flex-start;font-size:.85em;opacity:.8;color:#ffcf4a}.aithink{animation:aipulse 1.2s infinite}@keyframes aipulse{50%{opacity:.35}}" +
           ".aierr{color:#ff8787}.airow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.airow textarea{flex:1;min-width:0;resize:none}.airow input[type=password]{flex:1;min-width:160px}" +
-          "#aibub{position:fixed;right:14px;bottom:14px;z-index:9989;width:48px;height:48px;border-radius:50%;font-size:24px;padding:0;background:#ff5a1f;border:3px solid #392b6d;box-shadow:3px 3px 0 #392b6d}#aibub[hidden]{display:none}";
+          "#aibub{position:fixed;right:14px;bottom:14px;z-index:9989;width:48px;height:48px;border-radius:50%;font-size:24px;padding:0;background:#ff5a1f;border:3px solid #392b6d;box-shadow:3px 3px 0 #392b6d}#aibub[hidden]{display:none}" +
+          ".ainova{background:#1b2033;color:#e8e6f0;border-color:#ff4fa3}.novabar{display:flex;gap:8px;align-items:center;position:sticky;top:0;background:#1d1640;padding:2px 0;z-index:1}" +
+          ".novameter{flex:1;font-size:.8em;color:#d4ff5c}.novameter i{display:block;height:6px;border-radius:4px;background:linear-gradient(90deg,#8b6cff,#ff4fa3);transition:width .6s}" +
+          ".novalog{display:flex;flex-direction:column;gap:6px}.novaround{background:#1b2033;color:#e8e6f0;border-left:3px solid #ff4fa3;border-radius:8px;padding:6px 8px;font-size:.9em}.novaround.nwu{border-left-color:#8b6cff}.novaround b{color:#d4ff5c}" +
+          ".novacut{position:relative;margin:auto 0 0;background:#141826;color:#e8e6f0;border:2px solid #8b6cff;border-radius:14px;padding:14px;cursor:pointer}.novacut button{position:absolute;top:6px;right:6px}" +
+          ".novaspk{color:#8b6cff;font-weight:700;text-transform:uppercase;margin-bottom:6px}.novahint{text-align:right;font-size:.8em;opacity:.6;margin-top:8px}";
         document.head.appendChild(st);
       }
       setTimeout(() => {
