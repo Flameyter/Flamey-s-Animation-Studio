@@ -1250,7 +1250,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.10</div>
+      <div id="studiover">Version 11.11</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
     </div>
 
@@ -31957,6 +31957,52 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           aiPlace();
         } catch (e) {}
       }, 0);
+    </script>
+    <script>
+      /* ===== Edit video layout (v11.11, Flamey: "you have to scroll down to play the video"): on a computer screen
+         the page is two columns: left = tools, the picture and the Timeline (play buttons right under the picture),
+         right = Character, Layers, Assets, Characters, Scenery, Properties… in their own scrolling column. The picture
+         is sized from the window's height so the play row always shows. Panels added later go to the right column. */
+      (function () {
+        const v = document.querySelector(".v-edit"),
+          cv = document.getElementById("c");
+        if (!v || !cv) return;
+        const tl = document.getElementById("cells") && document.getElementById("cells").closest(".pn");
+        const cols = document.createElement("div"),
+          L = document.createElement("div"),
+          R = document.createElement("div");
+        cols.className = "edcols";
+        L.className = "edL";
+        R.className = "edR";
+        cols.append(L, R);
+        const kids = [...v.children];
+        v.insertBefore(cols, kids.find((k) => k.classList.contains("tools")) || cv);
+        kids.forEach((k) => {
+          if (k.classList.contains("tools") || k.id === "cpp" || k === cv || k === tl) L.appendChild(k);
+          else if (k.classList.contains("pn")) R.appendChild(k);
+        });
+        const ch = document.getElementById("chpanel");
+        if (ch) R.insertBefore(ch, R.firstChild);
+        /* panels another part of the studio adds to the page later go to the right column too */
+        new MutationObserver((ms) =>
+          ms.forEach((m) =>
+            m.addedNodes.forEach((n) => {
+              if (n.nodeType === 1 && n.classList.contains("pn") && n.parentNode === v) R.appendChild(n);
+            }),
+          ),
+        ).observe(v, { childList: true });
+        const st = document.createElement("style");
+        st.textContent =
+          ".v-edit .edcols{display:block}" +
+          "body .v-edit canvas#c{width:min(100%,calc(max(200px,100vh - 360px) * 16 / 9));height:auto;margin:0 auto}" +
+          "@media (min-width: 1000px){" +
+          ".v-edit .edcols{display:flex;gap:12px;align-items:flex-start}" +
+          ".v-edit .edL{flex:1 1 0;min-width:0}" +
+          ".v-edit .edR{flex:0 0 clamp(320px,32%,480px);position:sticky;top:6px;max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain;padding-right:4px}" +
+          ".v-edit .edR>.pn:first-child{margin-top:0}" +
+          "}";
+        document.head.appendChild(st);
+      })();
     </script>
     <script>
       /* ===== Languages (v8.69): the studio's own words in English, Spanish, Greek or Russian (Flamey's pick).
