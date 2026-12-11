@@ -1274,7 +1274,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.30</div>
+      <div id="studiover">Version 11.31</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -4317,7 +4317,7 @@
         d.id = "keyshelp";
         d.innerHTML =
           "<b>Keyboard shortcuts</b><table>" +
-          [["Space", "Play / stop"], ["← →", "Previous / next frame"], ["Shift + ← →", "Back / forward 10 frames"], ["Home / End", "First / last frame"], ["[ / ]", "Previous / next marker"], ["F", "Fullscreen (Watch video)"], ["L", "Loop the picked frames on / off (Edit video)"], ["↑ ↓  or  + −", "Zoom the timeline in / out (Edit video)"], ["Ctrl + C / Ctrl + V", "Copy / paste frames (Edit video)"], ["Ctrl + Z", "Undo"], ["Ctrl + Shift + Z", "Redo"], ["?", "Show or hide this list"]]
+          [["Space", "Play / stop"], ["← →", "Previous / next frame"], ["Shift + ← →", "Back / forward 10 frames"], ["Home / End", "First / last frame"], ["[ / ]", "Previous / next marker"], ["F", "Fullscreen (Watch video)"], ["L", "Loop the picked frames on / off (Edit video)"], ["↑ ↓  or  + −", "Zoom the timeline in / out (Edit video)"], ["Ctrl + C / Ctrl + V", "Copy / paste frames (Edit video)"], ["Ctrl + Z", "Undo"], ["Ctrl + Shift + Z", "Redo"], ["Ctrl + Shift + R", "Reload the studio (gets the newest version; your work is saved)"], ["?", "Show or hide this list"]]
             .map(([k, t]) => "<tr><td><kbd>" + k + "</kbd></td><td>" + t + "</td></tr>")
             .join("") +
           "</table><small>Tap anywhere to close</small>";
