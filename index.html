@@ -1251,9 +1251,9 @@
         <button class="blk im" data-go="imagination">☁&nbsp; Imagination</button>
         <button class="blk fo" data-go="fonts">🔤&nbsp; Fonts</button>
         <button class="blk b" data-go="edit">✎&nbsp; Edit video</button>
-        <button class="blk t" data-go="camera">🎥&nbsp; Edit camera</button>
         <button class="blk bge" data-go="bged">🌅&nbsp; Edit background</button>
         <button class="blk dre" data-go="drawed">🖌&nbsp; Edit drawing</button>
+        <button class="blk t" data-go="camera">🎥&nbsp; Edit camera</button>
         <button class="blk sk" data-go="instructions">📖&nbsp; Instructions</button>
         <button class="blk mc" data-go="menucust">🎛&nbsp; Menu customizer</button>
         <button class="blk y" data-go="effects">✨&nbsp; Effects</button>
@@ -1282,7 +1282,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.41</div>
+      <div id="studiover">Version 11.42</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1290,7 +1290,7 @@
     <div id="bar" class="bar" hidden>
       <button class="tab" id="back">☰</button>
       <button class="tab" data-go="watch">▶ Watch</button><button class="tab" data-go="edit">✎ Edit</button
-      ><button class="tab" data-go="camera">🎥 Camera</button><button class="tab" data-go="bged">🌅 Background</button><button class="tab" data-go="drawed">🖌 Drawing</button><button class="tab" data-go="instructions">📖 Help</button
+      ><button class="tab" data-go="bged">🌅 Background</button><button class="tab" data-go="drawed">🖌 Drawing</button><button class="tab" data-go="camera">🎥 Camera</button><button class="tab" data-go="instructions">📖 Help</button
       ><button class="tab" data-go="menucust">🎛 Menu</button> <button class="tab" data-go="effects">✨ Effects</button
       ><button class="tab" data-go="assets">✚ Assets</button><button class="tab" data-go="naming">🏷 Naming</button
       ><button class="tab" data-go="audio">🎙 Audio</button><button class="tab" data-go="converter">🔄 Converter</button
@@ -16826,11 +16826,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         "watch",
         "fonts",
         "camera",
-        "bged",
-        "drawed",
         "polisher",
         "instructions",
         "edit",
+        "bged",
+        "drawed",
         "linkup",
         "naming",
         "extensions",
@@ -16852,7 +16852,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         watch: "etext",
         fonts: "watch",
         camera: "fonts",
-        bged: "camera",
+        bged: "edit",
         drawed: "bged",
         polisher: "camera",
         instructions: "polisher",
@@ -16897,8 +16897,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             const at = SLOT_AFTER[x] ? k.indexOf(SLOT_AFTER[x]) : -1;
             k.splice(at >= 0 ? at + 1 : k.length, 0, x);
           });
+          /* v11.42 (Flamey): Edit background and Edit drawing go right under Edit video, once, even in an arranged menu */
+          if (localStorage.getItem("oss_order_bgdr") !== "1" && k.includes("edit")) {
+            ["bged", "drawed"].forEach((x) => k.includes(x) && k.splice(k.indexOf(x), 1));
+            k.splice(k.indexOf("edit") + 1, 0, "bged", "drawed");
+          }
           ORD = k;
         }
+        localStorage.setItem("oss_order_bgdr", "1");
       } catch (e) {}
       /* ===== Menu customizer: your own icon, name, color, show / hide for each slot, plus the menu's title, number of
          columns and button size. Saved in this browser ("oss_menu"). ===== */
