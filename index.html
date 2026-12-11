@@ -1282,7 +1282,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.42</div>
+      <div id="studiover">Version 11.43</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1290,11 +1290,11 @@
     <div id="bar" class="bar" hidden>
       <button class="tab" id="back">☰</button>
       <button class="tab" data-go="watch">▶ Watch</button><button class="tab" data-go="edit">✎ Edit</button
-      ><button class="tab" data-go="bged">🌅 Background</button><button class="tab" data-go="drawed">🖌 Drawing</button><button class="tab" data-go="camera">🎥 Camera</button><button class="tab" data-go="instructions">📖 Help</button
+      ><button class="tab" data-go="bged">🌅 Background</button><button class="tab" data-go="drawed">🖌 Drawing</button><button class="tab" data-go="camera">🎥 Camera</button><button class="tab" data-go="etext">✍ Text</button><button class="tab" data-go="instructions">📖 Help</button
       ><button class="tab" data-go="menucust">🎛 Menu</button> <button class="tab" data-go="effects">✨ Effects</button
       ><button class="tab" data-go="assets">✚ Assets</button><button class="tab" data-go="naming">🏷 Naming</button
       ><button class="tab" data-go="audio">🎙 Audio</button><button class="tab" data-go="converter">🔄 Converter</button
-      ><button class="tab" data-go="etext">✍ Text</button><button class="tab" data-go="fonts">🔤 Fonts</button><button class="tab" data-go="imagination">☁ Imagine</button><button class="tab" data-go="zipper">🤐 Zipper</button><button class="tab" data-go="rigs">🦴 Rigs</button><button class="tab" data-go="scenery">🏞 Scenery</button><button class="tab" data-go="imgedit">🖼 Image editor</button><button class="tab" data-go="polisher">🧹 Polisher</button><button class="tab" data-go="voice">🎭 Voice</button><button class="tab" data-go="extensions">🧩 Extensions</button><button class="tab" data-go="linkup">🔗 Link</button><button class="tab" data-go="settings">⚙ Settings</button><button class="tab" data-go="whatsnew">🆕 What's New</button>
+      ><button class="tab" data-go="fonts">🔤 Fonts</button><button class="tab" data-go="imagination">☁ Imagine</button><button class="tab" data-go="zipper">🤐 Zipper</button><button class="tab" data-go="rigs">🦴 Rigs</button><button class="tab" data-go="scenery">🏞 Scenery</button><button class="tab" data-go="imgedit">🖼 Image editor</button><button class="tab" data-go="polisher">🧹 Polisher</button><button class="tab" data-go="voice">🎭 Voice</button><button class="tab" data-go="extensions">🧩 Extensions</button><button class="tab" data-go="linkup">🔗 Link</button><button class="tab" data-go="settings">⚙ Settings</button><button class="tab" data-go="whatsnew">🆕 What's New</button>
     </div>
 
     <div id="filespn" hidden>
@@ -16822,15 +16822,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         "assets",
         "converter",
         "zipper",
-        "etext",
         "watch",
         "fonts",
-        "camera",
         "polisher",
         "instructions",
         "edit",
         "bged",
         "drawed",
+        "camera",
+        "etext",
         "linkup",
         "naming",
         "extensions",
@@ -16848,13 +16848,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         assets: "voice",
         converter: "assets",
         zipper: "converter",
-        etext: "zipper",
-        watch: "etext",
+        etext: "camera",
+        watch: "zipper",
         fonts: "watch",
-        camera: "fonts",
+        camera: "drawed",
         bged: "edit",
         drawed: "bged",
-        polisher: "camera",
+        polisher: "fonts",
         instructions: "polisher",
         edit: "instructions",
         linkup: "edit",
@@ -16898,13 +16898,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             k.splice(at >= 0 ? at + 1 : k.length, 0, x);
           });
           /* v11.42 (Flamey): Edit background and Edit drawing go right under Edit video, once, even in an arranged menu */
-          if (localStorage.getItem("oss_order_bgdr") !== "1" && k.includes("edit")) {
-            ["bged", "drawed"].forEach((x) => k.includes(x) && k.splice(k.indexOf(x), 1));
-            k.splice(k.indexOf("edit") + 1, 0, "bged", "drawed");
+          /* v11.43 (Flamey): every Edit slot goes right under Edit video, once */
+          if (localStorage.getItem("oss_order_edits") !== "1" && k.includes("edit")) {
+            const ed = ["bged", "drawed", "camera", "etext"].filter((x) => k.includes(x));
+            ed.forEach((x) => k.splice(k.indexOf(x), 1));
+            k.splice(k.indexOf("edit") + 1, 0, ...ed);
           }
           ORD = k;
         }
-        localStorage.setItem("oss_order_bgdr", "1");
+        localStorage.setItem("oss_order_edits", "1");
       } catch (e) {}
       /* ===== Menu customizer: your own icon, name, color, show / hide for each slot, plus the menu's title, number of
          columns and button size. Saved in this browser ("oss_menu"). ===== */
