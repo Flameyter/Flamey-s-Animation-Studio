@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.55"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.56"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -159,3 +159,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - 🗂 Menu groups (v11.53, Flamey: "make each slot be a group, each group is stored into a card"; he picked my groups, open cards, and customizing without renaming): the main menu's slots sit in group cards (`MG_DEF`: ✎ Edit = edit, bged, drawed, camera, etext, effects; ✚ Make = rigs, assets, scenery, imgedit, fonts, imagination; 🎙 Sound = audio, voice; ▶ Watch & share = watch, zipper, converter, linkup, naming, polisher; ⚙ Help & settings = settings, extensions, instructions, menucust, whatsnew; `MG_SLOT`). Extension slots go into the group of the slot they sit after (`mgOf` follows `SLOT_AFTER`), so the old extension card `#extslots` stays hidden. The cards (`.mgcard` > `.mgh` + `.mgin`) are inside `#menu .grid` (class `mgrouped`), so lookups of `#menu .grid [data-go=…]` still work; `applyOrder` and `mcApply` are wrapped to run `mgRender`; inside a card the slots keep the menu's order (Arrange slots / ▲▼). Menu customizer (`mgUi`, wraps `mcUi`): a Group menu per slot row, ＋ New group (`askText`, the name can't be changed later, Flamey's rule), 🗑 for your own groups (slots go back); Reset clears them. Saved in localStorage `oss_groups` {own, at}. Own script right before the Edit video layout script. Words in `I18N_T`.
 - Files in Make (v11.54, Flamey): the Files extension slot is in the ✚ Make group (`MG_SLOT.files`).
 - Blocks in Edit (v11.55, Flamey): the Blocks extension slot is in the ✎ Edit group (`MG_SLOT.blocks`).
+- 🧱 Blocks group (v11.56, Flamey: "all things that need blocks have a card named Blocks"): `MG_DEF` has `blocks` "🧱 Blocks" (after Sound); the Blocks slot is in it, and `mgOf` puts any slot of an extension with `target: "blocks"` or `needs: "blocks"` there too (Particles and Hitbox have no slots, they add to the Blocks page itself). "Blocks" stays English like the block names.
