@@ -1272,7 +1272,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.28</div>
+      <div id="studiover">Version 11.29</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -13376,7 +13376,9 @@
         }, 1000);
       }
       /* ===== Share a project / Shared projects / Contests (GitHub issues, labels "project" and "contest" that only Flamey can add) ===== */
-      const fileSafe = (t) => (t || "project").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "project";
+      /* v11.29 (Flamey: "Light & Dark.fas.txt"): keep the name as typed in Naming & more, only drop what files can't have */
+      const fileSafe = (t) =>
+        String(t || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 60).trim() || "project";
       $("pssend").onclick = () => {
         const t = $("pst").value.trim() || PNAME || "";
         if (!t) return ($("psmsg").textContent = "Give the project a title first.");
