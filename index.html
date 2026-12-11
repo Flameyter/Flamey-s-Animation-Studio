@@ -1291,7 +1291,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.56</div>
+      <div id="studiover">Version 11.57</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -34558,6 +34558,55 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         MG = { own: [], at: {} };
         mgSave();
         _mgReset();
+      };
+      /* v11.57 (Flamey): Particles and Hitbox go in the Blocks card too. They have no page of their own, so their
+         buttons open the Blocks page on their own category (shown only while the extension is on with Blocks). */
+      const MG_BK = [
+        { c: "particles", on: () => ptOn() },
+        { c: "hitbox", on: () => hbOn() },
+      ];
+      function mgBkShort() {
+        const card = document.querySelector('#menu .mgcard[data-g="blocks"] .mgin');
+        if (!card) return;
+        MG_BK.forEach((s) => {
+          const x = EXT.find((e) => e.id === s.c);
+          if (!x) return;
+          let b = card.querySelector('.mgshort[data-sc="' + s.c + '"]');
+          if (!b) {
+            b = document.createElement("button");
+            b.className = "blk mgshort";
+            b.dataset.sc = s.c;
+            b.style.background = x.color;
+            b.style.color = "#fff";
+            b.textContent = x.icon + "\u00a0 " + x.name;
+            b.onclick = () => {
+              go("blocks");
+              setTimeout(() => {
+                if (typeof bkCat === "undefined") return;
+                bkCat = s.c;
+                if (typeof bkFlyUi === "function") bkFlyUi();
+              }, 60);
+            };
+          }
+          card.appendChild(b);
+          let on = false;
+          try {
+            on = s.on();
+          } catch (e) {}
+          b.style.display = on ? "" : "none";
+        });
+        const c = card.parentNode;
+        c.hidden = ![...card.querySelectorAll(":scope > .blk")].some((b) => b.style.display !== "none");
+      }
+      const _mgRender2 = mgRender;
+      mgRender = function () {
+        _mgRender2();
+        mgBkShort();
+      };
+      const _mgPtSync = ptCatSync;
+      ptCatSync = function () {
+        _mgPtSync.apply(this, arguments);
+        mgBkShort();
       };
       mgRender();
     </script>

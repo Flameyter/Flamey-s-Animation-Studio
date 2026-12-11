@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.56"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.57"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -160,3 +160,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Files in Make (v11.54, Flamey): the Files extension slot is in the ✚ Make group (`MG_SLOT.files`).
 - Blocks in Edit (v11.55, Flamey): the Blocks extension slot is in the ✎ Edit group (`MG_SLOT.blocks`).
 - 🧱 Blocks group (v11.56, Flamey: "all things that need blocks have a card named Blocks"): `MG_DEF` has `blocks` "🧱 Blocks" (after Sound); the Blocks slot is in it, and `mgOf` puts any slot of an extension with `target: "blocks"` or `needs: "blocks"` there too (Particles and Hitbox have no slots, they add to the Blocks page itself). "Blocks" stays English like the block names.
+- Particles and Hitbox in the Blocks card (v11.57, Flamey asked): they have no slot, so `mgBkShort` (wraps `mgRender` and `ptCatSync`) puts shortcut buttons `.blk.mgshort[data-sc]` (no `data-go`) in the 🧱 Blocks card, shown only with `ptOn()` / `hbOn()`; tapping one opens Blocks with that category's tray open (`bkCat`, `bkFlyUi`).
