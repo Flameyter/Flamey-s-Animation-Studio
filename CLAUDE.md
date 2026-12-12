@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.94"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.95"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -171,3 +171,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v11.92 (Flamey: "why can't we choose the shadow's distance from the bubble?"): Customize Speech Bubbles › Shadow distance (`#bbsshd`, 0–40 stage px, `S.shd`, default 4 = the old look) and Shadow direction (`#bbssha`, 0–345° in 15° steps, 0° = right, 90° = down (default), `S.sha`), row `#bbsshrow`, greyed out while Shadow is off; used in `bbPic`. Words in `I18N_T`.
 - v11.93 (Flamey: the tail's and body's shadows blended darker where they overlap): `bbPic` draws every part's shadow solid into its own canvas, then lays it over once at 22% (one even shadow).
 - v11.94 (Flamey: "let us change the shadow's colour too"): Customize Speech Bubbles › Shadow color (`#bbsshc`, `S.shc`, default black) and Shadow strength (`#bbssho`, 5–100%, `S.sho`, default 22% = the old look), in `bbPic`; the palette row covers the shadow colour too. Words in `I18N_T`.
+- v11.95 (Flamey: "let us blur the shadow too"): Customize Speech Bubbles › Shadow blur (`#bbsshb`, 0–30 stage px, `S.shb`, default 0 = sharp as before), in `bbPic` (canvas `filter: blur`, else a shrink-and-grow soft copy; the picture gets 2× the blur as padding). Greyed out while Shadow is off. Words in `I18N_T`.
