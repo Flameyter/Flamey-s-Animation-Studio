@@ -1309,7 +1309,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.90</div>
+      <div id="studiover">Version 11.91</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -16596,6 +16596,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         FONTS.forEach((f) => row(f.n, f.n, f.u ? "imported" : "added", true));
       }
       $("fosamp").oninput = fontsFill;
+      /* v11.91 (Flamey: fonts didn't show at once on the Fonts page): a web font only starts downloading when something first
+         uses it, so the previews showed plain letters for a moment. Fetch every web font in the background soon after the
+         studio opens (and the 🔥 ones as soon as their list arrives), so they are ready before you get to Fonts or Edit text. */
+      function fontsWarm(keys) {
+        if (!document.fonts || !document.fonts.load) return;
+        const smp = "AaBbGgQq 0123 " + (($("fosamp") || {}).value || "") + (typeof PANGRAM === "object" && typeof LANG === "string" && PANGRAM[LANG] ? PANGRAM[LANG] : "");
+        (keys || FBUILT.map((b) => b[0])).forEach((k) => {
+          const fam = txtFam(k);
+          ["", "bold ", "italic "].forEach((w) => document.fonts.load(w + "26px " + fam, smp).catch(() => {}));
+        });
+      }
+      setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => fontsWarm(), { timeout: 3000 }), 800);
       const FEXT = /\.(ttf|otf|woff2?)$/i;
       $("foup").onchange = async (e) => {
         const fl = [...e.target.files];
@@ -25095,6 +25107,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const l = document.createElement("link");
           l.id = "flxfontlink";
           l.rel = "stylesheet";
+          l.onload = () => typeof fontsWarm === "function" && fontsWarm(FLX_FONTS.map((x) => x[0]));
           l.href = "https://fonts.googleapis.com/css2?" + FLX_FONTS.filter((x) => !["caveat", "comfortaa"].includes(x[0])).map((x) => "family=" + x[1].replace(/ /g, "+")).join("&") + "&display=swap";
           document.head.appendChild(l);
         }
