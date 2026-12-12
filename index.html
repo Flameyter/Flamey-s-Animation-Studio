@@ -1318,7 +1318,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.09</div>
+      <div id="studiover">Version 12.10</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1539,12 +1539,6 @@
           <label class="sl" style="flex: 0 0 auto">Picture<input type="file" id="setupicf" accept="image/*" /></label>
           <button id="setupicx" hidden>Remove picture</button>
         </div>
-        <div class="row" id="pwrow" style="align-items: center">
-          <label class="sl" style="flex: 1 1 160px">Password (optional)<input type="password" id="setpw" maxlength="64" autocomplete="new-password" placeholder="Your password" /></label
-          ><button id="setpwshow" title="Show or hide what you typed">👁</button><b id="setpwtag" class="lbl"></b>
-        </div>
-        <div class="lbl" id="setpwlock" hidden></div>
-        <div class="lbl" id="setpwmsg">With a password you get a tag after your name, like Flamey #A3F9. Two people can have the same username: their different passwords give them different tags, so everyone can tell them apart.</div>
         <label class="sl">GitHub account (optional)<input type="text" id="setgh" maxlength="40" autocomplete="off" placeholder="Your GitHub name" /></label>
         <div class="lbl" id="setghmsg"></div>
         <label class="sl">Scratch account (optional)<input type="text" id="setsc" maxlength="20" autocomplete="off" placeholder="Your Scratch name" /></label>
@@ -6477,7 +6471,7 @@
       /* username Flamey (any case) = Pro straight away (Flamey) */
       const upgFlamey = () => {
         try {
-          return /^flamey$/i.test((localStorage.getItem("oss_user") || "").trim()) && !!window.FLX_PW_OK;
+          return /^flamey$/i.test((localStorage.getItem("oss_user") || "").trim());
         } catch (e) {
           return false;
         }
@@ -10008,69 +10002,17 @@
         UPIC = localStorage.getItem("oss_userpic") || "";
       } catch (e) {}
       const UFIELDS = ["vsby", "psby", "tgname", "xcby", "pauth"];
-      /* 🔒 Password (v12.06, Flamey: "users with the same username but different passwords"): only a SHA-256 of the
-         password is kept (localStorage oss_userpw), never the password; its first 4 letters are your tag (#A3F9),
-         shown after your name and put into the name boxes (not the Credits outro), so two "Flamey"s can be told apart. */
-      let UPWH = "";
+      /* the password and tag (v12.06/v12.07) were taken out again (v12.10, Flamey asked); forget a kept one */
       try {
-        UPWH = localStorage.getItem("oss_userpw") || "";
+        localStorage.removeItem("oss_userpw");
       } catch (e) {}
-      const uTag = () => (UPWH ? "#" + UPWH.slice(0, 4).toUpperCase() : "");
-      const uFull = () => (UNAME && UPWH ? UNAME + " " + uTag() : UNAME);
-      /* the name Flamey only counts (Pro, "your studio", all extensions) with Flamey's own password (v12.07). The page holds
-         only SHA-256("fas-lock:" + the kept password hash), so neither the password nor the kept hash is in the repo,
-         and copying this value into the browser's storage does nothing. */
-      const FLX_LOCKH = "c40aa11766ca9e8f7b3d97e32e25311acfbbde6084fd1c752417a676bfb7611f";
-      window.FLX_PW_OK = false;
-      async function uLockCheck() {
-        let ok = false;
-        if (UPWH)
-          try {
-            const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fas-lock:" + UPWH));
-            ok = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("") === FLX_LOCKH;
-          } catch (e) {}
-        const was = window.FLX_PW_OK;
-        window.FLX_PW_OK = ok;
-        if (was !== ok) {
-          if (typeof upgPaint === "function") upgPaint();
-          userUi();
-          if (ok && typeof flxAllCheck === "function") setTimeout(flxAllCheck, 300);
-        }
-        uLockSay();
-      }
-      function uLockSay() {
-        const m = $("setpwlock");
-        if (!m) return;
-        const fl = /^flamey$/i.test(UNAME.trim());
-        m.hidden = !fl;
-        m.textContent = window.FLX_PW_OK ? "🔥 It's really you, Flamey!" : "🔒 The name Flamey is locked: only Flamey's own password makes it his studio.";
-      }
-      async function uPwHash(pw) {
-        const t = "fas-user:" + pw;
-        try {
-          const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-          return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-        } catch (e) {
-          let h = 2166136261 >>> 0;
-          for (const ch of t) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
-          return ("00000000" + h.toString(16)).slice(-8) + "f";
-        }
-      }
       function userUi() {
         const wi = $("whi");
         if (wi) {
           wi.hidden = !UNAME && !UPIC;
           $("whit").textContent = UNAME ? "Hi, " + UNAME + "!" : "";
-          if (UNAME && UPWH) {
-            const tg = document.createElement("small");
-            tg.className = "utag";
-            tg.textContent = " " + uTag();
-            tg.style.opacity = "0.6";
-            $("whit").textContent = "Hi, " + UNAME;
-            $("whit").append(tg, "!");
-          }
           /* named Flamey: it's your own studio (Flamey), so the card says so; everyone else is welcomed to Flamey's */
-          const own = UNAME.trim().toLowerCase() === "flamey" && !!window.FLX_PW_OK,
+          const own = UNAME.trim().toLowerCase() === "flamey",
             wt = own ? "Welcome back to your studio!" : "Welcome to my studio!",
             tEl = $("wtitle");
           if (tEl && tEl.dataset.w !== wt) {
@@ -10084,36 +10026,33 @@
         $("setupic").hidden = !UPIC;
         if (UPIC) $("setupic").src = UPIC;
         $("setupicx").hidden = !UPIC;
-        if ($("setpwtag")) $("setpwtag").textContent = UPWH ? (UNAME || "?") + " " + uTag() : "";
         /* fill the empty "your name" boxes (never overwrites what someone typed) */
         if (UNAME)
           UFIELDS.forEach((id) => {
             const f = $(id);
             if (f && !f.value.trim() && document.activeElement !== f) {
-              f.value = id === "pauth" ? UNAME : uFull();
+              f.value = UNAME;
               if (id === "pauth" && typeof PAUTH !== "undefined" && !PAUTH) PAUTH = UNAME;
             }
           });
       }
-      /* boxes that still hold the old name (with or without the old tag) follow the new one */
-      function uFollow(oldN, oldFull) {
+      /* boxes that still hold the old name follow the new one */
+      function uFollow(oldN) {
         UFIELDS.forEach((id) => {
           const f = $(id);
-          if (f && oldN && (f.value === oldN || f.value === oldFull)) f.value = id === "pauth" ? UNAME : uFull();
+          if (f && oldN && f.value === oldN) f.value = UNAME;
         });
       }
       $("setuser").oninput = () => {
-        const old = UNAME,
-          oldFull = uFull();
+        const old = UNAME;
         UNAME = $("setuser").value.trim().slice(0, 30);
         try {
           localStorage.setItem("oss_user", UNAME);
         } catch (e) {}
-        uFollow(old, oldFull);
+        uFollow(old);
         userUi();
         /* Flamey = Pro: redraw the locks */
         if (/^flamey$/i.test(old) !== /^flamey$/i.test(UNAME)) upgPaint();
-        uLockSay();
       };
       $("setupicf").onchange = (e) => {
         const fl = e.target.files && e.target.files[0];
@@ -10157,27 +10096,7 @@
         } catch (e) {}
         userUi();
       };
-      {
-        let pwT = 0;
-        $("setpw").oninput = () => {
-          clearTimeout(pwT);
-          pwT = setTimeout(async () => {
-            const pw = $("setpw").value,
-              oldFull = uFull();
-            UPWH = pw ? await uPwHash(pw) : "";
-            try {
-              if (UPWH) localStorage.setItem("oss_userpw", UPWH);
-              else localStorage.removeItem("oss_userpw");
-            } catch (e) {}
-            uFollow(UNAME, oldFull);
-            userUi();
-            uLockCheck();
-          }, 350);
-        };
-        $("setpwshow").onclick = () => ($("setpw").type = $("setpw").type === "password" ? "text" : "password");
-      }
       setTimeout(userUi, 0);
-      uLockCheck();
       function insOrder() {
         const box = document.querySelector(".v-instructions details") && document.querySelector(".v-instructions details").parentElement;
         if (!box) return;
@@ -37787,8 +37706,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Shadow distance": ["Distancia de la sombra", "Απόσταση σκιάς", "Расстояние тени", "Distância da sombra", "Distance de l'ombre", "Schattenabstand", "Distanza dell'ombra", "Gölge uzaklığı", "Odległość cienia", "Відстань тіні", "Jarak bayangan", "Khoảng cách bóng", "Layo ng anino", "مسافة الظل", "छाया की दूरी", "影の距離", "그림자 거리", "阴影距离"], "Shadow direction": ["Dirección de la sombra", "Κατεύθυνση σκιάς", "Направление тени", "Direção da sombra", "Direction de l'ombre", "Schattenrichtung", "Direzione dell'ombra", "Gölge yönü", "Kierunek cienia", "Напрямок тіні", "Arah bayangan", "Hướng bóng", "Direksyon ng anino", "اتجاه الظل", "छाया की दिशा", "影の向き", "그림자 방향", "阴影方向"]});
       Object.assign(I18N_T, {"Shadow color": ["Color de la sombra", "Χρώμα σκιάς", "Цвет тени", "Cor da sombra", "Couleur de l'ombre", "Schattenfarbe", "Colore dell'ombra", "Gölge rengi", "Kolor cienia", "Колір тіні", "Warna bayangan", "Màu bóng", "Kulay ng anino", "لون الظل", "छाया का रंग", "影の色", "그림자 색", "阴影颜色"], "Shadow strength": ["Fuerza de la sombra", "Ένταση σκιάς", "Сила тени", "Força da sombra", "Force de l'ombre", "Schattenstärke", "Intensità dell'ombra", "Gölge gücü", "Siła cienia", "Сила тіні", "Kekuatan bayangan", "Độ đậm của bóng", "Lakas ng anino", "قوة الظل", "छाया कितनी गहरी", "影の濃さ", "그림자 진하기", "阴影浓度"], "Shadow blur": ["Desenfoque de la sombra", "Θόλωμα σκιάς", "Размытие тени", "Desfoque da sombra", "Flou de l'ombre", "Schattenunschärfe", "Sfocatura dell'ombra", "Gölge bulanıklığı", "Rozmycie cienia", "Розмиття тіні", "Keburaman bayangan", "Độ mờ của bóng", "Labo ng anino", "تمويه الظل", "छाया का धुंधलापन", "影のぼかし", "그림자 흐림", "阴影模糊"]});
       Object.assign(I18N_T, {"Music": ["Música", "Μουσική", "Музыка", "Música", "Musique", "Musik", "Musica", "Müzik", "Muzyka", "Музика", "Musik", "Nhạc", "Musika", "موسيقى", "संगीत", "音楽", "음악", "音乐"], "Music for the storyboard: it plays along with ▶ Play the storyboard. Sound files (mp3, wav, ogg…) and MIDI files (.mid) work.": ["Música para el guion gráfico: suena con ▶ Reproducir el guion gráfico. Sirven archivos de sonido (mp3, wav, ogg…) y MIDI (.mid).", "Μουσική για το storyboard: παίζει μαζί με το ▶ Αναπαραγωγή του storyboard. Δουλεύουν αρχεία ήχου (mp3, wav, ogg…) και MIDI (.mid).", "Музыка для раскадровки: играет вместе с ▶ Показать раскадровку. Подходят звуковые файлы (mp3, wav, ogg…) и MIDI (.mid).", "Música para o storyboard: toca junto com ▶ Reproduzir o storyboard. Funcionam arquivos de som (mp3, wav, ogg…) e MIDI (.mid).", "Musique pour le storyboard : elle joue avec ▶ Lire le storyboard. Les fichiers son (mp3, wav, ogg…) et MIDI (.mid) marchent.", "Musik fürs Storyboard: Sie spielt mit ▶ Storyboard abspielen. Tondateien (mp3, wav, ogg…) und MIDI-Dateien (.mid) gehen.", "Musica per lo storyboard: suona con ▶ Riproduci lo storyboard. Vanno bene file audio (mp3, wav, ogg…) e MIDI (.mid).", "Storyboard için müzik: ▶ Storyboard'u oynat ile birlikte çalar. Ses dosyaları (mp3, wav, ogg…) ve MIDI (.mid) olur.", "Muzyka do scenorysu: gra razem z ▶ Odtwórz scenorys. Działają pliki dźwiękowe (mp3, wav, ogg…) i MIDI (.mid).", "Музика для розкадровки: грає разом із ▶ Показати розкадровку. Підходять звукові файли (mp3, wav, ogg…) і MIDI (.mid).", "Musik untuk storyboard: diputar bersama ▶ Putar storyboard. File suara (mp3, wav, ogg…) dan MIDI (.mid) bisa dipakai.", "Nhạc cho storyboard: phát cùng ▶ Phát storyboard. Dùng được tệp âm thanh (mp3, wav, ogg…) và MIDI (.mid).", "Musika para sa storyboard: tumutugtog kasabay ng ▶ I-play ang storyboard. Gumagana ang sound files (mp3, wav, ogg…) at MIDI (.mid).", "موسيقى للوحة القصة: تعمل مع ▶ تشغيل لوحة القصة. تصلح ملفات الصوت (mp3, wav, ogg…) وملفات MIDI ‏(.mid).", "स्टोरीबोर्ड के लिए संगीत: ▶ स्टोरीबोर्ड चलाएँ के साथ बजता है। साउंड फ़ाइलें (mp3, wav, ogg…) और MIDI (.mid) चलती हैं।", "ストーリーボードの音楽：▶ ストーリーボードを再生 と一緒に流れます。音声ファイル (mp3, wav, ogg…) と MIDI (.mid) が使えます。", "스토리보드 음악: ▶ 스토리보드 재생과 함께 나와요. 소리 파일(mp3, wav, ogg…)과 MIDI(.mid)를 쓸 수 있어요.", "故事板的音乐：和 ▶ 播放故事板 一起播放。可以用声音文件（mp3、wav、ogg…）和 MIDI（.mid）。"], "Upload music": ["Subir música", "Ανέβασμα μουσικής", "Загрузить музыку", "Enviar música", "Importer de la musique", "Musik hochladen", "Carica musica", "Müzik yükle", "Wgraj muzykę", "Завантажити музику", "Unggah musik", "Tải nhạc lên", "Mag-upload ng musika", "رفع موسيقى", "संगीत अपलोड करें", "音楽をアップロード", "음악 올리기", "上传音乐"], "From Audio…": ["Desde Audio…", "Από τον Ήχο…", "Из Аудио…", "Do Áudio…", "Depuis Audio…", "Aus Audio…", "Da Audio…", "Ses'ten…", "Z Audio…", "З Аудіо…", "Dari Audio…", "Từ Âm thanh…", "Mula sa Audio…", "من الصوت…", "ऑडियो से…", "オーディオから…", "오디오에서…", "从音频…"], "From Files…": ["Desde Archivos…", "Από τα Αρχεία…", "Из Файлов…", "Dos Arquivos…", "Depuis Fichiers…", "Aus Dateien…", "Da File…", "Dosyalar'dan…", "Z Plików…", "З Файлів…", "Dari File…", "Từ Tệp…", "Mula sa Files…", "من الملفات…", "फ़ाइलों से…", "ファイルから…", "파일에서…", "从文件…"], "Put the music in the video": ["Poner la música en el video", "Βάλε τη μουσική στο βίντεο", "Добавить музыку в видео", "Colocar a música no vídeo", "Mettre la musique dans la vidéo", "Musik ins Video setzen", "Metti la musica nel video", "Müziği videoya koy", "Wstaw muzykę do filmu", "Додати музику у відео", "Masukkan musik ke video", "Đưa nhạc vào video", "Ilagay ang musika sa video", "ضع الموسيقى في الفيديو", "संगीत वीडियो में डालें", "音楽を動画に入れる", "음악을 영상에 넣기", "把音乐放进视频"], "Put the music in the video's Audio, starting where its scene starts": ["Pone la música en el Audio del video, empezando donde empieza su escena", "Βάζει τη μουσική στον Ήχο του βίντεο, από εκεί που αρχίζει η σκηνή της", "Добавляет музыку в Аудио видео с начала её сцены", "Coloca a música no Áudio do vídeo, a partir de onde a cena começa", "Met la musique dans l'Audio de la vidéo, là où sa scène commence", "Setzt die Musik ins Audio des Videos, ab dem Start ihrer Szene", "Mette la musica nell'Audio del video, da dove inizia la sua scena", "Müziği videonun Ses'ine, sahnesinin başladığı yerden koyar", "Wstawia muzykę do Audio filmu, od początku jej sceny", "Додає музику в Аудіо відео з початку її сцени", "Memasukkan musik ke Audio video, mulai dari awal adegannya", "Đưa nhạc vào Âm thanh của video, bắt đầu từ chỗ cảnh của nó bắt đầu", "Ilalagay ang musika sa Audio ng video, simula kung saan nagsisimula ang eksena nito", "يضع الموسيقى في صوت الفيديو من بداية مشهدها", "संगीत को वीडियो के ऑडियो में, उसके सीन की शुरुआत से डालता है", "音楽を動画のオーディオに、そのシーンの始まりから入れます", "음악을 영상의 오디오에 그 장면이 시작하는 곳부터 넣어요", "把音乐放进视频的音频，从它的场景开始处开始"], "Volume": ["Volumen", "Ένταση", "Громкость", "Volume", "Volume", "Lautstärke", "Volume", "Ses düzeyi", "Głośność", "Гучність", "Volume", "Âm lượng", "Lakas", "مستوى الصوت", "आवाज़", "音量", "볼륨", "音量"], "Loop": ["Repetir", "Επανάληψη", "Повтор", "Repetir", "En boucle", "Wiederholen", "Ripeti", "Döngü", "Zapętl", "Повтор", "Ulangi", "Lặp lại", "Ulitin", "تكرار", "दोहराएँ", "ループ", "반복", "循环"], "Starts again until the storyboard ends": ["Vuelve a empezar hasta que termina el guion gráfico", "Ξεκινά ξανά μέχρι να τελειώσει το storyboard", "Начинается снова, пока раскадровка не закончится", "Recomeça até o storyboard acabar", "Recommence jusqu'à la fin du storyboard", "Fängt neu an, bis das Storyboard endet", "Ricomincia finché lo storyboard non finisce", "Storyboard bitene kadar yeniden başlar", "Zaczyna od nowa, aż scenorys się skończy", "Починається знову, доки розкадровка не скінчиться", "Mulai lagi sampai storyboard selesai", "Bắt đầu lại cho tới khi storyboard hết", "Umuulit hanggang matapos ang storyboard", "تبدأ من جديد حتى تنتهي لوحة القصة", "स्टोरीबोर्ड खत्म होने तक फिर से शुरू होता है", "ストーリーボードが終わるまでくり返します", "스토리보드가 끝날 때까지 다시 시작해요", "一直重新开始，直到故事板结束"], "Listen": ["Escuchar", "Άκουσε", "Слушать", "Ouvir", "Écouter", "Anhören", "Ascolta", "Dinle", "Posłuchaj", "Слухати", "Dengarkan", "Nghe", "Pakinggan", "استمع", "सुनें", "聴く", "듣기", "试听"], "Take it out": ["Quitarla", "Βγάλ' το", "Убрать", "Tirar", "L'enlever", "Herausnehmen", "Toglila", "Çıkar", "Usuń", "Прибрати", "Keluarkan", "Bỏ ra", "Alisin", "أزلها", "हटाएँ", "外す", "빼기", "移除"], "No music yet.": ["Todavía no hay música.", "Δεν υπάρχει μουσική ακόμα.", "Музыки пока нет.", "Ainda não há música.", "Pas encore de musique.", "Noch keine Musik.", "Ancora nessuna musica.", "Henüz müzik yok.", "Jeszcze nie ma muzyki.", "Музики ще немає.", "Belum ada musik.", "Chưa có nhạc.", "Wala pang musika.", "لا توجد موسيقى بعد.", "अभी कोई संगीत नहीं।", "まだ音楽がありません。", "아직 음악이 없어요.", "还没有音乐。"], "Starts at": ["Empieza en", "Ξεκινά στο", "Начинается с", "Começa em", "Commence à", "Beginnt bei", "Inizia da", "Başladığı yer", "Zaczyna się od", "Починається з", "Mulai di", "Bắt đầu ở", "Nagsisimula sa", "تبدأ عند", "यहाँ से शुरू", "開始位置", "시작 위치", "开始于"]});
-      Object.assign(I18N_T, {"Password (optional)": ["Contraseña (opcional)", "Κωδικός (προαιρετικά)", "Пароль (по желанию)", "Senha (opcional)", "Mot de passe (facultatif)", "Passwort (freiwillig)", "Password (facoltativa)", "Şifre (isteğe bağlı)", "Hasło (opcjonalnie)", "Пароль (за бажанням)", "Kata sandi (opsional)", "Mật khẩu (tùy chọn)", "Password (opsyonal)", "كلمة المرور (اختياري)", "पासवर्ड (चाहें तो)", "パスワード（任意）", "비밀번호 (선택)", "密码（可选）"], "Your password": ["Tu contraseña", "Ο κωδικός σου", "Твой пароль", "Sua senha", "Ton mot de passe", "Dein Passwort", "La tua password", "Şifren", "Twoje hasło", "Твій пароль", "Kata sandimu", "Mật khẩu của bạn", "Ang password mo", "كلمة مرورك", "आपका पासवर्ड", "あなたのパスワード", "내 비밀번호", "你的密码"], "Show or hide what you typed": ["Mostrar u ocultar lo que escribiste", "Δείξε ή κρύψε ό,τι έγραψες", "Показать или скрыть написанное", "Mostrar ou esconder o que você digitou", "Afficher ou cacher ce que tu as tapé", "Zeigen oder verstecken, was du getippt hast", "Mostra o nascondi ciò che hai scritto", "Yazdığını göster veya gizle", "Pokaż lub ukryj to, co wpisałeś", "Показати або сховати написане", "Tampilkan atau sembunyikan yang kamu ketik", "Hiện hoặc ẩn những gì bạn gõ", "Ipakita o itago ang tinype mo", "أظهر أو أخفِ ما كتبته", "जो लिखा उसे दिखाएँ या छिपाएँ", "入力した文字を表示／非表示", "입력한 걸 보이기/숨기기", "显示或隐藏你输入的内容"], "With a password you get a tag after your name, like Flamey #A3F9. Two people can have the same username: their different passwords give them different tags, so everyone can tell them apart.": ["Con una contraseña tienes una etiqueta después de tu nombre, como Flamey #A3F9. Dos personas pueden tener el mismo nombre de usuario: sus contraseñas distintas les dan etiquetas distintas, así todos las distinguen.", "Με κωδικό παίρνεις μια ετικέτα μετά το όνομά σου, όπως Flamey #A3F9. Δύο άτομα μπορούν να έχουν το ίδιο όνομα χρήστη: οι διαφορετικοί κωδικοί τούς δίνουν διαφορετικές ετικέτες, έτσι όλοι τους ξεχωρίζουν.", "С паролем у тебя появляется метка после имени, например Flamey #A3F9. У двух людей может быть одно имя: разные пароли дают разные метки, и их легко различить.", "Com uma senha você ganha uma etiqueta depois do nome, como Flamey #A3F9. Duas pessoas podem ter o mesmo nome de usuário: senhas diferentes dão etiquetas diferentes, então todos sabem quem é quem.", "Avec un mot de passe, tu as une étiquette après ton nom, comme Flamey #A3F9. Deux personnes peuvent avoir le même pseudo : leurs mots de passe différents leur donnent des étiquettes différentes, donc tout le monde les distingue.", "Mit einem Passwort bekommst du ein Kennzeichen hinter deinem Namen, wie Flamey #A3F9. Zwei Leute können denselben Namen haben: verschiedene Passwörter geben verschiedene Kennzeichen, so kann man sie unterscheiden.", "Con una password hai un'etichetta dopo il nome, come Flamey #A3F9. Due persone possono avere lo stesso nome utente: password diverse danno etichette diverse, così tutti le distinguono.", "Şifreyle adının arkasına bir etiket gelir, örneğin Flamey #A3F9. İki kişi aynı kullanıcı adını kullanabilir: farklı şifreler farklı etiketler verir, böylece herkes onları ayırt eder.", "Z hasłem dostajesz znacznik po imieniu, np. Flamey #A3F9. Dwie osoby mogą mieć tę samą nazwę: różne hasła dają różne znaczniki, więc każdy je rozróżni.", "З паролем у тебе з'являється мітка після імені, наприклад Flamey #A3F9. Двоє людей можуть мати однакове ім'я: різні паролі дають різні мітки, тож їх легко розрізнити.", "Dengan kata sandi kamu dapat tanda setelah namamu, seperti Flamey #A3F9. Dua orang bisa punya nama pengguna sama: kata sandi yang berbeda memberi tanda berbeda, jadi semua bisa membedakannya.", "Có mật khẩu, bạn có một nhãn sau tên, như Flamey #A3F9. Hai người có thể trùng tên: mật khẩu khác nhau cho nhãn khác nhau, nên ai cũng phân biệt được.", "May password, may tag ka pagkatapos ng pangalan mo, gaya ng Flamey #A3F9. Puwedeng magkapareho ng username ang dalawang tao: magkaibang password ay magkaibang tag, kaya makikilala sila.", "مع كلمة المرور تحصل على وسم بعد اسمك، مثل Flamey #A3F9. يمكن لشخصين أن يحملا اسم المستخدم نفسه: كلمات المرور المختلفة تعطيهما وسومًا مختلفة، فيميّزهما الجميع.", "पासवर्ड से आपके नाम के बाद एक टैग आता है, जैसे Flamey #A3F9। दो लोगों का एक ही यूज़रनेम हो सकता है: अलग पासवर्ड से अलग टैग मिलते हैं, तो सब उन्हें पहचान लेते हैं।", "パスワードを入れると名前の後ろにタグが付きます（例：Flamey #A3F9）。同じユーザー名の人がいても、パスワードが違えばタグも違うので見分けられます。", "비밀번호를 넣으면 이름 뒤에 태그가 붙어요 (예: Flamey #A3F9). 두 사람이 같은 이름이어도 비밀번호가 다르면 태그가 달라서 구별할 수 있어요.", "设了密码，你的名字后面会有一个标签，比如 Flamey #A3F9。两个人可以用同一个用户名：不同的密码会给出不同的标签，大家就能分清。"]});
-      Object.assign(I18N_T, {"It's really you, Flamey!": ["¡De verdad eres tú, Flamey!", "Είσαι όντως εσύ, Flamey!", "Это правда ты, Flamey!", "É você mesmo, Flamey!", "C'est vraiment toi, Flamey !", "Du bist es wirklich, Flamey!", "Sei proprio tu, Flamey!", "Gerçekten sensin, Flamey!", "To naprawdę ty, Flamey!", "Це справді ти, Flamey!", "Ini benar-benar kamu, Flamey!", "Đúng là bạn rồi, Flamey!", "Ikaw nga talaga, Flamey!", "إنه أنت حقًا يا Flamey!", "सच में आप ही हैं, Flamey!", "本当にFlameyだね！", "진짜 Flamey구나!", "真的是你，Flamey！"], "The name Flamey is locked: only Flamey's own password makes it his studio.": ["El nombre Flamey está bloqueado: solo la contraseña de Flamey lo hace su estudio.", "Το όνομα Flamey είναι κλειδωμένο: μόνο ο κωδικός του Flamey το κάνει δικό του στούντιο.", "Имя Flamey заблокировано: только пароль самого Flamey делает студию его.", "O nome Flamey está bloqueado: só a senha do próprio Flamey faz dele o estúdio dele.", "Le nom Flamey est verrouillé : seul le mot de passe de Flamey en fait son studio.", "Der Name Flamey ist gesperrt: nur Flameys eigenes Passwort macht es zu seinem Studio.", "Il nome Flamey è bloccato: solo la password di Flamey lo rende il suo studio.", "Flamey adı kilitli: yalnızca Flamey'nin kendi şifresi burayı onun stüdyosu yapar.", "Nazwa Flamey jest zablokowana: tylko hasło Flameya czyni to jego studiem.", "Ім'я Flamey заблоковане: лише пароль самого Flamey робить студію його.", "Nama Flamey dikunci: hanya kata sandi Flamey sendiri yang menjadikannya studionya.", "Tên Flamey đã bị khóa: chỉ mật khẩu của chính Flamey mới làm nó thành studio của anh ấy.", "Naka-lock ang pangalang Flamey: ang sariling password lang ni Flamey ang gagawa nitong studio niya.", "اسم Flamey مقفل: كلمة مرور Flamey وحدها تجعله استوديوه.", "Flamey नाम लॉक है: सिर्फ़ Flamey का अपना पासवर्ड इसे उसका स्टूडियो बनाता है।", "Flamey という名前はロックされています。Flamey 本人のパスワードでだけ彼のスタジオになります。", "Flamey라는 이름은 잠겨 있어요: Flamey 본인의 비밀번호만 그의 스튜디오로 만들어요.", "Flamey 这个名字已锁定：只有 Flamey 自己的密码才能让它成为他的工作室。"]});
       Object.assign(I18N_T, {"Search for a slot…": ["Buscar una sección…", "Αναζήτηση ενότητας…", "Найти раздел…", "Procurar uma seção…", "Chercher une section…", "Bereich suchen…", "Cerca una sezione…", "Bölüm ara…", "Szukaj sekcji…", "Знайти розділ…", "Cari bagian…", "Tìm một mục…", "Maghanap ng seksyon…", "ابحث عن قسم…", "कोई हिस्सा खोजें…", "ページを探す…", "칸 찾기…", "搜索栏目…"], "No slot matches that.": ["Ninguna sección coincide.", "Καμία ενότητα δεν ταιριάζει.", "Такого раздела нет.", "Nenhuma seção corresponde.", "Aucune section ne correspond.", "Kein Bereich passt dazu.", "Nessuna sezione corrisponde.", "Eşleşen bölüm yok.", "Żadna sekcja nie pasuje.", "Такого розділу немає.", "Tidak ada bagian yang cocok.", "Không có mục nào khớp.", "Walang tugmang seksyon.", "لا يوجد قسم مطابق.", "ऐसा कोई हिस्सा नहीं मिला।", "一致するページはありません。", "맞는 칸이 없어요.", "没有匹配的栏目。"]});
       Object.assign(I18N_T, {"Hidden by 🔥 Flamey's Official Extension +. Tap to open it (the 🗄 Manager can put it back on the menu).": ["Oculta por 🔥 Flamey's Official Extension +. Tócala para abrirla (el 🗄 Administrador puede volver a ponerla en el menú).", "Κρυμμένο από το 🔥 Flamey's Official Extension +. Πάτα για να ανοίξει (ο 🗄 Διαχειριστής μπορεί να το ξαναβάλει στο μενού).", "Скрыто 🔥 Flamey's Official Extension +. Нажми, чтобы открыть (🗄 Менеджер может вернуть это в меню).", "Escondida pela 🔥 Flamey's Official Extension +. Toque para abrir (o 🗄 Gerenciador pode colocá-la de volta no menu).", "Cachée par 🔥 Flamey's Official Extension +. Touche pour l'ouvrir (le 🗄 Gestionnaire peut la remettre dans le menu).", "Von 🔥 Flamey's Official Extension + versteckt. Tippe zum Öffnen (der 🗄 Manager kann es wieder ins Menü setzen).", "Nascosta da 🔥 Flamey's Official Extension +. Tocca per aprirla (il 🗄 Gestore può rimetterla nel menu).", "🔥 Flamey's Official Extension + tarafından gizlendi. Açmak için dokun (🗄 Yönetici menüye geri koyabilir).", "Ukryte przez 🔥 Flamey's Official Extension +. Dotknij, aby otworzyć (🗄 Menedżer może przywrócić to do menu).", "Приховано 🔥 Flamey's Official Extension +. Натисни, щоб відкрити (🗄 Менеджер може повернути це в меню).", "Disembunyikan oleh 🔥 Flamey's Official Extension +. Ketuk untuk membuka (🗄 Pengelola bisa menaruhnya lagi di menu).", "Bị 🔥 Flamey's Official Extension + ẩn. Chạm để mở (🗄 Trình quản lý có thể đưa nó lại vào menu).", "Itinago ng 🔥 Flamey's Official Extension +. I-tap para buksan (maibabalik ito ng 🗄 Manager sa menu).", "أخفتها 🔥 Flamey's Official Extension +. اضغط لفتحها (يمكن لـ 🗄 المدير إعادتها إلى القائمة).", "🔥 Flamey's Official Extension + ने छिपाया है। खोलने के लिए टैप करें (🗄 मैनेजर इसे मेन्यू में वापस रख सकता है)।", "🔥 Flamey's Official Extension + で隠れています。タップで開きます（🗄 マネージャーでメニューに戻せます）。", "🔥 Flamey's Official Extension +가 숨겼어요. 누르면 열려요 (🗄 매니저에서 메뉴로 되돌릴 수 있어요).", "被 🔥 Flamey's Official Extension + 隐藏了。点一下打开（🗄 管理器可以把它放回菜单）。"], "Not added yet. Tap to see it in Extensions.": ["Aún no está añadida. Tócala para verla en Extensiones.", "Δεν έχει προστεθεί ακόμα. Πάτα για να το δεις στις Επεκτάσεις.", "Ещё не добавлено. Нажми, чтобы увидеть в Расширениях.", "Ainda não adicionada. Toque para ver em Extensões.", "Pas encore ajoutée. Touche pour la voir dans Extensions.", "Noch nicht hinzugefügt. Tippe, um es in Erweiterungen zu sehen.", "Non ancora aggiunta. Tocca per vederla in Estensioni.", "Henüz eklenmedi. Uzantılar'da görmek için dokun.", "Jeszcze nie dodane. Dotknij, aby zobaczyć w Rozszerzeniach.", "Ще не додано. Натисни, щоб побачити в Розширеннях.", "Belum ditambahkan. Ketuk untuk melihatnya di Ekstensi.", "Chưa thêm. Chạm để xem trong Tiện ích.", "Hindi pa naidadagdag. I-tap para makita sa Extensions.", "لم تُضف بعد. اضغط لرؤيتها في الإضافات.", "अभी जोड़ा नहीं गया। एक्सटेंशन में देखने के लिए टैप करें।", "まだ追加されていません。タップすると拡張機能で見られます。", "아직 추가 안 됐어요. 누르면 확장 기능에서 볼 수 있어요.", "还没添加。点一下在扩展里查看。"]});
       Object.assign(I18N_T, {"Make": ["Crear", "Δημιουργία", "Создать", "Criar", "Créer", "Erstellen", "Crea", "Yap", "Twórz", "Створити", "Buat", "Tạo", "Gumawa", "اصنع", "बनाएँ", "作る", "만들기", "制作"], "Watch & share": ["Ver y compartir", "Προβολή και κοινοποίηση", "Смотреть и делиться", "Assistir e compartilhar", "Regarder et partager", "Ansehen und teilen", "Guarda e condividi", "İzle ve paylaş", "Oglądaj i udostępniaj", "Дивитися й ділитися", "Tonton & bagikan", "Xem & chia sẻ", "Panoorin at ibahagi", "شاهد وشارك", "देखें और शेयर करें", "見る・シェア", "보기 & 공유", "观看和分享"], "Help & settings": ["Ayuda y ajustes", "Βοήθεια και ρυθμίσεις", "Помощь и настройки", "Ajuda e configurações", "Aide et réglages", "Hilfe und Einstellungen", "Aiuto e impostazioni", "Yardım ve ayarlar", "Pomoc i ustawienia", "Допомога й налаштування", "Bantuan & pengaturan", "Trợ giúp & cài đặt", "Tulong at settings", "المساعدة والإعدادات", "मदद और सेटिंग्स", "ヘルプと設定", "도움말 & 설정", "帮助和设置"], "New group": ["Nuevo grupo", "Νέα ομάδα", "Новая группа", "Novo grupo", "Nouveau groupe", "Neue Gruppe", "Nuovo gruppo", "Yeni grup", "Nowa grupa", "Нова група", "Grup baru", "Nhóm mới", "Bagong grupo", "مجموعة جديدة", "नया ग्रुप", "新しいグループ", "새 그룹", "新建分组"], "Name of the new group (it can't be renamed later):": ["Nombre del nuevo grupo (luego no se puede cambiar):", "Όνομα της νέας ομάδας (δεν αλλάζει μετά):", "Название новой группы (потом его не изменить):", "Nome do novo grupo (não dá para mudar depois):", "Nom du nouveau groupe (impossible de le changer ensuite) :", "Name der neuen Gruppe (kann später nicht geändert werden):", "Nome del nuovo gruppo (dopo non si può cambiare):", "Yeni grubun adı (sonra değiştirilemez):", "Nazwa nowej grupy (później nie można jej zmienić):", "Назва нової групи (потім її не змінити):", "Nama grup baru (tidak bisa diganti nanti):", "Tên nhóm mới (sau này không đổi được):", "Pangalan ng bagong grupo (hindi na mapapalitan):", "اسم المجموعة الجديدة (لا يمكن تغييره لاحقًا):", "नए ग्रुप का नाम (बाद में बदला नहीं जा सकता):", "新しいグループの名前（あとで変えられません）：", "새 그룹 이름 (나중에 바꿀 수 없어요):", "新分组的名称（之后不能改）："], "Delete this group (its slots go back to their own group)": ["Borrar este grupo (sus apartados vuelven a su grupo)", "Διάγραψε αυτή την ομάδα (οι θέσεις της γυρίζουν στην ομάδα τους)", "Удалить группу (её разделы вернутся в свои группы)", "Apagar este grupo (os espaços voltam para o grupo deles)", "Supprimer ce groupe (ses cases retournent dans leur groupe)", "Diese Gruppe löschen (ihre Bereiche gehen zurück in ihre Gruppe)", "Elimina questo gruppo (le sue sezioni tornano nel loro gruppo)", "Bu grubu sil (bölmeleri kendi gruplarına döner)", "Usuń tę grupę (jej miejsca wrócą do swoich grup)", "Видалити групу (її розділи повернуться у свої групи)", "Hapus grup ini (slotnya kembali ke grupnya sendiri)", "Xóa nhóm này (các mục quay về nhóm của chúng)", "Burahin ang grupong ito (babalik ang mga slot sa sarili nilang grupo)", "احذف هذه المجموعة (تعود خاناتها إلى مجموعتها)", "यह ग्रुप मिटाएँ (इसके स्लॉट अपने ग्रुप में लौट जाएँगे)", "このグループを消す（中のスロットは元のグループに戻ります）", "이 그룹 지우기 (슬롯은 원래 그룹으로 돌아가요)", "删除这个分组（里面的栏目回到原来的分组）"]});
