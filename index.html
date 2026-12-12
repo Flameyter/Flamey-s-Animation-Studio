@@ -1309,7 +1309,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.92</div>
+      <div id="studiover">Version 11.93</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -34888,10 +34888,23 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             fn();
           });
         if (sh) {
+          /* v11.93 (Flamey: the body's and the tail's shadows darkened where they overlap): draw every part's shadow solid
+             into its own canvas first, then lay that over once see-through, so it is one shadow */
+          const sv = document.createElement("canvas");
+          sv.width = cv.width;
+          sv.height = cv.height;
+          const s2 = sv.getContext("2d");
+          s2.setTransform(sc, 0, 0, sc, -x0 * sc + Math.cos(sha) * sh * sc, -y0 * sc + Math.sin(sha) * sh * sc);
+          s2.fillStyle = "#000";
+          P.forEach((p) => {
+            s2.beginPath();
+            p(s2);
+            s2.fill();
+          });
           c.save();
-          c.translate(Math.cos(sha) * sh, Math.sin(sha) * sh);
-          c.fillStyle = "rgba(0,0,0,0.22)";
-          each(() => c.fill());
+          c.setTransform(1, 0, 0, 1, 0, 0);
+          c.globalAlpha = 0.22;
+          c.drawImage(sv, 0, 0);
           c.restore();
         }
         if (lw > 0) {

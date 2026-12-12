@@ -8,7 +8,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.92"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 11.93"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -169,3 +169,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v11.90 (Flamey: "rename scratch to classic box"): the speech bubble kinds Scratch: say / Scratch: think are now Classic box: say / Classic box: think (ids `sc_say` / `sc_think` unchanged), also the Shape menu (Classic box say / think) and the Instructions, all 18 languages. The Extensions card's origin line still quotes his issue.
 - v11.91 (Flamey: fonts did not show at once on the Fonts page): web fonts only download when something first uses them, so `fontsWarm(keys)` (after `fontsFill`) calls `document.fonts.load` for every `FBUILT` font (normal, bold, italic, with the sample and the language pangram) in idle time ~1 s after the studio opens, and for the 🔥 `FLX_FONTS` when their Google Fonts list finishes loading (`l.onload` in `flxFonts`).
 - v11.92 (Flamey: "why can't we choose the shadow's distance from the bubble?"): Customize Speech Bubbles › Shadow distance (`#bbsshd`, 0–40 stage px, `S.shd`, default 4 = the old look) and Shadow direction (`#bbssha`, 0–345° in 15° steps, 0° = right, 90° = down (default), `S.sha`), row `#bbsshrow`, greyed out while Shadow is off; used in `bbPic`. Words in `I18N_T`.
+- v11.93 (Flamey: the tail's and body's shadows blended darker where they overlap): `bbPic` draws every part's shadow solid into its own canvas, then lays it over once at 22% (one even shadow).
