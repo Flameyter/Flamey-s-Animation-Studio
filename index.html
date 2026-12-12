@@ -1318,7 +1318,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.21</div>
+      <div id="studiover">Version 12.22</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -37395,15 +37395,29 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
 
       /* ---- the engine: meSpeak from jsDelivr, run once; each language's voice file loads when first used ---- */
       let TTS_ENG = null;
+      /* v12.22 (Flamey's app: "Failed to fetch"): jsDelivr sometimes answers its first ask for the big engine file with
+         an error page that has no CORS (the browser says "Failed to fetch"), so each file is tried twice on jsDelivr,
+         then on unpkg (the same npm package) */
+      const TTS_CDNS = [TTS_CDN, TTS_CDN, "https://unpkg.com/mespeak@2.0.2/"];
+      async function ttsGet(p) {
+        let err = null;
+        for (let i = 0; i < TTS_CDNS.length; i++) {
+          try {
+            const r = await fetch(TTS_CDNS[i] + p, i === 1 ? { cache: "reload" } : undefined);
+            if (r.ok) return r;
+            err = new Error("the server said " + r.status);
+          } catch (e) {
+            err = e;
+          }
+          await new Promise((ok) => setTimeout(ok, 600));
+        }
+        throw new Error("couldn't download the voice engine: " + ((err && err.message) || err));
+      }
       async function ttsEngine(lang) {
         if (window.TTS_TEST) return window.TTS_TEST; /* tests give a pretend engine (no internet there) */
         if (!TTS_ENG)
           TTS_ENG = (async () => {
-            const get = async (p) => {
-              const r = await fetch(TTS_CDN + p);
-              if (!r.ok) throw new Error("couldn't get the voice engine (" + r.status + ")");
-              return r.text();
-            };
+            const get = (p) => ttsGet(p).then((r) => r.text());
             const [es, ix, cf] = await Promise.all([get("src/ESpeak.js"), get("src/index.js"), get("src/mespeak_config.json")]);
             const m1 = { exports: {} };
             new Function("module", "exports", es)(m1, m1.exports);
@@ -37417,9 +37431,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           });
         const ms = await TTS_ENG;
         if (!ms.isVoiceLoaded(lang)) {
-          const r = await fetch(TTS_CDN + "voices/" + lang + ".json");
-          if (!r.ok) throw new Error("couldn't get that language (" + r.status + ")");
-          ms.loadVoice(await r.json());
+          ms.loadVoice(await (await ttsGet("voices/" + lang + ".json")).json());
         }
         return ms;
       }
