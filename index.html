@@ -1318,7 +1318,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.53</div>
+      <div id="studiover">Version 12.54</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -36295,12 +36295,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         let im = sbPics.get(u);
         if (!im) {
           im = new Image();
-          im.onload = then;
+          im._cb = [];
+          im.onload = () => im._cb.splice(0).forEach((f) => f());
           im.src = u;
           sbPics.set(u, im);
           if (sbPics.size > 120) sbPics.delete(sbPics.keys().next().value);
         }
-        return im.complete && im.naturalWidth ? im : null;
+        const ok = im.complete && im.naturalWidth;
+        /* every waiting caller gets told (before, only the first one was, so the big sketch stayed blank after reopening) */
+        if (!ok && then && im._cb && !im._cb.includes(then)) im._cb.push(then);
+        return ok ? im : null;
       }
       const sbTime = (s) => {
         s = Math.round(s * 10) / 10;
@@ -36355,6 +36359,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       let sbShown = null,
         sbUndo = [],
         sbDraw = null,
+        sbWait = false,
         sbTool = "pen";
       function sbSketchLoad(force) {
         const c = sbCard();
@@ -36363,9 +36368,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         sbx.globalCompositeOperation = "source-over";
         sbx.fillStyle = "#fff";
         sbx.fillRect(0, 0, sbc.width, sbc.height);
-        const im = sbPic(c.pic, () => sbSketchLoad(true));
+        const im = sbPic(c.pic, sbSketchLate);
         if (im) sbx.drawImage(im, 0, 0, sbc.width, sbc.height);
+        sbWait = !!c.pic && !im; /* no drawing until the saved sketch is on the canvas, or it would be drawn over */
       }
+      const sbSketchLate = () => sbSketchLoad(true);
       function sbSketchSave() {
         const c = sbCard();
         if (!c) return;
@@ -36381,6 +36388,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       sbc.addEventListener("pointerdown", (e) => {
         if (e.button > 0) return;
         e.preventDefault();
+        if (sbWait) sbSketchLoad(true);
+        if (sbWait) return sbSay("One moment, the sketch is still opening…");
         sbc.setPointerCapture(e.pointerId);
         const c = sbCard();
         sbUndo.push({ id: c.id, pic: c.pic });
