@@ -1293,7 +1293,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 11.67</div>
+      <div id="studiover">Version 11.68</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -5989,7 +5989,7 @@
           slots: [
             { id: "website", icon: "🌐", name: "Website", color: "#1f8fff", after: "settings", adopt: "fwpn" },
             { id: "manager", icon: "🗄", name: "Manager", color: "#5b6b7f", after: "extensions", adopt: "fmpn" },
-            { id: "captions", icon: "💬", name: "Captions", color: "#e0457b", after: "watch", adopt: "cappn" },
+            { id: "captions", icon: "📝", name: "Captions", color: "#e0457b", after: "watch", adopt: "cappn" },
             { id: "loader", icon: "📂", name: "Project loader", color: "#2f9e44", after: "settings", adopt: "plpn" },
           ],
           origin: "Flamey's idea (issue #9): the last and best extension. It costs 13 decillion energy and needs ⬆ Upgrades, so only Flamey gets it, or someone Flamey gives the secret code to (type it on this card, it shows how many people got it), or a friend sends the unlock with 🔗 Share data.",
@@ -27835,7 +27835,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         };
       }
 
-      /* ===== 💬 Captions slot (v10.31, Flamey: "build captions so we could upload the captions on YouTube, timing exactly
+      /* ===== 📝 Captions slot (v10.31, Flamey: "build captions so we could upload the captions on YouTube, timing exactly
          on each frame"): each caption runs from one frame to another; times come straight from the frames and the FPS
          (frame n starts at (n-1)/FPS), moved along by the intro when Intros & Outros joins one in front, so they line
          up with the exported video. ⬇ .srt / .vtt go to YouTube Studio › Subtitles › Upload file › With timing.
@@ -27968,7 +27968,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (!box) return;
         capStop();
         box.innerHTML = "";
-        box.appendChild(flxEl("div", "ph", "💬 Captions"));
+        box.appendChild(flxEl("div", "ph", "📝 Captions"));
         box.appendChild(flxEl("div", "lbl", "Write what is said and pick the frames it shows on. ⬇ Download the .srt and upload it on YouTube (YouTube Studio › Subtitles › Add › Upload file › With timing): it lines up exactly with the frames of your exported video."));
         const cv = document.createElement("canvas");
         cv.id = "capcv";
@@ -28218,7 +28218,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return r;
         };
       }
-      /* 💬 Caption blocks (v10.97, Flamey asked; 🔥 category, shown with Blocks + this extension). They work on the
+      /* 📝 Caption blocks (v10.97, Flamey asked; 🔥 category, shown with Blocks + this extension). They work on the
          captions of what the script is running in: the intro / outro under `when on [intro ▾]`, else the picked video. */
       const capBkPart = () => (typeof BK_PART !== "undefined" && BK_PART !== "main" ? BK_PART : capPart());
       const capBkDone = () => {
