@@ -7,6 +7,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - itch.io page: https://flameyter.itch.io/flameys-animation-studio (upload `itch/flamey-studio-itch.zip` once; it shows the website, always a fresh copy via `?fresh=` so it matches GitHub right away)
 - Flamey's YouTube channel: **Flamey :)**, https://www.youtube.com/@CrazyPWAF (about 2.65K subscribers). Videos made in the studio go here.
 - Flamey's GitHub account: **Flameyter** (owner of the repo). Flamey's Scratch account: **CrazyPWAF**, https://scratch.mit.edu/users/CrazyPWAF/ (same name as his YouTube handle).
+- Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
 - The version is shown at the bottom of the main menu (`#studiover`, "Version 12.10"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
