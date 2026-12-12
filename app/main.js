@@ -6,6 +6,15 @@ const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
 const path = require("path");
 const SITE = "https://flameyter.github.io/Flamey-s-Animation-Studio/";
 
+/* Linux (Chromebook's Linux especially): typing went nowhere. ChromeOS sets GTK_IM_MODULE=cros (its own typing
+   helper, which only speaks Wayland), and an X11 app like this one then gets no letters at all. Without a typing
+   helper GTK passes keys straight through. Must happen before Electron starts GTK (before "ready"). */
+if (process.platform === "linux") {
+  const im = String(process.env.GTK_IM_MODULE || "").toLowerCase();
+  if (im && im !== "ibus" && im !== "fcitx" && im !== "fcitx5") delete process.env.GTK_IM_MODULE;
+  if (/cros/.test(String(process.env.XMODIFIERS || ""))) delete process.env.XMODIFIERS;
+}
+
 function make() {
   const w = new BrowserWindow({
     width: 1400,
