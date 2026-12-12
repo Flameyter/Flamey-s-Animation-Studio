@@ -1318,7 +1318,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.10</div>
+      <div id="studiover">Version 12.11</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -23306,7 +23306,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* a fresh intro or outro: the same 2 layers as a new project, `secs` long, with the template's words */
       function ioMake(name, kind) {
         const fps = +$("fps").value || 8,
-          n = Math.max(1, Math.round((name.startsWith("Blank") ? 2 : 3) * fps)),
+          n = Math.max(1, Math.round((name.startsWith("Blank") ? 2 : name === "Credits Outro" ? 5 : 3) * fps)),
           cx = CW / 2,
           k = CH / 360,
           T = (s, y, fs, c, more) => ({ s, x: cx, y: CH * y, fs: Math.round(fs * k), k: 1, c, oc: "#222", ow: 5, al: "center", ff: "gaegu", ...(more || {}) }),
@@ -23317,7 +23317,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             "Warning Intro": [T("⚠ WARNING ⚠", 0.36, 64, "#ffd400"), T("This video has loud sounds and fighting.", 0.58, 22, "#fff"), T("Watch at your own risk!", 0.69, 20, "#fff")],
             "Title Intro": [T(title, 0.45, 56, "#66ffe3", { oc: "#392b6d" }), who ? T("by " + who, 0.62, 26, "#ffffeb", { oc: "#392b6d" }) : null],
             "Studio Intro": [T("Flamey's Animation Studio", 0.45, 44, "#66ffe3", { oc: "#392b6d" }), T("presents", 0.6, 26, "#ffffeb", { oc: "#392b6d" })],
-            "Credits Outro": [T("Credits", 0.3, 54, "#66ffe3", { oc: "#392b6d" }), T(title, 0.48, 28, "#fff"), who ? T("Made by " + who, 0.6, 26, "#fff") : null, T("Made in Flamey's Animation Studio", 0.74, 20, "#ffffeb", { oc: "#392b6d" })],
+            /* v12.11 (Flamey): his links at the end, under "Made with Flamey's Animation Studio" */
+            "Credits Outro": [
+              T("Credits", 0.17, 50, "#66ffe3", { oc: "#392b6d" }),
+              T(title, 0.31, 28, "#fff"),
+              who ? T("Made by " + who, 0.41, 24, "#fff") : null,
+              T("Made with Flamey's Animation Studio", 0.54, 22, "#ffffeb", { oc: "#392b6d" }),
+              T("YouTube: youtube.com/@CrazyPWAF", 0.65, 16, "#fff", { ow: 4 }),
+              T("Scratch: scratch.mit.edu/users/CrazyPWAF", 0.73, 16, "#fff", { ow: 4 }),
+              T("GitHub: github.com/Flameyter", 0.81, 16, "#fff", { ow: 4 }),
+              T("itch.io: flameyter.itch.io", 0.89, 16, "#fff", { ow: 4 }),
+            ],
             "Thanks Outro": [T("Thanks for watching!", 0.48, 52, "#ffd400")],
             "Subscribe Outro": [T("Like and subscribe!", 0.44, 50, "#ff6680"), T("See you in the next video", 0.62, 26, "#fff")],
           }[name] || [];
