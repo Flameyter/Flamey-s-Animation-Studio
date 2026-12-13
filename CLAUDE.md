@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 12.59"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 12.60"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -191,3 +191,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v12.57 (Flamey drew them): Ember (AI)'s icon and banner in `EXT` `ai` `art` (his burning Ember over lava waves; icon 256 px, banner 800×450 JPEG).
 - v12.58 (Flamey drew them): Speech Bubbles' icon and banner in `EXT` `bubbles` `art` (a white bubble saying "Speech Bubbles" on #4da6ff). The second colour #2f7fd6 is only the Customize Speech Bubbles slot button; one icon + banner per extension.
 - v12.59 (Flamey made them from my converter box drawing): Text to Speech's icon and banner in `EXT` `tts` `art` (the grey "Text to Speech" converter box on #9ee05a; the banner has "HE…" going in and the hello sound wave coming out).
+- v12.60 (Flamey: Flamey Helper replaces Ember; "it's like a dinosaur in a museum"): Ember (AI) is retired. Its `EXT` entry has `gone: true` and a `museum` line: the card stays on the Extensions page (🦕 Museum badge, faded art `.exgone`, button "🦕 In the museum · can't be added", disabled), `exToggle` never adds a `gone` extension (so rooms, the Project loader, zips and 🔥 All extensions can't bring it back), and `EXI` drops it on load (and saves that), so anyone who had it loses the slot and the 🔥 chat button. The Ember code stays in the page. Words in `I18N_T`. Flamey Helper (its own thing, not part of Ember) comes next.
