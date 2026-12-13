@@ -46,6 +46,17 @@ function make() {
       w.webContents.reloadIgnoringCache();
     }
   });
+  /* right-click: Cut / Copy / Paste / Select all, like in a browser (Electron has no such menu by itself) */
+  w.webContents.on("context-menu", (e, p) => {
+    const f = p.editFlags || {},
+      t = [];
+    if (p.isEditable) t.push({ label: "Cut", role: "cut", enabled: !!f.canCut });
+    if (p.isEditable || p.selectionText) t.push({ label: "Copy", role: "copy", enabled: !!f.canCopy });
+    if (p.isEditable) t.push({ label: "Paste", role: "paste", enabled: !!f.canPaste });
+    if (p.isEditable || p.selectionText) t.push({ type: "separator" }, { label: "Select all", role: "selectAll" });
+    if (p.mediaType === "image" && p.srcURL) t.push({ label: "Copy picture", click: () => w.webContents.copyImageAt(p.x, p.y) });
+    if (t.length) Menu.buildFromTemplate(t).popup({ window: w });
+  });
   /* a page that says "Leave site?" would silently stop closing / reloading in Electron: ask here instead */
   w.webContents.on("will-prevent-unload", (e) => {
     const c = dialog.showMessageBoxSync(w, {
