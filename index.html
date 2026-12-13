@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.93</div>
+      <div id="studiover">Version 12.94</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1629,7 +1629,7 @@
       <div class="row" style="flex-wrap: wrap; gap: 10px; margin-top: 6px">
         <label>Lighting <select id="m3light"><option value="soft">Soft</option><option value="bright">Bright light</option><option value="drama">Strong shadows</option><option value="flat">Flat colours</option></select></label>
         <label>Turn the light <input type="range" id="m3lang" min="0" max="360" step="5" value="35" /></label>
-        <label>Picture size <select id="m3px"><option value="256">256</option><option value="512" selected>512</option><option value="1024">1024</option></select></label>
+        <label>Picture size <input type="number" id="m3px" list="m3pxl" min="64" max="8192" step="1" value="512" style="width: 6em" /> px</label><datalist id="m3pxl"><option value="256"></option><option value="512"></option><option value="1024"></option><option value="2048"></option><option value="4096"></option><option value="8192"></option></datalist>
       </div>
       <div class="pn" id="m3paintpn" style="margin: 8px 0 0; padding: 10px">
         <div class="ph">🎨 Paint and textures</div>
@@ -39443,7 +39443,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         /* the current view as a picture: drawn again at the picked size, see-through, trimmed to what's drawn */
         function m3Shot() {
-          const px = +$("m3px").value || 512,
+          const px = m3Px(),
             asp = M3.cam.aspect || 4 / 3,
             W = asp >= 1 ? px : Math.round(px * asp),
             H = asp >= 1 ? Math.round(px / asp) : px;
@@ -39472,8 +39472,36 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           out.getContext("2d").drawImage(full, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
           return out;
         }
+        /* v12.94 (Flamey: "why can't the picture size handle any bigger number?"): any size from 64 up to what the
+           graphics card can draw (at most 8192), typed or picked; kept in localStorage oss_m3px */
+        function m3Px() {
+          let cap = 8192;
+          try {
+            const gl = M3.ren && M3.ren.getContext && M3.ren.getContext();
+            if (gl && gl.getParameter) {
+              const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+              cap = Math.min(cap, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || cap, (vp && Math.min(vp[0], vp[1])) || cap);
+            }
+          } catch (e) {}
+          let v = Math.round(+$("m3px").value || 512);
+          const ok = Math.max(64, Math.min(cap, v));
+          if (ok !== v) {
+            $("m3px").value = ok;
+            if (v > cap) tell("This computer's graphics can draw at most " + cap + " px, so the picture is " + cap + " px.");
+          }
+          return ok;
+        }
+        $("m3px").addEventListener("change", () => {
+          try {
+            localStorage.setItem("oss_m3px", String(Math.round(+$("m3px").value) || 512));
+          } catch (e) {}
+        });
+        try {
+          const v0 = +localStorage.getItem("oss_m3px");
+          if (v0 >= 64) $("m3px").value = Math.min(8192, v0);
+        } catch (e) {}
         function m3Full(which) {
-          const px = +$("m3px").value || 512,
+          const px = m3Px(),
             asp = M3.cam.aspect || 4 / 3,
             W = asp >= 1 ? px : Math.round(px * asp),
             H = asp >= 1 ? Math.round(px / asp) : px;
