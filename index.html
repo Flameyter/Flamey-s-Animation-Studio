@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.02</div>
+      <div id="studiover">Version 13.03</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -34530,33 +34530,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          (the picked one may have " 2" added) is used. ↶ Undo the update puts the old pieces back. */
       let RG_UPD = null;
       const RG_UPK = ["p", "at", "oa", "ox", "len", "w", "img", "looks"];
-      async function chUpdate(f) {
-        const r = rg();
-        if (!r) return;
-        const texts = [];
-        if (/\.zip$/i.test(f.name) || f.type === "application/zip") {
-          try {
-            for (const x of readZip(await f.arrayBuffer()).filter((x) => !x.dir && /\.(json|txt)$/i.test(x.name))) texts.push(new TextDecoder().decode(await x.bytes()));
-          } catch (e) {}
-        } else texts.push(await f.text());
-        const cands = [];
-        for (const t of texts) {
-          let o = null;
-          try {
-            o = JSON.parse(String(t).replace(/^\ufeff/, ""));
-          } catch (e) {}
-          const k = o ? plKind(o) : "";
-          if (k === "character") cands.push(o);
-          else if (k === "project" && Array.isArray(o.rigs)) cands.push(...o.rigs);
-        }
-        if (!cands.length) return rgm("No character in that file.");
-        const nm = r.name || "";
-        let c = cands.filter((q) => q.name && (nm === q.name || nm.startsWith(q.name + " "))).sort((a, b) => b.name.length - a.name.length)[0];
-        if (!c && cands.length === 1) c = cands[0];
-        if (!c) return rgm("None of the characters in that file is called " + nm + ".");
+      /* v13.03 (Flamey updated "10 From below" by mistake: it was the picked one): every character in the studio whose
+         name matches one in the file is updated at once (a name may have " 2" added); with one character in the file
+         and no name match, the picked one gets it. */
+      async function chUpdOne(r, c) {
         const byId = {};
         (c.extra || []).forEach((e) => e && e.id && (byId[e.id] = e));
-        const old = [], have = new Set();
+        const old = [], have = new Set(), added = [];
         let n = 0;
         for (const e of r.extra || []) {
           have.add(e.id);
@@ -34580,21 +34560,50 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           }
           n++;
         }
-        const added = [];
         for (const ne of c.extra || []) {
           if (!ne || !ne.id || have.has(ne.id)) continue;
           const x = { ...ne, img: ne.img && ne.img.u ? { u: ne.img.u, cv: await img2cv(ne.img.u) } : null };
           r.extra.push(x);
           added.push(x);
         }
-        RG_UPD = { r, old, added };
+        return { r, old, added, n };
+      }
+      async function chUpdate(f) {
+        const texts = [];
+        if (/\.zip$/i.test(f.name) || f.type === "application/zip") {
+          try {
+            for (const x of readZip(await f.arrayBuffer()).filter((x) => !x.dir && /\.(json|txt)$/i.test(x.name))) texts.push(new TextDecoder().decode(await x.bytes()));
+          } catch (e) {}
+        } else texts.push(await f.text());
+        const cands = [];
+        for (const t of texts) {
+          let o = null;
+          try {
+            o = JSON.parse(String(t).replace(/^\ufeff/, ""));
+          } catch (e) {}
+          const k = o ? plKind(o) : "";
+          if (k === "character") cands.push(o);
+          else if (k === "project" && Array.isArray(o.rigs)) cands.push(...o.rigs);
+        }
+        if (!cands.length) return rgm("No character in that file.");
+        const pairs = [];
+        for (const r of RIGS) {
+          const nm = r.name || "";
+          const c = cands.filter((q) => q.name && (nm === q.name || nm.startsWith(q.name + " "))).sort((a, b) => b.name.length - a.name.length)[0];
+          if (c) pairs.push([r, c]);
+        }
+        if (!pairs.length && cands.length === 1 && rg()) pairs.push([rg(), cands[0]]);
+        if (!pairs.length) return rgm("None of your characters has the same name as one in that file.");
+        const done = [];
+        for (const [r, c] of pairs) done.push(await chUpdOne(r, c));
+        RG_UPD = done;
         $("rgupdx").hidden = false;
         dirty = true;
         rgSync();
         try {
           render();
         } catch (e) {}
-        rgm("🔄 Updated " + nm + " from " + (c.name || f.name) + ": " + n + " pieces. Your frames, poses and layers stay.");
+        rgm("🔄 Updated " + done.length + " character" + (done.length === 1 ? "" : "s") + ": " + done.map((d) => d.r.name).join(", ") + ". Your frames, poses and layers stay.");
       }
       $("rgupd").onchange = async (e) => {
         const f = e.target.files[0];
@@ -34602,10 +34611,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (f) await chUpdate(f);
       };
       $("rgupdx").onclick = () => {
-        const u = RG_UPD;
-        if (!u) return;
-        u.old.forEach(([e, keep]) => RG_UPK.forEach((k) => (keep[k] === undefined ? delete e[k] : (e[k] = keep[k]))));
-        u.r.extra = u.r.extra.filter((x) => !u.added.includes(x));
+        if (!RG_UPD) return;
+        for (const u of RG_UPD) {
+          u.old.forEach(([e, keep]) => RG_UPK.forEach((k) => (keep[k] === undefined ? delete e[k] : (e[k] = keep[k]))));
+          u.r.extra = u.r.extra.filter((x) => !u.added.includes(x));
+        }
         RG_UPD = null;
         $("rgupdx").hidden = true;
         dirty = true;
