@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.01</div>
+      <div id="studiover">Version 13.02</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -20576,8 +20576,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 wpt = (l) => [sx + l[0] * c0 - l[1] * s0, sy + l[0] * s0 + l[1] * c0],
                 T = wpt(ends[0]), B = wpt(ends[1]),
                 top = Math.hypot(T[0] - par.x, T[1] - par.y) <= Math.hypot(B[0] - par.x, B[1] - par.y),
-                A = top ? T : B,
-                cb = Math.cos(rad(bend)), sb = Math.sin(rad(bend)),
+                A = top ? T : B;
+              /* v13.02 (Flamey: a board worn on the head swung round its own end when the head bent): only a piece
+                 whose drawing really reaches the joint turns about its end; one hanging further away (a hat, a board)
+                 turns with the bone like any piece. */
+              if (Math.hypot(A[0] - par.x, A[1] - par.y) > Math.max(14, ln * 0.35)) return (G[b.id] = { x: ox, y: oy, a, len: ln, ex: ox + d2[0] * ln, ey: oy + d2[1] * ln, pa, rel: b.rel });
+              const cb = Math.cos(rad(bend)), sb = Math.sin(rad(bend)),
                 nx = A[0] + (sx - A[0]) * cb - (sy - A[1]) * sb,
                 ny = A[1] + (sx - A[0]) * sb + (sy - A[1]) * cb;
               /* ax = the x (in the piece's own space) of the end that joins the body: ⇋ mirrors about it (v10.83,
