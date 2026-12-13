@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.82</div>
+      <div id="studiover">Version 12.83</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -39177,7 +39177,6 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const cv = $("m3c");
           M3.T = T;
           M3.ren = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
-          if ("outputEncoding" in M3.ren && T.sRGBEncoding) M3.ren.outputEncoding = T.sRGBEncoding;
           M3.ren.setClearColor(0x000000, 0);
           M3.scene = new T.Scene();
           M3.cam = new T.PerspectiveCamera(35, 4 / 3, 0.01, 100);
@@ -39203,11 +39202,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         function m3Draw() {
           if (M3.ren) M3.ren.render(M3.scene, M3.cam);
         }
+        /* .glb / .gltf pictures are made for sRGB output; .obj/.mtl colours look right without it */
+        function m3Out(T, srgb) {
+          if (M3.ren && "outputEncoding" in M3.ren && T.sRGBEncoding) M3.ren.outputEncoding = srgb ? T.sRGBEncoding : T.LinearEncoding;
+        }
         const M3_LIGHT = {
-          soft: { amb: 0.35, hemi: 0.75, dir: 0.75 },
-          bright: { amb: 0.6, hemi: 0.6, dir: 1.2 },
-          drama: { amb: 0.08, hemi: 0.15, dir: 1.8 },
-          flat: { amb: 1.25, hemi: 0, dir: 0 },
+          soft: { amb: 0.3, hemi: 0.4, dir: 0.55 },
+          bright: { amb: 0.4, hemi: 0.4, dir: 0.85 },
+          drama: { amb: 0.06, hemi: 0.12, dir: 1.1 },
+          flat: { amb: 1, hemi: 0, dir: 0 },
         };
         function m3Lights() {
           const T = M3.T;
@@ -39266,19 +39269,40 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const man = new T.LoadingManager();
           man.setURLModifier((u) => byName[base(decodeURIComponent(u))] || u);
           try {
-            let obj;
+            let obj, warn = "";
             if (/\.obj$/i.test(model.name)) {
               const ol = new T.OBJLoader(man),
                 txt = await model.text(),
                 lib = (txt.match(/^\s*mtllib\s+(.+?)\s*$/m) || [])[1],
                 mtl = (lib && files.find((f) => base(f.name) === base(lib))) || files.find((f) => /\.mtl$/i.test(f.name));
+              /* v12.83 (Flamey: the red chair came out blinding white): colours from an .mtl are plain numbers, so
+                 they are drawn without the sRGB brightening (which washed them out), Roblox's strong shine is toned
+                 down, and pictures the .mtl asks for that weren't picked are left out (and named) instead of
+                 turning the part white */
+              m3Out(T, false);
               if (mtl) {
-                const mats = new T.MTLLoader(man).parse(await mtl.text(), "");
+                const mt = await mtl.text(),
+                  missing = new Set();
+                const mats = new T.MTLLoader(man).parse(
+                  mt.replace(/^(\s*(?:map_\w+|bump|norm|disp|refl)\s+)(.+?)\s*$/gim, (all, k, v) => {
+                    const nm = v.split(/\s+/).pop();
+                    if (byName[base(nm)]) return all;
+                    missing.add(nm.split(/[\\/]/).pop());
+                    return "";
+                  }),
+                  "",
+                );
                 mats.preload();
+                Object.values(mats.materials || {}).forEach((m) => {
+                  if (m.specular) m.specular.multiplyScalar(0.25);
+                  if (m.emissive && !m.emissiveMap) m.emissive.setRGB(0, 0, 0);
+                });
                 ol.setMaterials(mats);
-              }
+                if (missing.size) warn = "Its pictures weren't picked: " + [...missing].join(", ") + ". Load them together with the .obj and .mtl for the right colours.";
+              } else if (/^\s*(usemtl|mtllib)\s/m.test(txt)) warn = "The colours are in its .mtl file. Load the .mtl together with the .obj, or it stays white.";
               obj = ol.parse(txt);
             } else {
+              m3Out(T, true);
               const gl = new T.GLTFLoader(man),
                 data = /\.glb$/i.test(model.name) ? await model.arrayBuffer() : await model.text();
               obj = await new Promise((res, rej) => gl.parse(data, "", (g) => res(g.scene || (g.scenes && g.scenes[0])), rej));
@@ -39306,7 +39330,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             /* textures arrive a moment later: draw again when they do */
             man.onLoad = m3Draw;
             [300, 1000, 2500].forEach((t) => setTimeout(m3Draw, t));
-            say("Opened " + model.name + ".");
+            say("Opened " + model.name + "." + (warn ? " ⚠ " + warn : ""));
           } catch (e) {
             say("That model couldn't be opened" + (e && e.message && e.message !== "empty" ? " (" + e.message + ")" : "") + ".");
           }
