@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:" />
+    <title>Flamey Helper</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" />
+    <style>
+      :root { --navy: #392b6d; --turq: #66ffe3; --cream: #ffffeb; --sky: #4da6ff; --fire: #ff5a1f; --bg: #1d1838; --me: #4da6ff; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); font: 700 19px "Gaegu", "Comic Sans MS", system-ui, sans-serif; }
+      body { display: flex; flex-direction: column; overflow: hidden; }
+      header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--navy); border-bottom: 3px solid #0e0a22; }
+      header img { width: 42px; height: 42px; border-radius: 12px 9px 13px 8px; border: 3px solid #0e0a22; background: var(--cream); }
+      header h1 { margin: 0; font-size: 26px; color: var(--turq); line-height: 1; flex: 1; }
+      header small { display: block; font-size: 15px; color: #cfc8f0; font-weight: 400; }
+      button { font: inherit; cursor: pointer; border: 3px solid #0e0a22; border-radius: 11px 8px 12px 9px; padding: 4px 11px; background: var(--turq); color: #10102a; box-shadow: 3px 3px 0 #0e0a22; }
+      button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #0e0a22; }
+      button.g { background: var(--cream); }
+      #chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+      .m { max-width: 86%; padding: 7px 12px; border: 3px solid #0e0a22; white-space: pre-wrap; word-wrap: break-word; line-height: 1.25; }
+      .m.fh { align-self: flex-start; background: var(--cream); color: #20184a; border-radius: 4px 16px 14px 15px; box-shadow: 3px 3px 0 #0e0a22; }
+      .m.me { align-self: flex-end; background: var(--me); color: #071530; border-radius: 16px 4px 15px 14px; box-shadow: -3px 3px 0 #0e0a22; }
+      .m.mad { background: #ffd0c0; }
+      .m.boom { background: var(--fire); color: #fff; font-size: 23px; }
+      .m time { display: block; font-size: 13px; font-weight: 400; opacity: 0.6; margin-top: 2px; }
+      .day { align-self: center; font-size: 15px; color: #a9a0d8; padding: 2px 10px; border: 2px dashed #4a3f80; border-radius: 10px; }
+      #older { align-self: center; }
+      footer { display: flex; gap: 8px; padding: 10px 12px; background: #261f4a; border-top: 3px solid #0e0a22; }
+      textarea { flex: 1; resize: none; height: 46px; font: inherit; padding: 6px 10px; border: 3px solid #0e0a22; border-radius: 10px 13px 9px 12px; background: var(--cream); color: #20184a; }
+      textarea:disabled { opacity: 0.5; }
+      #menu { position: absolute; right: 10px; top: 64px; background: var(--cream); color: #20184a; border: 3px solid #0e0a22; border-radius: 12px; box-shadow: 4px 4px 0 #0e0a22; padding: 8px; display: none; flex-direction: column; gap: 6px; z-index: 5; width: 260px; }
+      #menu.on { display: flex; }
+      #menu .note { font-size: 15px; font-weight: 400; }
+      #menu input { font: inherit; padding: 4px 8px; border: 3px solid #0e0a22; border-radius: 9px; }
+      .typing { opacity: 0.7; font-style: italic; }
+      /* the flame attack: all show, nothing real happens */
+      body.attack { animation: shake 0.12s infinite; }
+      body.attack::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, rgba(255, 210, 0, 0.85), rgba(255, 90, 31, 0.75) 40%, rgba(140, 0, 0, 0.55) 70%, transparent 90%); animation: flick 0.25s infinite alternate; z-index: 9; }
+      @keyframes shake { 0% { transform: translate(2px, -1px); } 50% { transform: translate(-3px, 2px); } 100% { transform: translate(1px, 1px); } }
+      @keyframes flick { from { opacity: 0.65; } to { opacity: 1; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="icon.png" alt="" />
+      <h1>Flamey Helper<small id="mood">chill 😎</small></h1>
+      <button id="studio" class="g" title="Open Flamey's Animation Studio in your browser">🎬 Studio</button>
+      <button id="more" title="More">⋯</button>
+    </header>
+    <div id="menu">
+      <button id="find" class="g">🔎 Search the chat</button>
+      <button id="mem" class="g">🧠 What do you remember?</button>
+      <div class="note">Flamey Helper keeps the whole chat on this computer only. It never reads your files or passwords and never sends anything anywhere.</div>
+      <div class="note">To wipe its memory, type DELETE:</div>
+      <input id="wipein" placeholder="DELETE" />
+      <button id="wipe" class="g">💣 Wipe the memory</button>
+      <div class="note" id="about"></div>
+    </div>
+    <div id="chat"></div>
+    <footer>
+      <textarea id="box" placeholder="Say something… (Enter sends)"></textarea>
+      <button id="send">Send</button>
+    </footer>
+    <script src="help.js"></script>
+    <script src="helper.js"></script>
+  </body>
+</html>

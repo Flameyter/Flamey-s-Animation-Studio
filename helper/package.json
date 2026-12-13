@@ -1,0 +1,24 @@
+{
+  "name": "flamey-helper",
+  "productName": "Flamey Helper",
+  "version": "1.0.0",
+  "description": "Flamey Helper: a chat buddy for Flamey's Animation Studio",
+  "main": "main.js",
+  "author": { "name": "Flamey", "email": "flameyter@users.noreply.github.com" },
+  "homepage": "https://flameyter.github.io/Flamey-s-Animation-Studio/",
+  "private": true,
+  "scripts": { "help": "node build-help.js", "start": "electron .", "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "33.2.1", "electron-builder": "25.1.8" },
+  "build": {
+    "appId": "io.github.flameyter.flameyhelper",
+    "productName": "Flamey Helper",
+    "artifactName": "Flamey-Helper-${version}-${os}-${arch}.${ext}",
+    "files": ["main.js", "preload.js", "index.html", "helper.js", "help.js", "icon.png"],
+    "icon": "icon.png",
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true },
+    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }], "category": "public.app-category.productivity", "identity": null },
+    "linux": { "target": [{ "target": "AppImage", "arch": ["x64", "arm64"] }, { "target": "deb", "arch": ["x64", "arm64"] }], "category": "Utility", "maintainer": "Flamey" },
+    "publish": null
+  }
+}
