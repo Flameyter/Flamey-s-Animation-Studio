@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.89</div>
+      <div id="studiover">Version 12.90</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -39774,7 +39774,31 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           planks: () => { const N = m3Fbm(4, 4, 4), R = m3Rng(5), off = [0, 1, 2, 3].map(() => [R(), 0.85 + R() * 0.3]); return (u, v) => { const row = Math.floor(v * 4), uu = (u + off[row][0]) % 1, fy = v * 4 - row; if (fy < 0.03 || fy > 0.97 || uu < 0.006 || uu > 0.994) return 0.05; return 0.55 + 0.25 * Math.sin(2 * Math.PI * (9 * v + 2 * N(uu, v))) * 0.4 + 0.3 * m3Bev(Math.min(fy - 0.03, 0.97 - fy) * 64, 2); }; },
           diamond: () => (u, v) => { const gx = u * 8, gy = v * 8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix - 0.5, fy = gy - iy - 0.5, fl = (ix + iy) % 2 ? 1 : -1, a = (fx + fl * fy) / 1.414, b = (fx - fl * fy) / 1.414; return Math.abs(a) < 0.32 && Math.abs(b) < 0.07 ? 0.9 - Math.abs(b) * 4 : 0.2; },
         };
-        const M3_BS = { brick: 1.4, tiles: 1, pavement: 1.2, roof: 1.4, cobble: 1.4, basalt: 1.2, planks: 1, diamond: 1.2, rock: 1.2, pebble: 1.2, leather: 0.8, fabric: 0.8, lava: 1.2, grass: 0.8 };
+        /* v12.90 wood grain height: grooves along the rings plus fine fibres running along the grain */
+        M3_BH.wood = () => { const N = m3Fbm(2, 4, 4), Fb = m3Fbm(60, 4, 3); return (u, v) => { const r = 0.5 + 0.5 * Math.sin(2 * Math.PI * (5 * v + 1.6 * N(u, v))); return 0.35 + 0.4 * Math.pow(r, 0.6) + (Fb(u, v * 16) - 0.5) * 0.35; }; };
+        const m3PlankH = M3_BH.planks;
+        M3_BH.planks = () => { const h = m3PlankH(), Fb = m3Fbm(61, 4, 3); return (u, v) => { const b = h(u, v); return b < 0.1 ? b : b + (Fb(u, v * 16) - 0.5) * 0.3; }; };
+        M3_BH.cardboard = () => (u) => 0.5 + 0.35 * Math.sin(2 * Math.PI * u * 24);
+        /* v12.90 normal map (Flamey: "so wood looks 3d too"): the height tile turned into slopes (wrapping round
+           the edges), so light and shadow follow every groove; replaces the bump map */
+        function m3NormCv(k) {
+          const key = k + "|norm";
+          if (M3_MATC[key]) return M3_MATC[key];
+          const hc = m3BumpCv(k);
+          if (!hc) return null;
+          const n = M3_MS, hd = hc.getContext("2d").getImageData(0, 0, n, n).data, H = new Float32Array(n * n);
+          for (let i = 0; i < n * n; i++) H[i] = hd[i * 4] / 255;
+          const at = (x, y) => H[((y + n) % n) * n + ((x + n) % n)], s = 6;
+          const c = m3PixCv((u, v, x, y) => {
+            const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)) / 8;
+            const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) / 8;
+            let nx = -dx * s, ny = dy * s, nz = 1;
+            const l = Math.hypot(nx, ny, nz);
+            return [(nx / l * 0.5 + 0.5) * 255, (ny / l * 0.5 + 0.5) * 255, (nz / l * 0.5 + 0.5) * 255];
+          });
+          return (M3_MATC[key] = c);
+        }
+        const M3_BS = { wood: 1.2, cardboard: 0.6, brick: 1.4, tiles: 1, pavement: 1.2, roof: 1.4, cobble: 1.4, basalt: 1.2, planks: 1, diamond: 1.2, rock: 1.2, pebble: 1.2, leather: 0.8, fabric: 0.8, lava: 1.2, grass: 0.8 };
         const M3_NB = { smooth: 1, glass: 1, neon: 1 };
         function m3BumpCv(k) {
           const key = k + "|bump";
@@ -39937,7 +39961,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             tex.wrapS = tex.wrapT = T.RepeatWrapping;
             tex.repeat.set(op.rep || 1, op.rep || 1);
             if (M3.srgb && T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
-            const hc = m3BumpCv(op.mat);
+            const hc = m3NormCv(op.mat);
             if (hc && op.bu !== 0) {
               var btex = new T.CanvasTexture(hc);
               btex.wrapS = btex.wrapT = T.RepeatWrapping;
@@ -39949,12 +39973,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               m3BoxUV(m.geometry);
               m3Own(m).forEach((q) => {
                 q.map = tex;
-                q.bumpMap = btex || null;
+                q.bumpMap = null;
+                q.normalMap = btex || null;
+                if (btex) {
+                  const ns = (M3_BS[op.mat] || 0.7) * (op.bu == null ? 100 : op.bu) / 100;
+                  if (q.normalScale && q.normalScale.set) q.normalScale.set(ns, ns);
+                  else q.normalScale = new M3.T.Vector2(ns, ns);
+                }
                 const rf = (M3_RF[op.mat] || 0) * (op.re == null ? 100 : op.re) / 100;
                 q.envMap = rf > 0 ? m3EnvTex() : null;
                 if ("reflectivity" in q || !("envMapIntensity" in q)) q.reflectivity = Math.min(1, rf);
                 if ("envMapIntensity" in q) q.envMapIntensity = rf * 1.6;
-                q.bumpScale = btex ? (M3_BS[op.mat] || 0.7) * (op.bu == null ? 100 : op.bu) / 100 : 1;
                 if (q.color) q.color.set(op.tint || 0xffffff);
                 if ("shininess" in q) q.shininess = MT.sh;
                 if (q.specular) q.specular.setScalar ? q.specular.setScalar(MT.sp) : q.specular.setRGB(MT.sp, MT.sp, MT.sp);
@@ -39986,6 +40015,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 m3BoxUV(m.geometry);
                 q.map = tex;
                 q.bumpMap = null;
+                q.normalMap = null;
                 q.envMap = null;
                 if (q.color && !op.c) q.color.set(0xffffff);
               }
