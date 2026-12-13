@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.91</div>
+      <div id="studiover">Version 12.92</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -39833,6 +39833,36 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           });
           return (M3_MATC[key] = c);
         }
+        /* v12.92 roughness map (Flamey: "so materials look more real"): where a material is shinier or duller.
+           Gaps and dents are rougher, metal gets smudges, rust is rough on shiny metal, grout is rough next to glazed
+           tiles, wood dulls along its grooves. One tile holds both: red = gloss (Phong's specularMap, also dims
+           reflections), green = roughness (Standard's roughnessMap); not sRGB */
+        const M3_RV = { metal: 0.22, foil: 0.3, diamond: 0.2, marble: 0.08, glass: 0.06, ice: 0.18, smooth: 0.08, tiles: 0.06, mud: 0.25, leather: 0.18, slate: 0.18, granite: 0.12 };
+        const M3_SMUDGE = { metal: 1, foil: 1, diamond: 1, glass: 0.6, smooth: 0.5, tiles: 0.4, marble: 0.4 };
+        function m3RoughCv(k) {
+          const key = k + "|rough";
+          if (M3_MATC[key]) return M3_MATC[key];
+          const M = M3_MATS[k];
+          if (!M || k === "neon") return null;
+          const base = 1 - Math.min(1, M.sh / 100) * 0.85, amp = M3_RV[k] || 0.12, sm = M3_SMUDGE[k] || 0;
+          const hc = m3BumpCv(k), hd = hc && hc.getContext("2d").getImageData(0, 0, M3_MS, M3_MS).data;
+          const N = m3Fbm(90, 4, 4), Sc = m3Fbm(91, 8, 3), Nr = m3Fbm(22, 4, 5), Fr = m3Fbm(23, 16, 3);
+          const c = m3PixCv((u, v, x, y) => {
+            const h = hd ? hd[(y * M3_MS + x) * 4] / 255 : 0.5;
+            let r;
+            if (k === "rust") r = Nr(u, v) > 0.52 ? 0.8 + Fr(u, v) * 0.2 : 0.25 + Fr(u, v) * 0.15;
+            else if (k === "tiles") r = h < 0.15 ? 0.95 : base + (N(u, v) - 0.5) * amp * 2;
+            else if (k === "lava") r = h > 0.6 ? 0.95 : base + (N(u, v) - 0.5) * amp * 2;
+            else {
+              r = base + (hd ? (0.5 - h) * 0.35 : 0) + (N(u, v) - 0.5) * amp * 2;
+              if (sm) r += Math.max(0, Sc(u, v) - 0.55) * 1.2 * sm;
+            }
+            r = Math.max(0.04, Math.min(1, r));
+            const gl = Math.max(0, Math.min(1, 0.7 + (base - r) * 2.2));
+            return [gl * 255, r * 255, 0];
+          });
+          return (M3_MATC[key] = c);
+        }
         const M3_BS = { wood: 1.2, cardboard: 0.6, brick: 1.4, tiles: 1, pavement: 1.2, roof: 1.4, cobble: 1.4, basalt: 1.2, planks: 1, diamond: 1.2, rock: 1.2, pebble: 1.2, leather: 0.8, fabric: 0.8, lava: 1.2, grass: 0.8 };
         const M3_NB = { smooth: 1, glass: 1, neon: 1 };
         function m3BumpCv(k) {
@@ -39996,6 +40026,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             tex.wrapS = tex.wrapT = T.RepeatWrapping;
             tex.repeat.set(op.rep || 1, op.rep || 1);
             if (M3.srgb && T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+            const rc = m3RoughCv(op.mat);
+            if (rc) {
+              var rtex = new T.CanvasTexture(rc);
+              rtex.wrapS = rtex.wrapT = T.RepeatWrapping;
+              rtex.repeat.set(op.rep || 1, op.rep || 1);
+            }
             const hc = m3NormCv(op.mat);
             if (hc && op.bu !== 0) {
               var btex = new T.CanvasTexture(hc);
@@ -40024,6 +40060,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 if (q.specular) q.specular.setScalar ? q.specular.setScalar(MT.sp) : q.specular.setRGB(MT.sp, MT.sp, MT.sp);
                 if ("roughness" in q) q.roughness = 1 - Math.min(1, MT.sh / 100) * 0.85;
                 if ("metalness" in q) q.metalness = MT.mt ? 0.85 : 0;
+                if ("shininess" in q) {
+                  q.specularMap = rtex || null;
+                  if (rtex && q.specular) q.specular.setScalar ? q.specular.setScalar(Math.min(1, MT.sp / 0.7)) : q.specular.setRGB(Math.min(1, MT.sp / 0.7), Math.min(1, MT.sp / 0.7), Math.min(1, MT.sp / 0.7));
+                }
+                if ("roughness" in q) {
+                  q.roughnessMap = rtex || null;
+                  if (rtex) q.roughness = 1;
+                }
                 if (q.emissive) {
                   if (MT.em === 2) {
                     q.emissiveMap = null;
@@ -40052,6 +40096,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 q.bumpMap = null;
                 q.normalMap = null;
                 q.envMap = null;
+                if ("specularMap" in q) q.specularMap = null;
+                if ("roughnessMap" in q) q.roughnessMap = null;
                 if (q.color && !op.c) q.color.set(0xffffff);
               }
               q.needsUpdate = true;
