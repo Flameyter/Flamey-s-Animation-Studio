@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.99</div>
+      <div id="studiover">Version 13.00</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -39490,6 +39490,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 Object.values(mats.materials || {}).forEach((m) => {
                   if (m.specular) m.specular.multiplyScalar(0.25);
                   if (m.emissive && !m.emissiveMap) m.emissive.setRGB(0, 0, 0);
+                  m3Solid(T, m);
                 });
                 ol.setMaterials(mats);
                 if (missing.size) warn = "Its pictures weren't picked: " + [...missing].join(", ") + ". Load them together with the .obj and .mtl for the right colours.";
@@ -39685,6 +39686,47 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ui();
           dirty = true;
           tell("Made “" + ab.n + "” and “" + af.n + "”" + (put ? " and put them on frame " + (cur + 1) : "") + ". Put your character on the frame, then pick “" + af.n + "” and bring it to the front: the character sits between the two.");
+        }
+        /* v13.00 (Flamey: "there's a hole in my guy"): Roblox puts a clothing picture over the part's own colour, and the
+           picture's see-through bits (a shirt's open front) show that colour. three.js showed the background there
+           instead, and Roblox meshes facing inwards vanished. So every .mtl material is drawn from both sides, and a
+           picture with see-through bits gets the part's colour painted under it (the colour then becomes white). */
+        function m3Solid(T, m) {
+          m.side = T.DoubleSide;
+          const keepOp = m.opacity < 1;
+          let tries = 0;
+          const fix = () => {
+            const tx = m.map,
+              im = tx && tx.image;
+            if (!tx) return;
+            if (!im || !im.width) return void (++tries < 100 && setTimeout(fix, 100));
+            try {
+              const w = im.width, h = im.height,
+                k = Math.min(1, 64 / Math.max(w, h)),
+                t = mk2(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+              t.getContext("2d").drawImage(im, 0, 0, t.width, t.height);
+              const d = t.getContext("2d").getImageData(0, 0, t.width, t.height).data;
+              let see = false;
+              for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { see = true; break; }
+              if (!see) return;
+              const cv = mk2(w, h), g = cv.getContext("2d"), c = m.color || { r: 1, g: 1, b: 1 },
+                b8 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+              g.fillStyle = "rgb(" + b8(c.r) + "," + b8(c.g) + "," + b8(c.b) + ")";
+              g.fillRect(0, 0, w, h);
+              g.drawImage(im, 0, 0, w, h);
+              const n = new T.CanvasTexture(cv);
+              ["wrapS", "wrapT", "flipY", "encoding", "colorSpace", "magFilter", "minFilter", "anisotropy"].forEach((q) => q in tx && (n[q] = tx[q]));
+              if (tx.repeat && n.repeat) n.repeat.copy(tx.repeat);
+              if (tx.offset && n.offset) n.offset.copy(tx.offset);
+              m.map = n;
+              if (m.color && m.color.setRGB) m.color.setRGB(1, 1, 1);
+              if (!keepOp) ((m.transparent = false), (m.opacity = 1));
+              m.alphaMap = null;
+              m.needsUpdate = true;
+              if (typeof m3Draw === "function") m3Draw();
+            } catch (e) {}
+          };
+          fix();
         }
         /* looks of one asset must be the same size: each view is centred on a canvas as big as the biggest */
         function m3Even(list) {
