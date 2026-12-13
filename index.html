@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.90</div>
+      <div id="studiover">Version 12.91</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -39354,7 +39354,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             $("m3add").disabled = false;
             $("m3name").value = model.name.replace(/\.[^.]+$/, "");
             M3.files = files;
-            M3.fid = re ? re.m3 : null;
+            M3.fid = re ? re.m3 : m3Stash(files);
+            m3Cur(M3.fid);
             M3.pick = -1;
             M3.paint = [];
             M3.rot = [0, 0];
@@ -39379,10 +39380,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             }
             m3PickUi();
             m3BrushUi();
-            M3.lastA = re || null;
-            M3.shots = re ? (re.looks && re.looks.length ? re.looks.slice() : [re.cv]) : [];
-            $("m3look").disabled = !re;
-            if (re) $("m3name").value = re.n;
+            const ra = re && !re.draft ? re : null;
+            M3.lastA = ra;
+            M3.shots = ra ? (ra.looks && ra.looks.length ? ra.looks.slice() : [ra.cv]) : [];
+            $("m3look").disabled = !ra;
+            if (ra) $("m3name").value = ra.n;
             m3View("angle");
             /* textures arrive a moment later: draw again when they do */
             man.onLoad = m3Draw;
@@ -39507,10 +39509,43 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
            are kept with each asset made from it (a.m3 = id, files in IndexedDB "m3:<id>"), so the Zipper packs them in
            3d objects/<asset name>/, Open everything puts them back, and 🔁 Open its 3D model again turns it once more */
         const M3_MAX = 150 * 1024 * 1024;
+        /* v12.91 (Flamey: "the obj is not saving"): a model is kept in IndexedDB as soon as it opens (not only when it
+           becomes an asset), so its paint, materials, turn and drawings save at once; the open model's id is in
+           localStorage oss_m3cur and the slot opens it again after a reload. A model that never became an asset is
+           forgotten (its files and paint removed) when another model is opened */
+        function m3Stash(files) {
+          const size = files.reduce((t, f) => t + (f.size || 0), 0);
+          if (size > M3_MAX) return null;
+          const id = "m3" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          idbSet("m3:" + id, files.map((f) => ({ n: f.name, t: f.type || "", b: new Blob([f], { type: f.type || "" }) }))).catch(() => {});
+          return id;
+        }
+        function m3Cur(id) {
+          let old = null;
+          try {
+            old = localStorage.getItem("oss_m3cur");
+            if (id) localStorage.setItem("oss_m3cur", id);
+            else localStorage.removeItem("oss_m3cur");
+          } catch (e) {}
+          if (old && old !== id && !assets.some((a) => a.m3 === old)) ["m3:", "m3p:", "m3r:", "m3d:"].forEach((k) => idbSet(k + old, null).catch(() => {}));
+        }
+        async function m3Resume() {
+          if (M3.obj || M3._resumed) return;
+          M3._resumed = true;
+          let id = null, list = null;
+          try {
+            id = localStorage.getItem("oss_m3cur");
+            if (id) list = await idbGet("m3:" + id);
+          } catch (e) {}
+          if (!list || !list.length || M3.obj) return;
+          const a = assets.find((x) => x.m3 === id);
+          await m3Open(list.map((x) => new File([x.b], x.n, { type: x.t || m3Mime(x.n) })), a || { m3: id, draft: true });
+        }
         function m3Keep(a) {
           if (!M3.files || !M3.files.length) return;
           if (M3.fid) {
             a.m3 = M3.fid;
+            m3ReUi();
             return;
           }
           const size = M3.files.reduce((t, f) => t + (f.size || 0), 0);
@@ -40378,7 +40413,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const _goM3 = go;
         go = function (v) {
           const r = _goM3.apply(this, arguments);
-          if (v === "model3d") setTimeout(() => (m3Size(), m3ReUi(), m3MatUi()), 0);
+          if (v === "model3d") setTimeout(() => (m3Size(), m3ReUi(), m3MatUi(), m3Resume()), 0);
           return r;
         };
         window.M3 = M3;
