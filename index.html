@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 12.95</div>
+      <div id="studiover">Version 12.96</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -21509,7 +21509,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             x = document.createElement("button");
           d.style.position = "relative";
           b.className = "card";
-          im.src = p.t;
+          rgPoseImg(im, rig, p);
           sp.textContent = p.n;
           b.append(im, sp);
           b.onclick = () => {
@@ -23104,6 +23104,28 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
 
       /* ===== Characters tray in Edit video, and the link between Edit and Rigs ===== */
       const chThumb = new Map();
+      /* v12.96 (Flamey: loaded characters' pose cards were broken pictures): a pose that came without its picture, or with
+         a broken one, gets it drawn from the pose itself (and kept); a picture that fails to open is drawn again too */
+      function rgPoseImg(im, rig, p) {
+        const make = () => {
+          try {
+            const u = rgThumb(rig, rgFull(p.pose));
+            if (u && u.length > 40) {
+              p.t = u;
+              return u;
+            }
+          } catch (e) {}
+          return "";
+        };
+        const ok = typeof p.t === "string" && /^data:image\/|^blob:|^https?:/.test(p.t) && p.t.length > 40;
+        im.onerror = () => {
+          im.onerror = null;
+          const u = make();
+          if (u) im.src = u;
+        };
+        im.src = ok ? p.t : make();
+        return im;
+      }
       function rgThumb(rig, pose) {
         const k = rgKey(rig, pose);
         if (chThumb.has(k)) return chThumb.get(k);
@@ -23213,15 +23235,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             im = document.createElement("img"),
             s = document.createElement("span");
           b.className = "card";
-          im.src = img;
+          if (img) im.src = img;
           s.textContent = label;
           b.append(im, s);
           b.onclick = fn;
           L.appendChild(b);
+          return im;
         };
         RIGS.forEach((r) => {
           card(rgThumb(r, rgFull(r.pose)), r.name, () => chAdd(r, r.pose));
-          r.poses.forEach((p) => card(p.t, r.name + " · " + p.n, () => chAdd(r, p.pose)));
+          r.poses.forEach((p) => rgPoseImg(card("", r.name + " · " + p.n, () => chAdd(r, p.pose)), r, p));
         });
         const n = document.createElement("button");
         n.className = "card new";
