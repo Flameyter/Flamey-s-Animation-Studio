@@ -1335,7 +1335,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.09</div>
+      <div id="studiover">Version 13.10</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -39394,7 +39394,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       let MG = { own: [], at: {} };
       try {
         const j = JSON.parse(localStorage.getItem("oss_groups") || "null");
-        if (j && typeof j === "object") MG = { own: Array.isArray(j.own) ? j.own.filter((g) => g && g.id && g.n) : [], at: j.at && typeof j.at === "object" ? j.at : {} };
+        if (j && typeof j === "object") MG = { own: Array.isArray(j.own) ? j.own.filter((g) => g && g.id && g.n) : [], at: j.at && typeof j.at === "object" ? j.at : {}, ...(j.cord === "color" ? { cord: "color" } : {}) };
       } catch (e) {}
       const mgSave = () => {
         try {
@@ -39430,7 +39430,23 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         gr.classList.add("mgrouped");
         const cards = {};
         gr.querySelectorAll(":scope > .mgcard").forEach((c) => (cards[c.dataset.g] = c));
-        const all = mgAll();
+        let all = mgAll();
+        /* v13.10 (Flamey: "make the cards move too in rainbow order"): after Settings › color order the cards go in
+           rainbow order too: each card by the colour of its top slot (its first slot in the colour order) (MG.cord = "color");
+           the original order puts the cards back in their first order */
+        if (MG.cord === "color") {
+          const at = {},
+            eg0 = $("extgrid");
+          ORD.forEach((k, i) => {
+            const b = gr.querySelector('.blk[data-go="' + k + '"]') || (eg0 && eg0.querySelector('.blk[data-go="' + k + '"]'));
+            if (b && b.style.display !== "none") (at[mgOf(k)] = at[mgOf(k)] || []).push(i);
+          });
+          const mid = (g) => {
+            const a = at[g.id];
+            return a ? a[0] : 1e9;
+          };
+          all = all.map((g, j) => [g, mid(g), j]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map((x) => x[0]);
+        }
         all.forEach((g) => {
           let c = cards[g.id];
           if (!c) {
@@ -39559,6 +39575,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       mcUi = function () {
         _mgMcUi();
         mgUi();
+      };
+      const _mgSetOrd = $("setord").onclick,
+        _mgSetOld = $("setold").onclick;
+      $("setord").onclick = function () {
+        MG.cord = "color";
+        mgSave();
+        _mgSetOrd();
+      };
+      $("setold").onclick = function () {
+        delete MG.cord;
+        mgSave();
+        _mgSetOld();
       };
       const _mgReset = $("mcreset").onclick;
       $("mcreset").onclick = function () {
