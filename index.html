@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.04</div>
+      <div id="studiover">Version 13.05</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -3177,7 +3177,7 @@
         <div class="pn rgsh s-ed">
           <div class="ph">Character</div>
           <div class="lbl">✏ While Editor is open, dragging a blue dot <b>moves that joint</b>: the bone gets longer, shorter or points somewhere new, and everything on it follows. Close Editor to bend bones again.</div>
-          <div class="row"><label class="sl" style="flex: 1 1 260px" title="The whole bone slides where you drag its dot; the pictures and bones on it stay where they are"><input type="checkbox" id="rgkeep" style="width: auto" /> 📌 Move the joint only (pictures stay put)</label></div>
+          <div class="row"><label class="sl" style="flex: 1 1 260px" title="Drag the blue dot to move the end of the bone, or the small dot at its start to move its start. The pictures on it stay where they are"><input type="checkbox" id="rgkeep" style="width: auto" /> 📌 Move the joint only (pictures stay put)</label></div>
           <div class="row"><input id="rgname" placeholder="Name" /><button id="rgdup">Copy</button><button id="rgdel">Delete</button></div>
           <div class="row"><label class="up" title="Characters saved as .json, or a .zip full of them (you can pick many at once)">📥 Load character<input type="file" id="rgload" accept=".json,.txt,.zip,application/json,application/zip" multiple hidden /></label><button id="rgexport" title="Saves this character as a .json file you can load in any studio">⬇ Save character</button><label class="up" title="Puts the pieces from a fixed character file into this character. Frames, poses, layers and names stay as they are">🔄 Update from a file<input type="file" id="rgupd" accept=".json,.txt,.zip,application/json,application/zip" hidden /></label><button id="rgupdx" hidden>↶ Undo the update</button></div>
           <div class="row"><label class="sl">Size<input type="range" id="rgsize" min="40" max="140" value="75" /></label><label class="sl" style="flex: 1 1 160px"><input type="checkbox" id="rgflip" style="width: auto" /> Face the other way</label></div>
@@ -20227,7 +20227,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       const rg = () => RIGS[ri];
       let rgSheetSet = () => {};
       let rgMoved = false;
-      let rgKeepLast = null;
+      let rgKeepLast = null, rgKeepStart = false;
       let RG_KEEP = false;
       try { RG_KEEP = localStorage.getItem("oss_rgkeep") === "1"; } catch (e) {}
       /* ⚙ Settings → "Make selected bone non-draggable?": the picked bone can't be dragged or bent until it is turned off */
@@ -21343,6 +21343,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const d = Math.hypot(p[0] - h.x, p[1] - h.y);
           if (d < h.r + 14 && d < bd) ((bd = d), (best = h));
         });
+        /* v13.05: with 📌 Move the joint only on in Editor, the small dot at the START of a line bone can be dragged
+           too (its end stays where it is); it wins when it is nearer than any blue dot */
+        rgKeepStart = false;
+        if (RG_KEEP && document.querySelector(".v-rigs").dataset.sh === "ed") {
+          const r0 = rg(), G0 = rgSkel(r0, r0.pose), f0 = r0.flip ? -1 : 1;
+          (r0.extra || []).forEach((q) => {
+            if (q.art || !q.p || !(q.len > 0) || q.shape === "dot" || q.lock || !G0[q.id]) return;
+            const g0 = G0[q.id], sx = RG_CX + (g0.x + (r0.pose.dx || 0)) * RG_S * f0, sy = RG_CY + g0.y * RG_S, d = Math.hypot(p[0] - sx, p[1] - sy);
+            if (d < 12 && d < bd) ((bd = d), (best = { id: q.id }), (rgKeepStart = true));
+          });
+        }
         if (!best) return;
         if (best.id !== "root") {
           rgSel = best.id;
@@ -21399,10 +21410,22 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
              drag (same length and direction) and every piece and bone hanging on it stays exactly where it is on the
              screen, so a joint can be put inside an arm picture without moving the arm. */
           if (RG_KEEP && eb.p) {
-            const last = rgKeepLast || [rx, ry];
-            rgKeepLast = [rx, ry];
+            /* v13.05 (Flamey: "I WANT TO CHANGE IT"): the blue dot = the bone's end goes where you drag it (longer,
+               shorter, turned); the small dot at its start (rgKeepStart) moves the start and the end stays. Either
+               way the pictures and bones hanging on it stay where they are. */
             const kids = (rig.extra || []).filter((q) => q.p === eb.id).map((q) => [q, G[q.id]]).filter((q) => q[1]);
-            rgPlace(rig, eb, G, g.x + rx - last[0], g.y + ry - last[1], g.a - pa);
+            let S = [g.x, g.y], E = [g.ex, g.ey];
+            if (eb.shape === "dot" || !(eb.len > 0)) rgPlace(rig, eb, G, rx, ry, g.a - pa);
+            else {
+              if (rgKeepStart) {
+                rgPlace(rig, eb, G, rx, ry, g.a - pa);
+                const g1 = rgSkel(rig, pose)[eb.id];
+                S = [g1.x, g1.y];
+              } else E = [rx, ry];
+              const g1 = rgSkel(rig, pose)[eb.id], th = (Math.atan2(E[0] - S[0], -(E[1] - S[1])) * 180) / Math.PI;
+              eb.len = Math.max(8, Math.round(Math.hypot(E[0] - S[0], E[1] - S[1])));
+              eb.rel = Math.round(((((th - g1.pa - pa + 180) % 360) + 360) % 360) - 180);
+            }
             const G2 = rgSkel(rig, pose);
             kids.forEach(([q, w]) => rgKeepPlace(rig, q, G2, w.x, w.y, w.a - ((pose.a && pose.a[q.id]) || 0)));
             rgMoved = true;
@@ -21473,6 +21496,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (rgDrag) dirty = true;
           rgDrag = null;
           rgKeepLast = null;
+          rgKeepStart = false;
         }),
       );
       /* ===== Undo / Redo in Rigs: every change to a character (bones, dots, pieces, bends, connects, colours, name...)
@@ -34560,7 +34584,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          stay, since frames point at the character by its id. From a zip or project, the character whose name matches
          (the picked one may have " 2" added) is used. ↶ Undo the update puts the old pieces back. */
       let RG_UPD = null;
-      const RG_UPK = ["p", "at", "oa", "ox", "len", "w", "img", "looks"];
+      const RG_UPK = ["p", "at", "oa", "ox", "len", "rel", "w", "img", "looks"];
       /* v13.03 (Flamey updated "10 From below" by mistake: it was the picked one): every character in the studio whose
          name matches one in the file is updated at once (a name may have " 2" added); with one character in the file
          and no name match, the picked one gets it. */
