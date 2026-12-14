@@ -1319,7 +1319,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.05</div>
+      <div id="studiover">Version 13.06</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -20227,7 +20227,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       const rg = () => RIGS[ri];
       let rgSheetSet = () => {};
       let rgMoved = false;
-      let rgKeepLast = null, rgKeepStart = false;
+      let rgKeepLast = null, rgKeepStart = false, rgKeepA = null;
       let RG_KEEP = false;
       try { RG_KEEP = localStorage.getItem("oss_rgkeep") === "1"; } catch (e) {}
       /* ⚙ Settings → "Make selected bone non-draggable?": the picked bone can't be dragged or bent until it is turned off */
@@ -21413,8 +21413,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             /* v13.05 (Flamey: "I WANT TO CHANGE IT"): the blue dot = the bone's end goes where you drag it (longer,
                shorter, turned); the small dot at its start (rgKeepStart) moves the start and the end stays. Either
                way the pictures and bones hanging on it stay where they are. */
-            const kids = (rig.extra || []).filter((q) => q.p === eb.id).map((q) => [q, G[q.id]]).filter((q) => q[1]);
-            let S = [g.x, g.y], E = [g.ex, g.ey];
+            /* v13.06 (Flamey's video: "his bone fell"): every move used to start from the last move's rounded
+               result, so the end that should stay crept away a little each time. Now the spots are taken once when
+               the drag starts (rgKeepA) and every move works from those, with no rounding to whole degrees. */
+            if (!rgKeepA || rgKeepA.id !== eb.id)
+              rgKeepA = { id: eb.id, S: [g.x, g.y], E: [g.ex, g.ey], kids: (rig.extra || []).filter((q) => q.p === eb.id && G[q.id]).map((q) => [q, G[q.id].x, G[q.id].y, G[q.id].a - ((pose.a && pose.a[q.id]) || 0)]) };
+            let S = rgKeepA.S.slice(), E = rgKeepA.E.slice();
             if (eb.shape === "dot" || !(eb.len > 0)) rgPlace(rig, eb, G, rx, ry, g.a - pa);
             else {
               if (rgKeepStart) {
@@ -21423,11 +21427,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 S = [g1.x, g1.y];
               } else E = [rx, ry];
               const g1 = rgSkel(rig, pose)[eb.id], th = (Math.atan2(E[0] - S[0], -(E[1] - S[1])) * 180) / Math.PI;
-              eb.len = Math.max(8, Math.round(Math.hypot(E[0] - S[0], E[1] - S[1])));
-              eb.rel = Math.round(((((th - g1.pa - pa + 180) % 360) + 360) % 360) - 180);
+              eb.len = Math.max(8, Math.round(Math.hypot(E[0] - S[0], E[1] - S[1]) * 100) / 100);
+              eb.rel = Math.round((((((th - g1.pa - pa + 180) % 360) + 360) % 360) - 180) * 100) / 100;
             }
             const G2 = rgSkel(rig, pose);
-            kids.forEach(([q, w]) => rgKeepPlace(rig, q, G2, w.x, w.y, w.a - ((pose.a && pose.a[q.id]) || 0)));
+            rgKeepA.kids.forEach(([q, x, y, a]) => rgKeepPlace(rig, q, G2, x, y, a));
             rgMoved = true;
             return;
           }
@@ -21497,6 +21501,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           rgDrag = null;
           rgKeepLast = null;
           rgKeepStart = false;
+          rgKeepA = null;
         }),
       );
       /* ===== Undo / Redo in Rigs: every change to a character (bones, dots, pieces, bends, connects, colours, name...)
@@ -22434,7 +22439,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           dy = wy - g.y;
         e.oa = Math.round((dx * dr[0] + dy * dr[1] - (e.at == null ? 1 : e.at) * g.len) * 100) / 100;
         e.ox = Math.round(((dx * pr[0] + dy * pr[1]) / k) * 100) / 100;
-        e.rel = Math.round(((((ang - g.a + 180) % 360) + 360) % 360) - 180);
+        e.rel = Math.round((((((ang - g.a + 180) % 360) + 360) % 360) - 180) * 100) / 100;
       }
       function rgNearBone(rig, G, px, py, skip) {
         let best = null, bd = 1e9;
