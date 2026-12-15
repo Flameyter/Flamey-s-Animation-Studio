@@ -1335,7 +1335,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.15</div>
+      <div id="studiover">Version 13.16</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -2795,6 +2795,7 @@
           #sbhvpn .sbhv .sbhvt { font-size: 12px; max-height: 70px; overflow: auto; white-space: pre-wrap; opacity: 0.85; }
           #sbhvpn .sbhv .row { gap: 4px; flex-wrap: wrap; }
           #sbhvpn .sbhv button { padding: 2px 6px; font-size: 12px; }
+          #sbhvpn .sbhv .sbhvcode { font-family: ui-monospace, Consolas, monospace !important; font-size: 11px; white-space: pre; max-height: 120px; }
         </style>
         <div class="pn" id="sbhvpn">
           <div class="ph">📦 From a project file</div>
@@ -37843,6 +37844,117 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         SBHV.items.push(it);
         return it;
       }
+      /* v13.16 (Flamey: "if there's code, ignore it and load it into notes"): the code isn't run or loaded; each
+         Scratch / PenguinMod script becomes a note card in plain words (one line per block, inside C blocks indented),
+         and code files in a zip (.js, .py, .html…) become note cards with their text. 📝 Notes adds it to the scene. */
+      const SBHV_CODE = /^(js|mjs|ts|py|lua|html?|css|json|xml|ya?ml|java|c|cpp|h|cs|sh|bat|rb|php|go|rs|kt|swift|gd|sql|ini|toml|csv)$/;
+      const SBHV_OPS = {
+        event_whenflagclicked: "when green flag clicked", event_whenkeypressed: "when [KEY_OPTION] key pressed", event_whenthisspriteclicked: "when this sprite clicked",
+        event_whenstageclicked: "when stage clicked", event_whenbackdropswitchesto: "when backdrop switches to [BACKDROP]", event_whenbroadcastreceived: "when I receive [BROADCAST_OPTION]",
+        event_whengreaterthan: "when [WHENGREATERTHANMENU] > (VALUE)", event_broadcast: "broadcast (BROADCAST_INPUT)", event_broadcastandwait: "broadcast (BROADCAST_INPUT) and wait",
+        control_start_as_clone: "when I start as a clone", control_wait: "wait (DURATION) seconds", control_repeat: "repeat (TIMES)", control_forever: "forever",
+        control_if: "if <CONDITION> then", control_if_else: "if <CONDITION> then", control_wait_until: "wait until <CONDITION>", control_repeat_until: "repeat until <CONDITION>",
+        control_while: "while <CONDITION>", control_stop: "stop [STOP_OPTION]", control_create_clone_of: "create clone of (CLONE_OPTION)", control_delete_this_clone: "delete this clone",
+        motion_movesteps: "move (STEPS) steps", motion_turnright: "turn right (DEGREES) degrees", motion_turnleft: "turn left (DEGREES) degrees", motion_goto: "go to (TO)",
+        motion_gotoxy: "go to x: (X) y: (Y)", motion_glideto: "glide (SECS) secs to (TO)", motion_glidesecstoxy: "glide (SECS) secs to x: (X) y: (Y)", motion_pointindirection: "point in direction (DIRECTION)",
+        motion_pointtowards: "point towards (TOWARDS)", motion_changexby: "change x by (DX)", motion_setx: "set x to (X)", motion_changeyby: "change y by (DY)", motion_sety: "set y to (Y)",
+        motion_ifonedgebounce: "if on edge, bounce", motion_setrotationstyle: "set rotation style [STYLE]", motion_xposition: "x position", motion_yposition: "y position", motion_direction: "direction",
+        looks_sayforsecs: "say (MESSAGE) for (SECS) seconds", looks_say: "say (MESSAGE)", looks_thinkforsecs: "think (MESSAGE) for (SECS) seconds", looks_think: "think (MESSAGE)",
+        looks_switchcostumeto: "switch costume to (COSTUME)", looks_nextcostume: "next costume", looks_switchbackdropto: "switch backdrop to (BACKDROP)", looks_switchbackdroptoandwait: "switch backdrop to (BACKDROP) and wait",
+        looks_nextbackdrop: "next backdrop", looks_changesizeby: "change size by (CHANGE)", looks_setsizeto: "set size to (SIZE) %", looks_changeeffectby: "change [EFFECT] effect by (CHANGE)",
+        looks_seteffectto: "set [EFFECT] effect to (VALUE)", looks_cleargraphiceffects: "clear graphic effects", looks_show: "show", looks_hide: "hide", looks_gotofrontback: "go to [FRONT_BACK] layer",
+        looks_goforwardbackwardlayers: "go [FORWARD_BACKWARD] (NUM) layers", looks_costumenumbername: "costume [NUMBER_NAME]", looks_backdropnumbername: "backdrop [NUMBER_NAME]", looks_size: "size",
+        sound_playuntildone: "play sound (SOUND_MENU) until done", sound_play: "start sound (SOUND_MENU)", sound_stopallsounds: "stop all sounds", sound_changevolumeby: "change volume by (VOLUME)",
+        sound_setvolumeto: "set volume to (VOLUME) %", sound_changeeffectby: "change [EFFECT] effect by (VALUE)", sound_seteffectto: "set [EFFECT] effect to (VALUE)", sound_cleareffects: "clear sound effects",
+        sensing_touchingobject: "touching (TOUCHINGOBJECTMENU)?", sensing_touchingcolor: "touching color (COLOR)?", sensing_askandwait: "ask (QUESTION) and wait", sensing_answer: "answer",
+        sensing_keypressed: "key (KEY_OPTION) pressed?", sensing_mousedown: "mouse down?", sensing_mousex: "mouse x", sensing_mousey: "mouse y", sensing_timer: "timer", sensing_resettimer: "reset timer",
+        sensing_of: "[PROPERTY] of (OBJECT)", sensing_distanceto: "distance to (DISTANCETOMENU)", sensing_current: "current [CURRENTMENU]", sensing_username: "username",
+        operator_add: "(NUM1) + (NUM2)", operator_subtract: "(NUM1) - (NUM2)", operator_multiply: "(NUM1) * (NUM2)", operator_divide: "(NUM1) / (NUM2)", operator_random: "pick random (FROM) to (TO)",
+        operator_gt: "(OPERAND1) > (OPERAND2)", operator_lt: "(OPERAND1) < (OPERAND2)", operator_equals: "(OPERAND1) = (OPERAND2)", operator_and: "<OPERAND1> and <OPERAND2>", operator_or: "<OPERAND1> or <OPERAND2>",
+        operator_not: "not <OPERAND>", operator_join: "join (STRING1) (STRING2)", operator_letter_of: "letter (LETTER) of (STRING)", operator_length: "length of (STRING)", operator_contains: "(STRING1) contains (STRING2)?",
+        operator_mod: "(NUM1) mod (NUM2)", operator_round: "round (NUM)", operator_mathop: "[OPERATOR] of (NUM)",
+        data_setvariableto: "set [VARIABLE] to (VALUE)", data_changevariableby: "change [VARIABLE] by (VALUE)", data_showvariable: "show variable [VARIABLE]", data_hidevariable: "hide variable [VARIABLE]",
+        data_addtolist: "add (ITEM) to [LIST]", data_deleteoflist: "delete (INDEX) of [LIST]", data_deletealloflist: "delete all of [LIST]", data_insertatlist: "insert (ITEM) at (INDEX) of [LIST]",
+        data_replaceitemoflist: "replace item (INDEX) of [LIST] with (ITEM)", data_itemoflist: "item (INDEX) of [LIST]", data_lengthoflist: "length of [LIST]", data_listcontainsitem: "[LIST] contains (ITEM)?",
+        procedures_definition: "define (custom_block)", pen_clear: "erase all", pen_stamp: "stamp", pen_penDown: "pen down", pen_penUp: "pen up",
+      };
+      /* one Scratch 3 target's scripts as plain text, one per script */
+      function sbhvScripts3(t) {
+        const B = t.blocks || {},
+          out = [];
+        const val = (inp) => {
+          if (!Array.isArray(inp)) return "";
+          const v = inp[1];
+          if (Array.isArray(v)) return v[0] === 12 || v[0] === 13 ? v[1] : String(v[1] ?? "");
+          if (typeof v === "string" && B[v]) return expr(v);
+          return "";
+        };
+        const expr = (id) => {
+          const b = B[id];
+          if (!b || typeof b !== "object") return "";
+          if (b.shadow) {
+            const f = Object.values(b.fields || {})[0];
+            if (f) return String(f[0]);
+            return Object.values(b.inputs || {}).map(val).join(" ");
+          }
+          return line(b);
+        };
+        const line = (b) => {
+          if (b.opcode === "procedures_call" || b.opcode === "procedures_prototype") {
+            const pc = (b.mutation && b.mutation.proccode) || "custom block";
+            const ids = JSON.parse((b.mutation && b.mutation.argumentids) || "[]");
+            let k = 0;
+            return pc.replace(/%[snb]/g, () => "(" + val((b.inputs || {})[ids[k++]]) + ")");
+          }
+          if (b.opcode === "procedures_definition") return "define " + expr((b.inputs.custom_block || [])[1]);
+          if (/^argument_reporter/.test(b.opcode)) return String(((b.fields || {}).VALUE || [""])[0]);
+          const tpl = SBHV_OPS[b.opcode];
+          const sub = (m, k) => (k in (b.fields || {}) ? String(b.fields[k][0]) : k in (b.inputs || {}) ? val(b.inputs[k]) : "");
+          if (tpl) return tpl.replace(/\(([A-Z_0-9a-z]+)\)/g, (m, k) => "(" + sub(m, k) + ")").replace(/\[([A-Z_0-9]+)\]/g, (m, k) => "[" + sub(m, k) + "]").replace(/<([A-Z_0-9]+)>/g, (m, k) => "<" + sub(m, k) + ">");
+          /* a block not in the list (extensions…): its name and what is in its boxes */
+          const nm = String(b.opcode || "").replace(/^[a-zA-Z0-9]+_/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
+          const bits = [...Object.entries(b.fields || {}).map(([, f]) => "[" + f[0] + "]"), ...Object.entries(b.inputs || {}).filter(([k]) => !/^SUBSTACK/.test(k)).map(([, i]) => "(" + val(i) + ")")];
+          return (nm + " " + bits.join(" ")).trim();
+        };
+        const stack = (id, ind, lines) => {
+          let n = 0;
+          while (id && B[id] && n++ < 2000) {
+            const b = B[id];
+            lines.push(ind + line(b));
+            const s1 = b.inputs && b.inputs.SUBSTACK,
+              s2 = b.inputs && b.inputs.SUBSTACK2;
+            if (s1 || s2 || /^control_(forever|repeat|if|while|repeat_until)/.test(b.opcode)) {
+              if (s1 && typeof s1[1] === "string") stack(s1[1], ind + "    ", lines);
+              if (b.opcode === "control_if_else") {
+                lines.push(ind + "else");
+                if (s2 && typeof s2[1] === "string") stack(s2[1], ind + "    ", lines);
+              }
+              lines.push(ind + "end");
+            }
+            id = b.next;
+          }
+          return lines;
+        };
+        for (const [id, b] of Object.entries(B)) if (b && typeof b === "object" && !Array.isArray(b) && b.topLevel && !b.shadow) out.push(stack(id, "", []).join("\n"));
+        return out.filter((x) => x.trim());
+      }
+      /* Scratch 2 scripts: each block is [opcode, args…], stacks are lists of blocks */
+      function sbhvStack2(list, ind) {
+        const lines = [];
+        const arg = (a) => (Array.isArray(a) ? (Array.isArray(a[0]) ? "…" : "(" + one(a) + ")") : String(a));
+        const one = (b) => [String(b[0]).replace(/:$/, ""), ...b.slice(1).filter((a) => !(Array.isArray(a) && Array.isArray(a[0]))).map(arg)].join(" ");
+        for (const b of list || []) {
+          if (!Array.isArray(b)) continue;
+          lines.push(ind + one(b));
+          const subs = b.slice(1).filter((a) => Array.isArray(a) && Array.isArray(a[0]));
+          subs.forEach((s, k) => {
+            if (k) lines.push(ind + "else");
+            lines.push(...sbhvStack2(s, ind + "    "));
+          });
+          if (subs.length) lines.push(ind + "end");
+        }
+        return lines;
+      }
       /* a Scratch 3 / PenguinMod project or sprite inside a zip */
       async function sbhvSb3(files, label) {
         const byName = new Map(files.filter((f) => !f.dir).map((f) => [f.name.split("/").pop(), f]));
@@ -37869,6 +37981,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (b) sbhvAdd(g, so.name, "snd", b);
             }
             Object.values(t.comments || {}).forEach((c, i) => c && c.text && sbhvAdd(g, "Comment " + (i + 1), "note", null, { text: String(c.text) }));
+            sbhvScripts3(t).forEach((tx, i) => sbhvAdd(g, "Script " + (i + 1), "note", null, { text: tx, code: true }));
           }
           return true;
         }
@@ -37889,6 +38002,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (b) sbhvAdd(g, so.soundName, "snd", b);
             }
             (t.scriptComments || []).forEach((c, i) => c && c[6] && sbhvAdd(g, "Comment " + (i + 1), "note", null, { text: String(c[6]) }));
+            (t.scripts || []).forEach((sc, i) => Array.isArray(sc) && Array.isArray(sc[2]) && sbhvAdd(g, "Script " + (i + 1), "note", null, { text: sbhvStack2(sc[2], "").join("\n"), code: true }));
           }
           return true;
         }
@@ -37922,6 +38036,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               n += await sbhvOpen(inner, label + " · " + inner.name, (depth || 0) + 1);
             } catch (er) {}
           } else if (/^(txt|md)$/.test(e) && f.usize < 20000) sbhvAdd(g, sbhvBase(f.name), "note", null, { text: new TextDecoder().decode(await f.bytes()) }), n++;
+          else if (SBHV_CODE.test(e) && f.usize < 60000) sbhvAdd(g, f.name.split("/").pop(), "note", null, { text: new TextDecoder().decode(await f.bytes()), code: true }), n++;
         }
         return n;
       }
@@ -38064,13 +38179,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               }
             } else {
               const t = document.createElement("div");
-              t.className = "sbhvt";
+              t.className = "sbhvt" + (it.code ? " sbhvcode" : "");
               t.textContent = it.text;
               c.appendChild(t);
             }
             const n = document.createElement("div");
             n.className = "sbhvn";
-            n.textContent = (it.kind === "note" ? "💬 " : "") + it.n;
+            n.textContent = (it.kind === "note" ? (it.code ? "🧩 " : "💬 ") : "") + it.n;
             const r = document.createElement("div");
             r.className = "row";
             SBHV_BTN[it.kind].forEach(([k, lab, tip]) => {
@@ -38113,7 +38228,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         sbhvUi();
         const k = (t) => SBHV.items.filter((i) => i.kind === t).length;
         sbhvSay(
-          (SBHV.items.length ? "Found " + k("pic") + " pictures, " + k("snd") + " sounds and " + k("note") + " comments. Tap a button under one to use it." : "Nothing to use was found.") +
+          (SBHV.items.length ? "Found " + k("pic") + " pictures, " + k("snd") + " sounds, " + SBHV.items.filter((i) => i.code).length + " scripts / code and " + SBHV.items.filter((i) => i.kind === "note" && !i.code).length + " comments. Tap a button under one to use it." : "Nothing to use was found.") +
             (bad.length ? " Couldn't open: " + bad.join(", ") + "." : ""),
         );
       };
