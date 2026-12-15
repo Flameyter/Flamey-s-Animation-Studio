@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.21"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.22"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -235,3 +235,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey Hand kerning (v13.19, Flamey: "next, kerning"): the font's `kern` feature has ~5,000 class pairs made automatically: every glyph's left and right edge measured in 25-unit bands (with the bands next to it, so slants count), the gap of each pair compared with the font's normal gap (median of lowercase pairs, ~122 units); pairs much looser than that (AV, To, Ty, P., Wa, Г.) are pulled in, much tighter ones pushed apart; accented letters share their base letter's class using the widest edge of all of them (so accents never collide), ligatures count as their first/last letter, Latin / Cyrillic / Greek only kern within their own script (+ digits and punctuation). On by default; `font-kerning: none` turns it off.
 - Flamey Hand bold and italic (v13.20, Flamey: "next, bold and italic"): `fonts/FlameyHand-Bold.ttf` (every outline grown 16 units on each side, round joins), `FlameyHand-Italic.ttf` (leans 10°), `FlameyHand-BoldItalic.ttf`, each with its own kerning and ligatures; extra `@font-face` rules (weight 700 / style italic) in `<style id="flameyhand">`, so Edit text's Bold / Italic and the bold studio font use them instead of the browser faking it. `fonts/FlameyHand.ttf` is the Regular.
 - ⬇ Download Flamey Hand (v13.21, Flamey: "put it in the studio"): `fonts/FlameyHand.zip` (the four .ttf styles in a FlameyHand folder) and a link `#fohand` on the Fonts page next to Import font files.
+- Flamey Hand looks human (v13.22, Flamey: the other language letters "look too robotic"): the Cyrillic and Greek letters drawn in code (`skel` in the scratchpad build) now get bigger wobble, every straight line bowed a little, stroke ends that stop short or run on, each stroke a touch thicker or thinner, loops that don't close exactly and a slight tilt per letter (seeded, so rebuilding gives the same shapes). All four styles and `fonts/FlameyHand.zip` rebuilt.
