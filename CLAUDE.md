@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.29"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.30"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -243,3 +243,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v13.27 (Flamey: þ "too skinny, it should be as thick as a capital F"): after shrinking (×0.85) its strokes were ~45 units, F's ~54; the build grows þ's outline 4 units on every side (now ~54).
 - v13.28 (Flamey: þ "has a <- arrow thingy"): the smoothed bowl was cut 9 units right of the stem, so a stub of the unsmoothed (thicker) bowl stuck out like arrow barbs where the bowl meets the stem. Now only the bowl's box (right of the stem's own edge, measured above the bowl; 15–70% of the letter's height) is smoothed and everything else stays as drawn.
 - Capital Þ (v13.29, Flamey: "make a capital Þ too"): built from his own pieces: his l as the stem (cap height) and the bowl of his þ (cut off at the stem's edge), centred on the stem and pushed into it to the stem's middle; joined with `pathops.op` UNION (the plain `un` left two overlapping contours that showed a white seam).
+- More accents (v13.30, Flamey: "did you add the horn accents, the circle accent, and other accents you didn't know of"): horn and ring were already in. Fixed: the hook above (Vietnamese ả ẻ ỏ…) used a fixed symbol number that became his arrow after the costume changed; it now takes the top of his ? by name (`glyphs['?']`). Added marks: double grave, inverted breve (above); macron, circumflex, tilde, ring, breve and diaeresis below. A second compose pass covers Cyrillic (Ӓ Ӝ Ӟ Ӧ Ӣ Ӯ Ӂ Ӑ Ѐ Ѝ Ӳ…), Greek and Ǣ Ǽ Ǿ. 808 characters. Still missing (no base letter drawn): Ǯǯ (ezh), ẛ (long s), ϓϔ, Ѷѷ (izhitsa), ӚӛӪӫ (schwa, barred o).
