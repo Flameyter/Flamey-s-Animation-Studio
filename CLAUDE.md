@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.24"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.25"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -238,3 +238,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey Hand looks human (v13.22, Flamey: the other language letters "look too robotic"): the Cyrillic and Greek letters drawn in code (`skel` in the scratchpad build) now get bigger wobble, every straight line bowed a little, stroke ends that stop short or run on, each stroke a touch thicker or thinner, loops that don't close exactly and a slight tilt per letter (seeded, so rebuilding gives the same shapes). All four styles and `fonts/FlameyHand.zip` rebuilt.
 - Flamey Hand from Assets_1.sprite3 (v13.23, Flamey: "updated to have ligatures, updated the and, & symbol, and updated ae and oe"): two new costumes. "ligatures | english": his own ff, ft, db, tf, fi, ph, ch, sh, qp (his arrows and labels are left out; the 2nd and 4th unlabelled ones read as ft and tf, from the shared crossbar) replace the made-up ff / fi / ft, sized by eye (`HL` in the build: f ones ×0.8, db ×0.9, ph ×1.1, qp ×0.95, ch / sh ×1) because they were drawn bigger than his letters; ph / qp sit on the baseline where their right side ends. fl, ffi, ffl, tt stay made from his letters. "extra english": his Æ Œ æ œ replace the joined ones. The new & (one path, bottom row of symbols, kept at the size he drew it) replaces the old one; the other symbols moved index by 3 (`base.py` `sym`).
 - Flamey Hand from Assets_2.sprite3 (v13.24): the & floats in the air (Flamey; its top sits 62 svg units above the baseline, like ^ and *), his redrawn ; and , (the symbols' path numbers moved again, `base.py` `sym`), and his þ (thorn) from "extra english" (×0.85, baseline = bottom of its bowl). No capital Þ drawn yet.
+- v13.25 (Flamey: "& float like ·", and smooth þ, drawn with a mouse): the & is centred at the middle dot's height (`sym` rule ('c', 29)), not up at cap height; his þ outline is smoothed in the build (`smooth`: points spaced evenly, then averaged 3 times over ±7 points).
