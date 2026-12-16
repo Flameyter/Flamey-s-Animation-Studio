@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.27"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.28"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -241,3 +241,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v13.25 (Flamey: "& float like ·", and smooth þ, drawn with a mouse): the & is centred at the middle dot's height (`sym` rule ('c', 29)), not up at cap height; his þ outline is smoothed in the build (`smooth`: points spaced evenly, then averaged 3 times over ±7 points).
 - v13.26 (Flamey: þ "looks scary", the stem must not be curved; "turn off ligatures, it's weird"): only þ's bowl is smoothed (the left 9 svg units, its stem, stay exactly as drawn; lighter smoothing ±4 points, 2 passes). Ligatures are off: the font has no `liga` feature and no ligature glyphs any more (`LIG={}` in the build; his drawn ones stay in the build script if he wants them back).
 - v13.27 (Flamey: þ "too skinny, it should be as thick as a capital F"): after shrinking (×0.85) its strokes were ~45 units, F's ~54; the build grows þ's outline 4 units on every side (now ~54).
+- v13.28 (Flamey: þ "has a <- arrow thingy"): the smoothed bowl was cut 9 units right of the stem, so a stub of the unsmoothed (thicker) bowl stuck out like arrow barbs where the bowl meets the stem. Now only the bowl's box (right of the stem's own edge, measured above the bowl; 15–70% of the letter's height) is smoothed and everything else stays as drawn.
