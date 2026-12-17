@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.43"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.44"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -256,3 +256,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey Hand Ĳ ĳ Ǉ ǈ ǉ (v13.40, Flamey: "only turn the ligatures, IJ, and LJ"): the Dutch Ĳ ĳ and Croatian / Serbian Ǉ ǈ ǉ are their own characters, made from his I J, i j, L J, L j, l j joined a little closer (`_pair` in the build). Ligatures as a font feature stay off (typing I then J still gives two letters). v13.41 (Flamey: "Add NJ and DZ too"): Ǌ ǋ ǌ, Ǆ ǅ ǆ (with his Ž ž) and Ǳ ǲ ǳ the same way; pairs starting with I, L, l, i are pulled 40 units closer, the others only 5 (N J and d z touched). 922 characters.
 - v13.42 (Flamey: "ij could make an incomplete smiley face"; he had drawn them in "ligatures | english", paths 14–15 = IJ sharing the top bar, 16–19 = ij whose dots are eyes and whose j hook curls under like a half smile): his drawings replace my joined Ĳ and ĳ (`geo('lig', …)`: Ĳ cap height, ĳ from the top of i's dot to the bottom of j). Only the characters Ĳ ĳ; typing i then j still gives two letters.
 - v13.43 (Flamey: "Turn ij into smiley"): the font has a `liga` feature again with only one rule, i j → his smiley ĳ (glyph `i_j`, `LIG={'ij': …}` in the build), in all four styles. Every other ligature stays off. `font-variant-ligatures: none` turns it off.
+- v13.44 (Flamey redrew m and n, Flamey_s_Hand_6.sprite3): in "lowercase letters | english" his new m and n are the last two paths (26, 27), so o–z moved down two (`low` in base.py). The old m and n were drawn smaller than his other lowercase letters; the new ones sit at the same x-height. Every letter built on them (ñ ń ň ņ ŋ ḿ ṁ ṃ ǹ ǌ …) follows.
