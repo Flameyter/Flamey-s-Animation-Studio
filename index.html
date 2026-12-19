@@ -1342,7 +1342,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.54</div>
+      <div id="studiover">Version 13.55</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -2742,8 +2742,9 @@
       <div class="v v-packs" hidden>
         <div class="pn" id="pkpn">
           <div class="ph">📦 Packs</div>
-          <div class="lbl">Packs are folders for your characters. Drag a character onto a pack to put it in, or onto No pack to take it out. Tap a character to pick it.</div>
+          <div class="lbl">Packs are folders for your characters and assets. Drag one onto a pack to put it in, or onto No pack to take it out. Tap a character to pick it, tap an asset to open it in Make assets.</div>
           <div class="row"><button id="pknew">＋ New pack</button><label class="up" title="A .zip of characters. They all go into a pack named after the .zip">📥 Load a pack<input type="file" id="pkload" accept=".zip,application/zip" hidden /></label><label class="up" title="Characters saved as .json, or a .zip full of them (you can pick many at once)">📥 Load character<input type="file" id="pkchload" accept=".json,.txt,.zip,application/json,application/zip" multiple hidden /></label><button id="pkrigs">🦴 Open it in Rigs</button></div>
+          <div class="row"><label class="up" title="Pictures (.png, .jpg, .gif, .svg…) or a .zip of them">🖼 Load assets<input type="file" id="pkaload" accept="image/*,.svg,.zip,application/zip" multiple hidden /></label><button id="pkassets">🎨 Open Make assets</button></div>
           <div class="lbl" id="pkmsg"></div>
           <div id="pklist"></div>
         </div>
@@ -22195,6 +22196,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         p.chars = assets.map((a) => a.char || null);
         p.rigI = ri;
         p.packs = PACKS.slice();
+        p.apacks = assets.map((a) => (a.char ? null : a.pack || null)); /* v13.55 📦 assets in packs */
         return p;
       };
       const _loadR = load;
@@ -22204,6 +22206,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const a = assets[i];
           a.face = (p.faces && p.faces[i]) || undefined;
           a.char = (p.chars && p.chars[i]) || undefined;
+          a.pack = (!a.char && p.apacks && typeof p.apacks[i] === "string" && p.apacks[i]) || undefined;
           const ls = p.alooks && p.alooks[i];
           if (ls && ls.length > 1) {
             a.looks = [];
@@ -35081,6 +35084,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (r.pack != null && (typeof r.pack !== "string" || !r.pack.trim())) delete r.pack;
           if (r.pack && !PACKS.includes(r.pack)) PACKS.push(r.pack);
         });
+        assets.forEach((a) => {
+          if (a.pack != null && (a.char || typeof a.pack !== "string" || !a.pack.trim())) delete a.pack;
+          if (a.pack && !PACKS.includes(a.pack)) PACKS.push(a.pack);
+        });
+      }
+      /* v13.55 (Flamey: "packs is also the manager of make assets and rigs"): assets (not a character's own picture)
+         go in packs too, a.pack = the pack's name (saved as p.apacks) */
+      function pkAGroups() {
+        const at = { "": [] };
+        PACKS.forEach((k) => (at[k] = []));
+        assets.forEach((a, i) => !a.char && (at[a.pack && at[a.pack] ? a.pack : ""] || at[""]).push(i));
+        return at;
       }
       function pkGroups() {
         pkFix();
@@ -35136,6 +35151,70 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         return v.u;
       }
+      const pkCount = (c, a) => [c ? c + " character" + (c === 1 ? "" : "s") : "", a ? a + " asset" + (a === 1 ? "" : "s") : ""].filter(Boolean).join(", ") || "0";
+      /* tap an asset card: its picture opens in Make assets as a new drawing (saving it there makes a new asset) */
+      async function pkOpenAsset(i) {
+        const a = assets[i];
+        if (!a) return;
+        const empty = LK.length === 1 && !SH.length && !BM;
+        if (!empty && !confirm("Open “" + asName(i) + "” in Make assets? What you are drawing there now will be replaced.")) return;
+        go("assets");
+        $("enew").onclick();
+        const im = new Image();
+        im.onload = () => {
+          addIm(im);
+          $("ename").value = a.n || "";
+          $("emsg2").textContent = "Opened “" + (a.n || "") + "” from 📦 Packs. Saving it makes a new asset (the old one stays).";
+        };
+        im.src = a.u || (a.u = a.cv.toDataURL());
+      }
+      /* a picture (png / jpg / gif / webp / svg) becomes an asset in that pack (not put on a frame) */
+      async function pkAddPic(blob, name, pk) {
+        const ext = ((name.match(/\.([a-z0-9]+)$/i) || [])[1] || "").toLowerCase();
+        if (!/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext)) return false;
+        let svg, u;
+        if (ext === "svg") {
+          svg = await blob.text();
+          u = typeof svgSharp === "function" ? svgSharp(svg, 1024) : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        } else u = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([blob]));
+        try {
+          const im = await new Promise((res, rej) => {
+            const q = new Image();
+            q.onload = () => res(q);
+            q.onerror = rej;
+            q.src = u;
+          });
+          const k = Math.min(1, 260 / Math.max(im.width, im.height)),
+            cv = mk2(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k)));
+          cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+          const a = { n: name.split("/").pop().replace(/\.[a-z0-9]+$/i, "") || "Asset", cv, w: cv.width, h: cv.height, svg: svg && /<svg/i.test(svg) ? svg : undefined };
+          if (pk) a.pack = pk;
+          assets.push(a);
+          if (pk && !PACKS.includes(pk)) PACKS.push(pk);
+          dirty = true;
+          if (typeof lib === "function") lib();
+          return true;
+        } catch (e) {
+          return false;
+        } finally {
+          if (!svg) URL.revokeObjectURL(u);
+        }
+      }
+      /* every picture in a .zip (a folder named "assets" counts for the pack above it); pk = "" → the zip's own folders */
+      async function pkZipAssets(f, pk) {
+        let n = 0;
+        try {
+          const L = readZip(await f.arrayBuffer()).filter((x) => !x.dir && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(x.name));
+          L.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+          for (const x of L) {
+            const dirs = x.name.split("/").slice(0, -1).filter((d) => d && d.toLowerCase() !== "assets");
+            const by = await x.bytes();
+            if (await pkAddPic(new Blob([by], { type: /\.svg$/i.test(x.name) ? "image/svg+xml" : "" }), x.name, pk || dirs.pop() || "")) n++;
+          }
+        } catch (e) {}
+        if (n) pkChanged();
+        return n;
+      }
       function pkSay(t) {
         const m = $("pkmsg");
         if (m) m.textContent = t || "";
@@ -35156,7 +35235,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         add("+", "＋ New pack…");
         sel.value = rig && rig.pack ? "p:" + rig.pack : "";
       }
-      function pkMove(i, pk) {
+      function pkMove(i, pk, kind) {
+        if (kind === "a") {
+          const a = assets[i];
+          if (!a || (a.pack || "") === (pk || "")) return;
+          if (pk) a.pack = pk;
+          else delete a.pack;
+          pkChanged();
+          return pkSay(pk ? "📦 " + asName(i) + " is in “" + pk + "” now." : asName(i) + " is out of its pack.");
+        }
         const r = RIGS[i];
         if (!r || (r.pack || "") === (pk || "")) return;
         if (pk) r.pack = pk;
@@ -35166,13 +35253,19 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       /* dragging a card: a copy follows the finger / mouse, the folder under it lights up */
       let PK_DRAG = null;
-      function pkCard(i) {
-        const r = RIGS[i], b = document.createElement("button"), im = document.createElement("img"), sp = document.createElement("span");
-        b.className = "card pkcard" + (i === ri ? " on" : "");
+      function pkCard(i, kind) {
+        const isA = kind === "a", r = isA ? null : RIGS[i], a = isA ? assets[i] : null, b = document.createElement("button"), im = document.createElement("img"), sp = document.createElement("span");
+        b.className = "card pkcard" + (isA ? " pkasset" : i === ri ? " on" : "");
         b.dataset.i = i;
-        im.src = pkPic(r);
+        if (isA) {
+          try {
+            a.t = a.t || a.cv.toDataURL();
+          } catch (e) {}
+          im.src = a.t || "";
+          b.title = "Tap: open it in Make assets. Drag: move it to another pack";
+        } else im.src = pkPic(r);
         im.draggable = false;
-        sp.textContent = r.name;
+        sp.textContent = isA ? "🖼 " + asName(i) : r.name;
         b.append(im, sp);
         b.onpointerdown = (e) => {
           if (e.button) return;
@@ -35212,6 +35305,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           document.querySelectorAll(".pkfold.pkover").forEach((q) => q.classList.remove("pkover"));
           if (!d.ghost) {
             if (cancel) return;
+            if (isA) return pkOpenAsset(i);
             ri = i;
             rgSync();
             if (typeof rgHistUi === "function") rgHistUi();
@@ -35222,7 +35316,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           b.classList.remove("pkgone");
           if (cancel) return;
           const t = document.elementFromPoint(e.clientX, e.clientY), f = t && t.closest && t.closest(".pkfold");
-          if (f) pkMove(i, f.dataset.pk || "");
+          if (f) pkMove(i, f.dataset.pk || "", kind);
         };
         b.onpointerup = (e) => end(e, false);
         b.onpointercancel = (e) => end(e, true);
@@ -35234,16 +35328,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const box = $("pklist");
         if (!box || (typeof view !== "undefined" && view !== "packs")) return;
         box.innerHTML = "";
-        const groups = pkGroups();
+        const groups = pkGroups(), ag = pkAGroups();
         if (!groups.some((g) => !g[0])) groups.unshift(["", []]);
+        PACKS.forEach((k) => !groups.some((g) => g[0] === k) && groups.push([k, []]));
         groups.forEach(([pk, idx]) => {
+          const aidx = ag[pk] || [];
           const d = document.createElement("div"), h = document.createElement("div"), op = !pk || pkIsOpen(pk);
           d.className = "pkfold";
           d.dataset.pk = pk;
           h.className = "row pkrow";
           const t = document.createElement("button");
           t.className = "pkname";
-          t.textContent = pk ? (op ? "▾ 📦 " : "▸ 📦 ") + pk + " (" + idx.length + ")" : "🧍 No pack (" + idx.length + ")";
+          t.textContent = pk ? (op ? "▾ 📦 " : "▸ 📦 ") + pk + " (" + pkCount(idx.length, aidx.length) + ")" : "🧍 No pack (" + pkCount(idx.length, aidx.length) + ")";
           if (pk) t.onclick = () => (pkOpen(pk, !op), pkUi(), chUi());
           h.appendChild(t);
           if (pk) {
@@ -35260,14 +35356,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (PACKS.includes(n)) return pkSay("There's already a pack called “" + n + "”.");
               PACKS[PACKS.indexOf(pk)] = n;
               RIGS.forEach((r) => r.pack === pk && (r.pack = n));
+              assets.forEach((a) => a.pack === pk && (a.pack = n));
               pkOpen(n, op);
               pkChanged();
             });
             btn("⬇", "Save this pack as one .zip", () => pkSave(pk));
             btn("🗑", "Delete this pack. Its characters stay, just not in a pack", () => {
-              if (!confirm("Delete the pack “" + pk + "”? Its " + idx.length + " character" + (idx.length === 1 ? "" : "s") + " stay in the studio, just not in a pack.")) return;
+              if (!confirm("Delete the pack “" + pk + "”? What is in it (" + pkCount(idx.length, aidx.length) + ") stays in the studio, just not in a pack.")) return;
               PACKS = PACKS.filter((q) => q !== pk);
               RIGS.forEach((r) => r.pack === pk && delete r.pack);
+              assets.forEach((a) => a.pack === pk && delete a.pack);
               pkChanged();
             });
           }
@@ -35275,16 +35373,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const w = document.createElement("div");
           w.className = "pkin";
           if (op) {
-            if (!idx.length) w.innerHTML = '<span class="lbl">' + (pk ? "Empty. Drag a character here." : "Drag a character here to take it out of its pack.") + "</span>";
+            if (!idx.length && !aidx.length) w.innerHTML = '<span class="lbl">' + (pk ? "Empty. Drag a character or an asset here." : "Drag a character or an asset here to take it out of its pack.") + "</span>";
             idx.forEach((i) => w.appendChild(pkCard(i)));
-          } else w.innerHTML = '<span class="lbl">Closed. Drop a character here to put it in.</span>';
+            aidx.forEach((i) => w.appendChild(pkCard(i, "a")));
+          } else w.innerHTML = '<span class="lbl">Closed. Drop a character or an asset here to put it in.</span>';
           d.appendChild(w);
           box.appendChild(d);
         });
       }
       async function pkSave(pk) {
-        const list = RIGS.filter((r) => r.pack === pk);
-        if (!list.length) return pkSay("The pack “" + pk + "” is empty.");
+        const list = RIGS.filter((r) => r.pack === pk), al = assets.filter((a) => !a.char && a.pack === pk);
+        if (!list.length && !al.length) return pkSay("The pack “" + pk + "” is empty.");
         const enc = new TextEncoder(), safe = (t) => String(t).replace(/[\\/:*?"<>|]+/g, "_").trim() || "Character", used = new Set();
         const files = list.map((r) => {
           let n = safe(r.name), k = 2;
@@ -35292,8 +35391,21 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           used.add(n);
           return { name: safe(pk) + "/" + n + ".json", data: enc.encode(JSON.stringify(flxRigJson(r))) };
         });
+        /* assets: <pack>/assets/<name>.png (an SVG asset also as .svg) */
+        const au = new Set();
+        for (const a of al) {
+          let n = safe(a.n || "Asset"), k = 2;
+          while (au.has(n)) n = safe(a.n || "Asset") + " " + k++;
+          au.add(n);
+          if (a.svg) files.push({ name: safe(pk) + "/assets/" + n + ".svg", data: enc.encode(a.svg) });
+          else {
+            const u = a.u || (a.u = a.cv.toDataURL()), bin = atob(u.split(",")[1]), by = new Uint8Array(bin.length);
+            for (let j = 0; j < bin.length; j++) by[j] = bin.charCodeAt(j);
+            files.push({ name: safe(pk) + "/assets/" + n + ".png", data: by });
+          }
+        }
         await save(safe(pk) + ".zip", makeZip(files));
-        pkSay("⬇ Saved the pack “" + pk + "” (" + list.length + " character" + (list.length === 1 ? "" : "s") + "). 📥 Load a pack puts it back as a pack.");
+        pkSay("⬇ Saved the pack “" + pk + "” (" + pkCount(list.length, al.length) + "). 📥 Load a pack puts it back as a pack.");
       }
       $("rgpack").onchange = async () => {
         const v = $("rgpack").value;
@@ -35306,8 +35418,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       $("pkload").onchange = async (e) => {
         const f = e.target.files[0];
         e.target.value = "";
-        if (f) await chLoad([f], f.name.replace(/\.zip$/i, "").trim() || "Pack");
-        pkSay($("rgmsg") ? $("rgmsg").textContent : "");
+        if (!f) return;
+        const zp = f.name.replace(/\.zip$/i, "").trim() || "Pack";
+        await chLoad([f], zp);
+        const n = await pkZipAssets(f, zp);
+        pkSay(($("rgmsg") ? $("rgmsg").textContent : "") + (n ? " 🖼 " + n + " asset" + (n === 1 ? "" : "s") + " too." : ""));
       };
       $("pkchload").onchange = async (e) => {
         const fs = [...e.target.files];
@@ -35316,6 +35431,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         pkSay($("rgmsg") ? $("rgmsg").textContent : "");
       };
       $("pkrigs").onclick = () => go("rigs");
+      $("pkassets").onclick = () => go("assets");
+      $("pkaload").onchange = async (e) => {
+        const fs = [...e.target.files];
+        e.target.value = "";
+        let n = 0;
+        for (const f of fs) n += /\.zip$/i.test(f.name) ? await pkZipAssets(f, "") : (await pkAddPic(f, f.name, "")) ? 1 : 0;
+        pkSay(n ? "🖼 Added " + n + " asset" + (n === 1 ? "" : "s") + ". Drag them into a pack." : "No pictures found.");
+      };
       $("rgpkgo").onclick = () => go("packs");
       {
         const _goPk = go;
@@ -42228,6 +42351,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Hide this bone": ["Ocultar este hueso", "Απόκρυψη αυτού του οστού", "Скрыть эту кость", "Esconder este osso", "Cacher cet os", "Diesen Knochen ausblenden", "Nascondi questo osso", "Bu kemiği gizle", "Ukryj tę kość", "Сховати цю кістку", "Sembunyikan tulang ini", "Ẩn xương này", "Itago ang butong ito", "إخفاء هذه العظمة", "यह हड्डी छिपाएँ", "この骨を隠す", "이 뼈 숨기기", "隐藏这根骨头"], "Show this bone": ["Mostrar este hueso", "Εμφάνιση αυτού του οστού", "Показать эту кость", "Mostrar este osso", "Montrer cet os", "Diesen Knochen zeigen", "Mostra questo osso", "Bu kemiği göster", "Pokaż tę kość", "Показати цю кістку", "Tampilkan tulang ini", "Hiện xương này", "Ipakita ang butong ito", "إظهار هذه العظمة", "यह हड्डी दिखाएँ", "この骨を見せる", "이 뼈 보이기", "显示这根骨头"]}); /* v13.49 bones in Piece layers */
       Object.assign(I18N_T, {"Hold it": ["Sostenerlo", "Κράτα το", "Держать", "Segurar", "Le tenir", "Halten", "Tienilo", "Tut", "Trzymaj", "Тримати", "Pegang", "Cầm nó", "Hawakan", "أمسكه", "पकड़ाओ", "持たせる", "들게 하기", "拿着"], "In front of the hand": ["Delante de la mano", "Μπροστά από το χέρι", "Перед рукой", "Na frente da mão", "Devant la main", "Vor der Hand", "Davanti alla mano", "Elin önünde", "Przed dłonią", "Перед рукою", "Di depan tangan", "Phía trước bàn tay", "Sa harap ng kamay", "أمام اليد", "हाथ के आगे", "手の前", "손 앞에", "在手前面"], "Let go": ["Soltar", "Άφησέ το", "Отпустить", "Soltar", "Lâcher", "Loslassen", "Lascia", "Bırak", "Puść", "Відпустити", "Lepaskan", "Thả ra", "Bitawan", "اتركه", "छोड़ दो", "離す", "놓기", "松开"], "Pick an asset, not a character": ["Elige un recurso, no un personaje", "Διάλεξε ένα στοιχείο, όχι χαρακτήρα", "Выбери ассет, а не персонажа", "Escolha um recurso, não um personagem", "Choisis un élément, pas un personnage", "Wähle ein Asset, keine Figur", "Scegli una risorsa, non un personaggio", "Bir öğe seç, karakter değil", "Wybierz zasób, nie postać", "Вибери асет, а не персонажа", "Pilih aset, bukan karakter", "Hãy chọn một tài nguyên, không phải nhân vật", "Pumili ng asset, hindi karakter", "اختر عنصرًا، لا شخصية", "कोई एसेट चुनो, किरदार नहीं", "キャラクターではなくアセットを選んでね", "캐릭터 말고 에셋을 골라요", "选一个素材，不是角色"], "No character with pieces on this frame and layer": ["No hay personaje con piezas en este fotograma y capa", "Δεν υπάρχει χαρακτήρας με κομμάτια σε αυτό το καρέ και επίπεδο", "На этом кадре и слое нет персонажа с частями", "Não há personagem com peças neste quadro e camada", "Aucun personnage avec des pièces sur cette image et ce calque", "Keine Figur mit Teilen auf diesem Bild und dieser Ebene", "Nessun personaggio con pezzi in questo fotogramma e livello", "Bu karede ve katmanda parçalı karakter yok", "Brak postaci z częściami w tej klatce i warstwie", "На цьому кадрі й шарі немає персонажа з частинами", "Tidak ada karakter dengan bagian di frame dan lapisan ini", "Không có nhân vật có mảnh ở khung và lớp này", "Walang karakter na may piyesa sa frame at layer na ito", "لا توجد شخصية لها قطع في هذا الإطار والطبقة", "इस फ़्रेम और लेयर पर टुकड़ों वाला कोई किरदार नहीं", "このフレームとレイヤーにパーツのあるキャラクターがいません", "이 프레임과 레이어에 조각이 있는 캐릭터가 없어요", "这一帧和图层上没有带部件的角色"], "That character isn't on this frame.": ["Ese personaje no está en este fotograma.", "Αυτός ο χαρακτήρας δεν είναι σε αυτό το καρέ.", "Этого персонажа нет на этом кадре.", "Esse personagem não está neste quadro.", "Ce personnage n'est pas sur cette image.", "Diese Figur ist nicht auf diesem Bild.", "Quel personaggio non è in questo fotogramma.", "O karakter bu karede yok.", "Tej postaci nie ma w tej klatce.", "Цього персонажа немає на цьому кадрі.", "Karakter itu tidak ada di frame ini.", "Nhân vật đó không có ở khung này.", "Wala ang karakter na iyon sa frame na ito.", "تلك الشخصية ليست في هذا الإطار.", "वह किरदार इस फ़्रेम पर नहीं है।", "そのキャラクターはこのフレームにいません。", "그 캐릭터는 이 프레임에 없어요.", "那个角色不在这一帧。"], "Which character holds the picked asset, and with which piece": ["Qué personaje sostiene el recurso elegido y con qué pieza", "Ποιος χαρακτήρας κρατά το επιλεγμένο στοιχείο και με ποιο κομμάτι", "Какой персонаж держит выбранный ассет и какой частью", "Qual personagem segura o recurso escolhido e com qual peça", "Quel personnage tient l'élément choisi, et avec quelle pièce", "Welche Figur das gewählte Asset hält, und mit welchem Teil", "Quale personaggio tiene la risorsa scelta e con quale pezzo", "Seçili öğeyi hangi karakter, hangi parçayla tutuyor", "Która postać trzyma wybrany zasób i którą częścią", "Який персонаж тримає вибраний асет і якою частиною", "Karakter mana yang memegang aset terpilih, dan dengan bagian apa", "Nhân vật nào cầm tài nguyên đã chọn, và bằng mảnh nào", "Aling karakter ang may hawak ng napiling asset, at gamit ang aling piyesa", "أي شخصية تمسك العنصر المختار، وبأي قطعة", "चुना एसेट कौन सा किरदार पकड़ता है, और किस टुकड़े से", "選んだアセットをどのキャラクターがどのパーツで持つか", "고른 에셋을 어느 캐릭터가 어느 조각으로 드는지", "哪个角色用哪个部件拿着选中的素材"], "Off: the hand covers it. On: it is drawn over the hand": ["Apagado: la mano lo tapa. Encendido: se dibuja sobre la mano", "Κλειστό: το χέρι το καλύπτει. Ανοιχτό: σχεδιάζεται πάνω από το χέρι", "Выкл.: рука закрывает его. Вкл.: он рисуется поверх руки", "Desligado: a mão cobre. Ligado: é desenhado sobre a mão", "Désactivé : la main le cache. Activé : il est dessiné par-dessus la main", "Aus: die Hand verdeckt es. An: es wird über der Hand gezeichnet", "Spento: la mano lo copre. Acceso: è disegnato sopra la mano", "Kapalı: el onu örter. Açık: elin üstüne çizilir", "Wył.: dłoń go zasłania. Wł.: rysowany jest na dłoni", "Вимк.: рука закриває його. Увімк.: він малюється поверх руки", "Mati: tangan menutupinya. Nyala: digambar di atas tangan", "Tắt: bàn tay che nó. Bật: nó được vẽ đè lên bàn tay", "Off: tinatakpan ito ng kamay. On: iginuguhit ito sa ibabaw ng kamay", "إيقاف: اليد تغطيه. تشغيل: يُرسم فوق اليد", "बंद: हाथ इसे ढकता है। चालू: यह हाथ के ऊपर बनता है", "オフ：手がそれを隠す。オン：手の上に描かれる", "끄기: 손이 가려요. 켜기: 손 위에 그려져요", "关：手挡住它。开：它画在手上面"], "The picked asset stays in that hand on this frame and the frames after it": ["El recurso elegido se queda en esa mano en este fotograma y los siguientes", "Το επιλεγμένο στοιχείο μένει σε αυτό το χέρι σε αυτό και στα επόμενα καρέ", "Выбранный ассет остаётся в этой руке на этом кадре и следующих", "O recurso escolhido fica nessa mão neste quadro e nos seguintes", "L'élément choisi reste dans cette main sur cette image et les suivantes", "Das gewählte Asset bleibt auf diesem und den folgenden Bildern in dieser Hand", "La risorsa scelta resta in quella mano in questo fotogramma e nei successivi", "Seçili öğe bu karede ve sonrakilerde o elde kalır", "Wybrany zasób zostaje w tej dłoni w tej klatce i następnych", "Вибраний асет лишається в цій руці на цьому кадрі й наступних", "Aset terpilih tetap di tangan itu di frame ini dan sesudahnya", "Tài nguyên đã chọn ở trong bàn tay đó ở khung này và các khung sau", "Nananatili ang napiling asset sa kamay na iyon sa frame na ito at sa mga kasunod", "يبقى العنصر المختار في تلك اليد في هذا الإطار وما بعده", "चुना एसेट इस फ़्रेम और आगे के फ़्रेमों में उसी हाथ में रहता है", "選んだアセットはこのフレームとその後のフレームでその手に残る", "고른 에셋이 이 프레임과 다음 프레임들에서 그 손에 있어요", "选中的素材在这一帧和之后的帧都留在那只手里"], "It stops being held, on this frame and the frames after it": ["Deja de sostenerse en este fotograma y los siguientes", "Σταματά να κρατιέται σε αυτό και στα επόμενα καρέ", "Его перестают держать на этом кадре и следующих", "Deixa de ser segurado neste quadro e nos seguintes", "Il n'est plus tenu sur cette image et les suivantes", "Es wird auf diesem und den folgenden Bildern nicht mehr gehalten", "Smette di essere tenuto in questo fotogramma e nei successivi", "Bu karede ve sonrakilerde artık tutulmaz", "Przestaje być trzymany w tej klatce i następnych", "Його перестають тримати на цьому кадрі й наступних", "Berhenti dipegang di frame ini dan sesudahnya", "Nó không còn được cầm ở khung này và các khung sau", "Hindi na ito hawak sa frame na ito at sa mga kasunod", "يتوقف الإمساك به في هذا الإطار وما بعده", "इस फ़्रेम और आगे के फ़्रेमों में इसे पकड़ना बंद", "このフレームとその後のフレームで持つのをやめる", "이 프레임과 다음 프레임들에서 더 이상 들지 않아요", "在这一帧和之后的帧不再拿着它"]}); /* v13.52 ✋ Hold it */
       Object.assign(I18N_T, {"Flamey Hand": ["Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand", "Flamey Hand"], "Dark mode": ["Modo oscuro", "Σκοτεινή λειτουργία", "Тёмный режим", "Modo escuro", "Mode sombre", "Dunkelmodus", "Modalità scura", "Karanlık mod", "Tryb ciemny", "Темний режим", "Mode gelap", "Chế độ tối", "Dark mode", "الوضع الداكن", "डार्क मोड", "ダークモード", "다크 모드", "深色模式"], "Normal (Settings light)": ["Normal (Ajustes claros)", "Κανονικό (Ρυθμίσεις φωτεινές)", "Обычный (Настройки светлые)", "Normal (Configurações claras)", "Normal (Réglages clairs)", "Normal (Einstellungen hell)", "Normale (Impostazioni chiare)", "Normal (Ayarlar açık)", "Zwykły (Ustawienia jasne)", "Звичайний (Налаштування світлі)", "Normal (Pengaturan terang)", "Bình thường (Cài đặt sáng)", "Normal (maliwanag ang Settings)", "عادي (الإعدادات فاتحة)", "सामान्य (सेटिंग्स हल्की)", "いつも通り（設定は明るい）", "보통 (설정은 밝게)", "普通（设置是浅色）"], "Dark everywhere": ["Oscuro en todas partes", "Σκοτεινό παντού", "Тёмный везде", "Escuro em tudo", "Sombre partout", "Überall dunkel", "Scuro ovunque", "Her yerde koyu", "Wszędzie ciemny", "Темний усюди", "Gelap di mana-mana", "Tối ở mọi nơi", "Madilim sa lahat", "داكن في كل مكان", "हर जगह डार्क", "全部ダーク", "모두 어둡게", "全部深色"], "Light everywhere": ["Claro en todas partes", "Φωτεινό παντού", "Светлый везде", "Claro em tudo", "Clair partout", "Überall hell", "Chiaro ovunque", "Her yerde açık", "Wszędzie jasny", "Світлий усюди", "Terang di mana-mana", "Sáng ở mọi nơi", "Maliwanag sa lahat", "فاتح في كل مكان", "हर जगह हल्का", "全部明るく", "모두 밝게", "全部浅色"]}); /* v13.53 dark mode + font switch */
+      Object.assign(I18N_T, {"Packs are folders for your characters and assets. Drag one onto a pack to put it in, or onto No pack to take it out. Tap a character to pick it, tap an asset to open it in Make assets.": ["Los paquetes son carpetas para tus personajes y recursos. Arrastra uno a un paquete para meterlo, o a Sin paquete para sacarlo. Toca un personaje para elegirlo, toca un recurso para abrirlo en Crear recursos.", "Τα πακέτα είναι φάκελοι για τους χαρακτήρες και τα στοιχεία σου. Σύρε ένα σε πακέτο για να μπει, ή στο Χωρίς πακέτο για να βγει. Πάτα έναν χαρακτήρα για να τον διαλέξεις, πάτα ένα στοιχείο για να ανοίξει στη Δημιουργία στοιχείων.", "Паки — это папки для твоих персонажей и ассетов. Перетащи в пак, чтобы положить, или в Без пака, чтобы вынуть. Нажми на персонажа, чтобы выбрать его, на ассет — чтобы открыть его в Создании ассетов.", "Pacotes são pastas para seus personagens e recursos. Arraste um para um pacote para colocá-lo, ou para Sem pacote para tirá-lo. Toque num personagem para escolhê-lo, toque num recurso para abri-lo em Criar recursos.", "Les packs sont des dossiers pour tes personnages et éléments. Glisse-en un sur un pack pour l’y mettre, ou sur Sans pack pour l’enlever. Touche un personnage pour le choisir, touche un élément pour l’ouvrir dans Créer des éléments.", "Pakete sind Ordner für deine Figuren und Assets. Zieh eins auf ein Paket, um es hineinzulegen, oder auf Kein Paket, um es herauszunehmen. Tippe eine Figur an, um sie zu wählen, ein Asset, um es in Assets erstellen zu öffnen.", "I pacchetti sono cartelle per i tuoi personaggi e risorse. Trascinane uno su un pacchetto per metterlo dentro, o su Nessun pacchetto per toglierlo. Tocca un personaggio per sceglierlo, tocca una risorsa per aprirla in Crea risorse.", "Paketler karakterlerin ve varlıkların için klasörlerdir. Koymak için bir pakete, çıkarmak için Paket yok'a sürükle. Seçmek için bir karaktere, Varlık yap'ta açmak için bir varlığa dokun.", "Paczki to foldery na twoje postacie i zasoby. Przeciągnij na paczkę, żeby włożyć, albo na Bez paczki, żeby wyjąć. Dotknij postaci, żeby ją wybrać, dotknij zasobu, żeby otworzyć go w Tworzeniu zasobów.", "Паки — це теки для твоїх персонажів і ресурсів. Перетягни на пак, щоб покласти, або на Без паку, щоб вийняти. Торкнись персонажа, щоб вибрати його, ресурсу — щоб відкрити його у Створенні ресурсів.", "Paket adalah folder untuk karakter dan asetmu. Seret ke paket untuk memasukkan, atau ke Tanpa paket untuk mengeluarkan. Ketuk karakter untuk memilihnya, ketuk aset untuk membukanya di Buat aset.", "Gói là thư mục cho nhân vật và tài nguyên của bạn. Kéo vào một gói để bỏ vào, hoặc vào Không gói để lấy ra. Chạm nhân vật để chọn, chạm tài nguyên để mở nó trong Tạo tài nguyên.", "Ang mga pack ay mga folder para sa iyong mga character at asset. I-drag sa isang pack para ilagay, o sa Walang pack para alisin. I-tap ang character para piliin, i-tap ang asset para buksan sa Gumawa ng asset.", "الحزم مجلدات لشخصياتك وعناصرك. اسحب واحدًا إلى حزمة لوضعه فيها، أو إلى بلا حزمة لإخراجه. اضغط على شخصية لاختيارها، واضغط على عنصر لفتحه في صنع العناصر.", "पैक तुम्हारे किरदारों और एसेट्स के फ़ोल्डर हैं। डालने के लिए किसी पैक पर खींचो, निकालने के लिए कोई पैक नहीं पर। किरदार चुनने के लिए टैप करो, एसेट को एसेट बनाओ में खोलने के लिए टैप करो।", "パックはキャラクターと素材のフォルダーです。パックにドラッグで入れ、パックなしにドラッグで出せます。キャラクターをタップで選択、素材をタップで素材を作るで開きます。", "팩은 캐릭터와 에셋을 담는 폴더예요. 팩으로 끌어서 넣고, 팩 없음으로 끌어서 빼요. 캐릭터를 누르면 고르고, 에셋을 누르면 에셋 만들기에서 열려요.", "包是放角色和素材的文件夹。拖到一个包里放进去，拖到无包里拿出来。点角色选中它，点素材在制作素材中打开它。"], "Load assets": ["Cargar recursos", "Φόρτωση στοιχείων", "Загрузить ассеты", "Carregar recursos", "Charger des éléments", "Assets laden", "Carica risorse", "Varlık yükle", "Wczytaj zasoby", "Завантажити ресурси", "Muat aset", "Tải tài nguyên", "I-load ang mga asset", "تحميل العناصر", "एसेट लोड करो", "素材を読み込む", "에셋 불러오기", "载入素材"], "Open Make assets": ["Abrir Crear recursos", "Άνοιγμα Δημιουργίας στοιχείων", "Открыть Создание ассетов", "Abrir Criar recursos", "Ouvrir Créer des éléments", "Assets erstellen öffnen", "Apri Crea risorse", "Varlık yap'ı aç", "Otwórz Tworzenie zasobów", "Відкрити Створення ресурсів", "Buka Buat aset", "Mở Tạo tài nguyên", "Buksan ang Gumawa ng asset", "افتح صنع العناصر", "एसेट बनाओ खोलो", "素材を作るを開く", "에셋 만들기 열기", "打开制作素材"]}); /* v13.55 packs manage assets */
       Object.assign(I18N_T, {"Hide this bone on this frame": ["Ocultar este hueso en este fotograma", "Απόκρυψη αυτού του οστού σε αυτό το καρέ", "Скрыть эту кость на этом кадре", "Esconder este osso neste quadro", "Cacher cet os sur cette image", "Diesen Knochen auf diesem Bild ausblenden", "Nascondi questo osso in questo fotogramma", "Bu kemiği bu karede gizle", "Ukryj tę kość w tej klatce", "Сховати цю кістку на цьому кадрі", "Sembunyikan tulang ini di bingkai ini", "Ẩn xương này ở khung này", "Itago ang butong ito sa frame na ito", "إخفاء هذه العظمة في هذا الإطار", "इस फ़्रेम पर यह हड्डी छिपाएँ", "このフレームでこの骨を隠す", "이 프레임에서 이 뼈 숨기기", "在这一帧隐藏这根骨头"], "Show this bone on this frame": ["Mostrar este hueso en este fotograma", "Εμφάνιση αυτού του οστού σε αυτό το καρέ", "Показать эту кость на этом кадре", "Mostrar este osso neste quadro", "Montrer cet os sur cette image", "Diesen Knochen auf diesem Bild zeigen", "Mostra questo osso in questo fotogramma", "Bu kemiği bu karede göster", "Pokaż tę kość w tej klatce", "Показати цю кістку на цьому кадрі", "Tampilkan tulang ini di bingkai ini", "Hiện xương này ở khung này", "Ipakita ang butong ito sa frame na ito", "إظهار هذه العظمة في هذا الإطار", "इस फ़्रेम पर यह हड्डी दिखाएँ", "このフレームでこの骨を見せる", "이 프레임에서 이 뼈 보이기", "在这一帧显示这根骨头"]});
       Object.assign(I18N_T, {"Piece layers on this frame · top of the list is in front": ["Capas de piezas en este fotograma · lo de arriba va delante", "Στρώσεις κομματιών σε αυτό το καρέ · το πάνω είναι μπροστά", "Слои частей в этом кадре · верхняя впереди", "Camadas das peças neste quadro · o de cima fica à frente", "Calques des pièces sur cette image · le haut de la liste est devant", "Teil-Ebenen in diesem Bild · oben ist vorne", "Livelli dei pezzi in questo fotogramma · in alto è davanti", "Bu karedeki parça katmanları · listenin üstü öndedir", "Warstwy części w tej klatce · góra listy jest z przodu", "Шари частин у цьому кадрі · верхня попереду", "Lapisan bagian di bingkai ini · atas daftar ada di depan", "Lớp các mảnh ở khung này · trên cùng là ở trước", "Mga layer ng piraso sa frame na ito · ang nasa itaas ay nasa harap", "طبقات القطع في هذا الإطار · أعلى القائمة في الأمام", "इस फ़्रेम में टुकड़ों की परतें · सूची में ऊपर वाला आगे है", "このフレームのパーツのレイヤー · 上が手前", "이 프레임의 조각 레이어 · 목록 위쪽이 앞", "这一帧的部件图层 · 列表上方在前"], "Show this piece on this frame": ["Mostrar esta pieza en este fotograma", "Εμφάνιση αυτού του κομματιού σε αυτό το καρέ", "Показать эту часть в этом кадре", "Mostrar esta peça neste quadro", "Montrer cette pièce sur cette image", "Dieses Teil in diesem Bild zeigen", "Mostra questo pezzo in questo fotogramma", "Bu parçayı bu karede göster", "Pokaż tę część w tej klatce", "Показати цю частину в цьому кадрі", "Tampilkan bagian ini di bingkai ini", "Hiện mảnh này ở khung này", "Ipakita ang pirasong ito sa frame na ito", "إظهار هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा दिखाएँ", "このフレームでこのパーツを見せる", "이 프레임에서 이 조각 보이기", "在这一帧显示这个部件"], "Hide this piece on this frame": ["Ocultar esta pieza en este fotograma", "Απόκρυψη αυτού του κομματιού σε αυτό το καρέ", "Скрыть эту часть в этом кадре", "Esconder esta peça neste quadro", "Cacher cette pièce sur cette image", "Dieses Teil in diesem Bild ausblenden", "Nascondi questo pezzo in questo fotogramma", "Bu parçayı bu karede gizle", "Ukryj tę część w tej klatce", "Сховати цю частину в цьому кадрі", "Sembunyikan bagian ini di bingkai ini", "Ẩn mảnh này ở khung này", "Itago ang pirasong ito sa frame na ito", "إخفاء هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा छिपाएँ", "このフレームでこのパーツを隠す", "이 프레임에서 이 조각 숨기기", "在这一帧隐藏这个部件"], "Tap a piece to pick it, then move it with the buttons.": ["Toca una pieza para elegirla y muévela con los botones.", "Πάτησε ένα κομμάτι για να το διαλέξεις και μετακίνησέ το με τα κουμπιά.", "Нажми на часть, чтобы выбрать её, и двигай кнопками.", "Toque numa peça para escolhê-la e mova com os botões.", "Touche une pièce pour la choisir, puis déplace-la avec les boutons.", "Tippe ein Teil an, um es zu wählen, und bewege es mit den Knöpfen.", "Tocca un pezzo per sceglierlo, poi spostalo con i pulsanti.", "Seçmek için bir parçaya dokun, sonra düğmelerle taşı.", "Dotknij części, aby ją wybrać, i przesuń ją przyciskami.", "Торкнися частини, щоб вибрати її, і рухай кнопками.", "Ketuk bagian untuk memilihnya, lalu pindahkan dengan tombol.", "Chạm vào một mảnh để chọn, rồi dời nó bằng các nút.", "I-tap ang piraso para piliin, saka ilipat gamit ang mga button.", "انقر على قطعة لاختيارها ثم حرّكها بالأزرار.", "किसी टुकड़े को चुनने के लिए टैप करें, फिर बटनों से खिसकाएँ।", "パーツをタップして選び、ボタンで動かしてね。", "조각을 눌러 고른 다음 버튼으로 옮기세요.", "点一个部件选中它，再用按钮移动。"], "Forget this frame's order and hidden pieces, and stack them the way Rigs has them": ["Olvidar el orden y las piezas ocultas de este fotograma y apilarlas como en Esqueletos", "Ξέχασε τη σειρά και τα κρυμμένα κομμάτια αυτού του καρέ και στοίβαξέ τα όπως στους Σκελετούς", "Забыть порядок и скрытые части этого кадра и сложить их как в Скелетах", "Esquecer a ordem e as peças escondidas deste quadro e empilhá-las como nos Esqueletos", "Oublier l'ordre et les pièces cachées de cette image et les empiler comme dans Squelettes", "Reihenfolge und ausgeblendete Teile dieses Bildes vergessen und wie in Rigs stapeln", "Dimentica l'ordine e i pezzi nascosti di questo fotogramma e impilali come in Rig", "Bu karenin sırasını ve gizli parçalarını unut, Rigs'teki gibi diz", "Zapomnij kolejność i ukryte części tej klatki i ułóż je jak w Szkieletach", "Забути порядок і сховані частини цього кадру й скласти їх як у Скелетах", "Lupakan urutan dan bagian tersembunyi di bingkai ini, susun seperti di Rig", "Bỏ thứ tự và các mảnh bị ẩn của khung này, xếp như trong Khung xương", "Kalimutan ang ayos at nakatagong piraso ng frame na ito at isalansan gaya ng sa Rigs", "تجاهل ترتيب هذا الإطار وقطعه المخفية ورتّبها كما في الهياكل", "इस फ़्रेम का क्रम और छिपे टुकड़े भूलकर रिग्स जैसा रखें", "このフレームの順番と隠したパーツをやめて、リグと同じにする", "이 프레임의 순서와 숨긴 조각을 지우고 리그처럼 쌓기", "忘掉这一帧的顺序和隐藏的部件，按骨骼中的方式叠放"], "This character has no pieces yet.": ["Este personaje todavía no tiene piezas.", "Αυτός ο χαρακτήρας δεν έχει ακόμα κομμάτια.", "У этого персонажа пока нет частей.", "Este personagem ainda não tem peças.", "Ce personnage n'a pas encore de pièces.", "Diese Figur hat noch keine Teile.", "Questo personaggio non ha ancora pezzi.", "Bu karakterin henüz parçası yok.", "Ta postać nie ma jeszcze części.", "Цей персонаж ще не має частин.", "Karakter ini belum punya bagian.", "Nhân vật này chưa có mảnh nào.", "Wala pang piraso ang karakter na ito.", "ليس لهذه الشخصية قطع بعد.", "इस किरदार में अभी कोई टुकड़ा नहीं है।", "このキャラにはまだパーツがありません。", "이 캐릭터에는 아직 조각이 없어요.", "这个角色还没有部件。"]}); /* 📘 Piece layers in Edit video (v9.91) */
       Object.assign(I18N_T, {"Delete ALL progress": ["Borrar TODO el progreso", "Διαγραφή ΟΛΗΣ της προόδου", "Удалить ВЕСЬ прогресс", "Apagar TODO o progresso", "Effacer TOUTE la progression", "GESAMTEN Fortschritt löschen", "Elimina TUTTI i progressi", "TÜM ilerlemeyi sil", "Usuń CAŁY postęp", "Видалити ВЕСЬ прогрес", "Hapus SEMUA kemajuan", "Xóa TOÀN BỘ tiến trình", "Burahin ang LAHAT ng progreso", "حذف كل التقدم", "सारी प्रगति मिटाएँ", "すべての進み具合を消す", "모든 진행 상황 삭제", "删除全部进度"], "Deletes everything the studio saved in this browser: the project, all videos, assets, characters, files, blocks, extensions, energy, your username and settings. The studio then starts over like the very first time. This can't be undone, so use Export project or the Zipper first if you want to keep anything.": ["Borra todo lo que el estudio guardó en este navegador: el proyecto, todos los videos, recursos, personajes, archivos, bloques, extensiones, energía, tu nombre de usuario y los ajustes. Luego el estudio empieza de nuevo como la primera vez. No se puede deshacer, así que usa Exportar proyecto o el Zipper antes si quieres guardar algo.", "Διαγράφει ό,τι έχει αποθηκεύσει το στούντιο σε αυτόν τον περιηγητή: το έργο, όλα τα βίντεο, στοιχεία, χαρακτήρες, αρχεία, μπλοκ, επεκτάσεις, ενέργεια, το όνομα χρήστη και τις ρυθμίσεις. Μετά το στούντιο ξεκινά από την αρχή σαν την πρώτη φορά. Δεν αναιρείται, οπότε χρησιμοποίησε πρώτα Εξαγωγή έργου ή το Zipper αν θέλεις να κρατήσεις κάτι.", "Удаляет всё, что студия сохранила в этом браузере: проект, все видео, ассеты, персонажей, файлы, блоки, расширения, энергию, имя пользователя и настройки. Потом студия начинается заново, как в первый раз. Это нельзя отменить, поэтому сначала используй Экспорт проекта или Zipper, если хочешь что-то сохранить.", "Apaga tudo o que o estúdio guardou neste navegador: o projeto, todos os vídeos, recursos, personagens, arquivos, blocos, extensões, energia, seu nome de usuário e as configurações. Depois o estúdio começa de novo como na primeira vez. Não dá para desfazer, então use Exportar projeto ou o Zipper antes se quiser guardar algo.", "Efface tout ce que le studio a enregistré dans ce navigateur : le projet, toutes les vidéos, ressources, personnages, fichiers, blocs, extensions, l'énergie, ton nom d'utilisateur et les réglages. Le studio recommence ensuite comme la toute première fois. C'est définitif, alors utilise Exporter le projet ou le Zipper avant si tu veux garder quelque chose.", "Löscht alles, was das Studio in diesem Browser gespeichert hat: das Projekt, alle Videos, Assets, Figuren, Dateien, Blöcke, Erweiterungen, Energie, deinen Benutzernamen und die Einstellungen. Danach fängt das Studio wie beim allerersten Mal neu an. Das lässt sich nicht rückgängig machen, also nutze vorher Projekt exportieren oder den Zipper, wenn du etwas behalten willst.", "Elimina tutto ciò che lo studio ha salvato in questo browser: il progetto, tutti i video, risorse, personaggi, file, blocchi, estensioni, energia, il tuo nome utente e le impostazioni. Poi lo studio ricomincia come la prima volta. Non si può annullare, quindi usa prima Esporta progetto o lo Zipper se vuoi tenere qualcosa.", "Stüdyonun bu tarayıcıda kaydettiği her şeyi siler: proje, tüm videolar, varlıklar, karakterler, dosyalar, bloklar, eklentiler, enerji, kullanıcı adın ve ayarlar. Sonra stüdyo ilk seferdeki gibi baştan başlar. Geri alınamaz, bir şey saklamak istiyorsan önce Projeyi dışa aktar'ı veya Zipper'ı kullan.", "Usuwa wszystko, co studio zapisało w tej przeglądarce: projekt, wszystkie filmy, zasoby, postacie, pliki, bloki, rozszerzenia, energię, nazwę użytkownika i ustawienia. Potem studio zaczyna od nowa jak za pierwszym razem. Nie da się tego cofnąć, więc najpierw użyj Eksportu projektu lub Zippera, jeśli chcesz coś zachować.", "Видаляє все, що студія зберегла в цьому браузері: проєкт, усі відео, ресурси, персонажів, файли, блоки, розширення, енергію, ім'я користувача й налаштування. Потім студія починається заново, як уперше. Це не можна скасувати, тож спершу скористайся Експортом проєкту або Zipper, якщо хочеш щось зберегти.", "Menghapus semua yang disimpan studio di browser ini: proyek, semua video, aset, karakter, file, blok, ekstensi, energi, nama pengguna, dan pengaturan. Lalu studio mulai lagi seperti pertama kali. Ini tidak bisa dibatalkan, jadi pakai Ekspor proyek atau Zipper dulu kalau ingin menyimpan sesuatu.", "Xóa mọi thứ studio đã lưu trong trình duyệt này: dự án, tất cả video, tài nguyên, nhân vật, tệp, khối, tiện ích mở rộng, năng lượng, tên người dùng và cài đặt. Sau đó studio bắt đầu lại như lần đầu tiên. Không thể hoàn tác, nên hãy dùng Xuất dự án hoặc Zipper trước nếu muốn giữ lại gì đó.", "Binubura ang lahat ng na-save ng studio sa browser na ito: ang proyekto, lahat ng video, asset, karakter, file, block, extension, enerhiya, username mo at mga setting. Pagkatapos ay magsisimula ulit ang studio na parang unang beses. Hindi na ito maibabalik, kaya gamitin muna ang I-export ang proyekto o ang Zipper kung may gusto kang itago.", "يحذف كل ما حفظه الاستوديو في هذا المتصفح: المشروع وكل الفيديوهات والأصول والشخصيات والملفات والكتل والإضافات والطاقة واسم المستخدم والإعدادات. ثم يبدأ الاستوديو من جديد كأول مرة. لا يمكن التراجع عن ذلك، لذا استخدم تصدير المشروع أو Zipper أولًا إن أردت الاحتفاظ بشيء.", "स्टूडियो ने इस ब्राउज़र में जो कुछ भी सहेजा है सब मिटा देता है: प्रोजेक्ट, सारे वीडियो, एसेट, किरदार, फ़ाइलें, ब्लॉक, एक्सटेंशन, ऊर्जा, आपका यूज़रनेम और सेटिंग्स। फिर स्टूडियो पहली बार की तरह नए सिरे से शुरू होता है। इसे वापस नहीं किया जा सकता, इसलिए कुछ रखना हो तो पहले प्रोजेक्ट एक्सपोर्ट या Zipper इस्तेमाल करें।", "スタジオがこのブラウザに保存したものをすべて消します：プロジェクト、すべての動画、素材、キャラクター、ファイル、ブロック、拡張機能、エネルギー、ユーザー名、設定。そのあとスタジオは初めてのときのように最初から始まります。元に戻せないので、残したいものがあれば先にプロジェクトの書き出しかZipperを使ってください。", "스튜디오가 이 브라우저에 저장한 모든 것을 지웁니다: 프로젝트, 모든 영상, 에셋, 캐릭터, 파일, 블록, 확장 기능, 에너지, 사용자 이름과 설정. 그런 다음 스튜디오가 처음처럼 다시 시작됩니다. 되돌릴 수 없으니 남기고 싶은 것이 있으면 먼저 프로젝트 내보내기나 Zipper를 사용하세요.", "删除工作室在此浏览器中保存的一切：项目、所有视频、素材、角色、文件、积木、扩展、能量、你的用户名和设置。然后工作室会像第一次那样重新开始。此操作无法撤销，如果想保留什么，请先使用导出项目或 Zipper。"], "Type DELETE to be sure:": ["Escribe DELETE para estar seguro:", "Γράψε DELETE για σιγουριά:", "Напиши DELETE, чтобы подтвердить:", "Digite DELETE para ter certeza:", "Tape DELETE pour confirmer :", "Tippe DELETE zur Sicherheit:", "Scrivi DELETE per conferma:", "Emin olmak için DELETE yaz:", "Wpisz DELETE, aby potwierdzić:", "Напиши DELETE, щоб підтвердити:", "Ketik DELETE untuk memastikan:", "Gõ DELETE để chắc chắn:", "I-type ang DELETE para sigurado:", "اكتب DELETE للتأكيد:", "पक्का करने के लिए DELETE लिखें:", "確認のため DELETE と入力:", "확인하려면 DELETE를 입력하세요:", "输入 DELETE 以确认："], "Delete everything": ["Borrar todo", "Διαγραφή όλων", "Удалить всё", "Apagar tudo", "Tout effacer", "Alles löschen", "Elimina tutto", "Her şeyi sil", "Usuń wszystko", "Видалити все", "Hapus semua", "Xóa tất cả", "Burahin lahat", "حذف كل شيء", "सब मिटाएँ", "すべて消す", "모두 삭제", "全部删除"], "Deleting everything…": ["Borrando todo…", "Διαγραφή όλων…", "Удаляю всё…", "Apagando tudo…", "Effacement de tout…", "Alles wird gelöscht…", "Elimino tutto…", "Her şey siliniyor…", "Usuwam wszystko…", "Видаляю все…", "Menghapus semua…", "Đang xóa tất cả…", "Binubura lahat…", "جارٍ حذف كل شيء…", "सब मिटाया जा रहा है…", "すべて消しています…", "모두 삭제하는 중…", "正在全部删除…"]});
