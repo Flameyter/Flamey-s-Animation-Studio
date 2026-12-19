@@ -1341,7 +1341,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.51</div>
+      <div id="studiover">Version 13.52</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1900,7 +1900,7 @@
           </div>
           <div class="lbl" id="lysay" hidden></div>
           <div class="row">
-            <button id="idel">Delete</button><button id="ifront">To front</button><button id="ichfl" hidden title="Flip the picked asset or character to face the other way, on this frame">⇋ Flip</button><button id="ichfla" hidden title="Flip the picked asset or character on every frame of this layer it is on">⇋ Flip on every frame</button><button id="selgrp" title="Tap several assets or characters on the stage to pick them together, then drag one to move them all (Shift or Ctrl + tap works too)">▣ Pick several</button><button id="selgrpx" hidden title="Stop moving them together">✕ Unpick</button><span class="lbl"><b id="selsn"></b> <span id="selsay"></span></span><button id="icen" title="Put the picked asset in the exact middle of the stage">⊕ Center</button><button id="icenx" title="Middle from left to right, keeps its height">↔ Center across</button><button id="iceny" title="Middle from top to bottom, keeps its left-right spot">↕ Center up/down</button><button id="iall" title="Put the picked asset on every frame, same spot and size">📌 On every frame</button><button id="iafter" title="Put the picked asset on every frame after this one">📌 On the frames after</button><span class="lbl" id="iallsay"></span></div><div class="row" id="mprow"><button id="mpdraw" title="Draw a line on the stage for the picked asset to glide along">〰 Draw a motion path</button><button id="mpclr" title="Take the path away">✕ Path</button><label class="sl">Frames<input type="number" id="mpfrom" min="1" style="width: 64px" /></label><label class="sl">to<input type="number" id="mpto" min="1" style="width: 64px" /></label><select id="mpease" title="Easing: how the glide speeds up and slows down"><option value="lin">Even</option><option value="in">Ease in</option><option value="out">Ease out</option><option value="io">Ease in and out</option><option value="bounce">Bounce</option><option value="back">Overshoot</option></select><label><input type="checkbox" id="mpturn" /> Turn along it</label><button id="mpgo" class="g">〰 Glide along it</button><span class="lbl" id="mpsay"></span></div><div class="row"><span class="lbl">🔗 Follow</span><select id="ifol" title="The picked asset moves, turns and grows with what it follows, on every frame that has both"></select><button id="ifolx" title="Stop following">✕ Stop following</button><span class="lbl" id="ifolsay"></span><button id="rl">↺</button
+            <button id="idel">Delete</button><button id="ifront">To front</button><button id="ichfl" hidden title="Flip the picked asset or character to face the other way, on this frame">⇋ Flip</button><button id="ichfla" hidden title="Flip the picked asset or character on every frame of this layer it is on">⇋ Flip on every frame</button><button id="selgrp" title="Tap several assets or characters on the stage to pick them together, then drag one to move them all (Shift or Ctrl + tap works too)">▣ Pick several</button><button id="selgrpx" hidden title="Stop moving them together">✕ Unpick</button><span class="lbl"><b id="selsn"></b> <span id="selsay"></span></span><button id="icen" title="Put the picked asset in the exact middle of the stage">⊕ Center</button><button id="icenx" title="Middle from left to right, keeps its height">↔ Center across</button><button id="iceny" title="Middle from top to bottom, keeps its left-right spot">↕ Center up/down</button><button id="iall" title="Put the picked asset on every frame, same spot and size">📌 On every frame</button><button id="iafter" title="Put the picked asset on every frame after this one">📌 On the frames after</button><span class="lbl" id="iallsay"></span></div><div class="row" id="mprow"><button id="mpdraw" title="Draw a line on the stage for the picked asset to glide along">〰 Draw a motion path</button><button id="mpclr" title="Take the path away">✕ Path</button><label class="sl">Frames<input type="number" id="mpfrom" min="1" style="width: 64px" /></label><label class="sl">to<input type="number" id="mpto" min="1" style="width: 64px" /></label><select id="mpease" title="Easing: how the glide speeds up and slows down"><option value="lin">Even</option><option value="in">Ease in</option><option value="out">Ease out</option><option value="io">Ease in and out</option><option value="bounce">Bounce</option><option value="back">Overshoot</option></select><label><input type="checkbox" id="mpturn" /> Turn along it</label><button id="mpgo" class="g">〰 Glide along it</button><span class="lbl" id="mpsay"></span></div><div class="row" id="hdrow"><span class="lbl">✋ Hold it</span><select id="ihold" title="Which character holds the picked asset, and with which piece"></select><label title="Off: the hand covers it. On: it is drawn over the hand"><input type="checkbox" id="iholdf" /> In front of the hand</label><button id="iholdgo" class="g" title="The picked asset stays in that hand on this frame and the frames after it">✋ Hold it</button><button id="iholdx" title="It stops being held, on this frame and the frames after it">✕ Let go</button><span class="lbl" id="iholdsay"></span></div><div class="row"><span class="lbl">🔗 Follow</span><select id="ifol" title="The picked asset moves, turns and grows with what it follows, on every frame that has both"></select><button id="ifolx" title="Stop following">✕ Stop following</button><span class="lbl" id="ifolsay"></span><button id="rl">↺</button
             ><button id="rr">↻</button
             ><label class="sl"
               >Size <b id="aszv">100%</b><input type="range" id="asz" min="5" max="600" value="100" /></label
@@ -4108,16 +4108,18 @@
           x.restore();
           x.globalAlpha = al;
         }
+        const HD = typeof hdPrep === "function" ? hdPrep(f, x) : null;
         const one = (it) => {
           const a = assets[it.a];
           if (!a) return;
+          if (HD && HD.held.has(it)) return; /* ✋ held: drawn inside the character that holds it */
           const w = iw(it, a),
             h = ih(it, a);
           x.save();
           x.translate(it.x, it.y);
           x.rotate((it.r * Math.PI) / 180);
           x.imageSmoothingQuality = "high";
-          const src = (!(it.rig && it.pose) && vecFor(a, w, h, x)) || itemCv(it, a),
+          const src = (HD && HD.by.has(it) && hdLive(it, HD.by.get(it))) || (!(it.rig && it.pose) && vecFor(a, w, h, x)) || itemCv(it, a),
             kk = (src && src._k) || 1; /* a character drawn in a bigger box so stretched parts aren't cut off */
           const fa = it.flip && !it.rig; /* v12.98: a flipped asset (characters flip inside rgSnap) */
           if (fa && !hasQ(it)) x.scale(-1, 1);
@@ -4235,7 +4237,10 @@
         RND_SUB = sub > 0 ? sub : 0;
         MB_ACT = !raw && typeof MB !== "undefined" && MB.on;
         folSync(i);
-        if (x === g) folTick();
+        if (x === g) {
+          folTick();
+          if (typeof hdUi === "function") hdUi();
+        }
         x.fillStyle = bgFill(x, frBg(i) || bg, CW, CH);
         x.fillRect(0, 0, CW, CH);
         const cam = nocam ? null : camAt(i);
@@ -5240,6 +5245,226 @@
       }
       $("ifol").onchange = () => folSet($("ifol").value);
       $("ifolx").onclick = () => folSet("");
+      /* ✋ Hold it (v13.52, Flamey: the phone clipped through his hand; "i want him to hold it in his hands", without making
+         it a piece of the character): it.hold = {rig, n, pc, f, u, v, r} on an asset item = held by the n-th character with
+         that rig on the same frame, in its piece pc (u, v = spot and r = turn in that piece's own space; f = in front of the
+         piece). Before a frame is drawn (hdPrep) the asset's x / y / r are worked out from the piece, and the asset is drawn
+         inside the character just under that piece (RG_HOLD in rgDrawFig), so the hand covers it. Moving or turning it
+         yourself in Edit video changes the grip on that frame (HD_LAST remembers where it was put). */
+      var RG_HOLD = null;
+      var HD_LAST = new WeakMap(), HD_CVID = new WeakMap(), hdR = (d) => (d * Math.PI) / 180;
+      const hdChar = (f, h) => f.items.filter((o) => o.rig === h.rig && o.pose)[h.n] || null;
+      function hdMap(c, rig) {
+        const a = assets[c.a];
+        if (!a) return null;
+        const pose = rgFull(c.pose);
+        return { pose, S: rig.size || 1, fl: (c.flip == null ? rig.flip : c.flip) ? -1 : 1, dx: pose.dx || 0, kx: iw(c, a) / RG_W, ky: ih(c, a) / RG_H, Hh: RG_H * (RG_HIP - 0.5), r: hdR(c.r || 0), cx: c.x, cy: c.y, cr: c.r || 0 };
+      }
+      function hdF2S(m, fx, fy) {
+        const lx = m.fl * m.S * m.kx * (fx + m.dx), ly = m.ky * (m.Hh + m.S * fy);
+        return [m.cx + lx * Math.cos(m.r) - ly * Math.sin(m.r), m.cy + lx * Math.sin(m.r) + ly * Math.cos(m.r)];
+      }
+      function hdS2F(m, X, Y) {
+        const dx = X - m.cx, dy = Y - m.cy, lx = dx * Math.cos(m.r) + dy * Math.sin(m.r), ly = -dx * Math.sin(m.r) + dy * Math.cos(m.r);
+        return [lx / (m.fl * m.S * m.kx) - m.dx, (ly / m.ky - m.Hh) / m.S];
+      }
+      /* a piece's own space: from its joint, turned with it (and with its own turn on this frame, about its middle) */
+      function hdFrame(rig, pose, G, pc) {
+        const g = G[pc];
+        if (!g) return null;
+        const e = (rig.extra || []).find((q) => q.id === pc);
+        return { x: g.x, y: g.y, a: g.a || 0, pt: (pose.pr && pose.pr[pc]) || 0, eL: g.len || (e && e.len) || 0 };
+      }
+      function hdL2F(P, u, v) {
+        let px = u, py = v;
+        if (P.pt) {
+          const c = Math.cos(hdR(P.pt)), s = Math.sin(hdR(P.pt)), yy = v + P.eL / 2;
+          px = u * c - yy * s;
+          py = u * s + yy * c - P.eL / 2;
+        }
+        const c = Math.cos(hdR(P.a)), s = Math.sin(hdR(P.a));
+        return [P.x + px * c - py * s, P.y + px * s + py * c];
+      }
+      function hdF2L(P, fx, fy) {
+        const c = Math.cos(hdR(P.a)), s = Math.sin(hdR(P.a)), dx = fx - P.x, dy = fy - P.y;
+        let u = dx * c + dy * s, v = -dx * s + dy * c;
+        if (P.pt) {
+          const c2 = Math.cos(hdR(P.pt)), s2 = Math.sin(hdR(P.pt)), yy = v + P.eL / 2;
+          const uu = u * c2 + yy * s2, vv = -u * s2 + yy * c2;
+          u = uu;
+          v = vv - P.eL / 2;
+        }
+        return [u, v];
+      }
+      /* where the held asset is: {m, P, fx, fy, X, Y, R} */
+      function hdWhere(f, it, h) {
+        const c = hdChar(f, h), rig = c && RIGS.find((r) => r.id === h.rig);
+        if (!c || !rig || c === it) return null;
+        const m = hdMap(c, rig);
+        if (!m) return null;
+        const P = hdFrame(rig, m.pose, rgSkel(rig, m.pose), h.pc);
+        return P ? { c, rig, m, P } : null;
+      }
+      function hdGrip(W, it) {
+        const [fx, fy] = hdS2F(W.m, it.x, it.y), [u, v] = hdF2L(W.P, fx, fy);
+        let r = W.m.fl * ((it.r || 0) - W.m.cr) - W.P.a - W.P.pt;
+        r = ((((r + 180) % 360) + 360) % 360) - 180;
+        return { u: Math.round(u * 100) / 100, v: Math.round(v * 100) / 100, r: Math.round(r * 100) / 100 };
+      }
+      function hdPrep(f, x) {
+        let out = null;
+        const mine = x === g && !playing && !RND_SUB;
+        f.items.forEach((it) => {
+          let h = it.hold;
+          const a = h && assets[it.a];
+          if (!a) return;
+          const W = hdWhere(f, it, h);
+          if (!W) return;
+          const last = HD_LAST.get(it);
+          if (mine && last && (Math.abs(it.x - last[0]) > 0.01 || Math.abs(it.y - last[1]) > 0.01 || Math.abs((it.r || 0) - last[2]) > 0.01)) h = it.hold = { ...h, ...hdGrip(W, it) }; /* you moved it yourself */
+          const [fx, fy] = hdL2F(W.P, h.u, h.v), [X, Y] = hdF2S(W.m, fx, fy);
+          let R = W.m.cr + W.m.fl * (W.P.a + W.P.pt + h.r);
+          R = ((((R + 180) % 360) + 360) % 360) - 180;
+          it.x = X;
+          it.y = Y;
+          it.r = R;
+          HD_LAST.set(it, [X, Y, R]);
+          out = out || { by: new Map(), held: new Set() };
+          if (!out.by.has(W.c)) out.by.set(W.c, []);
+          out.by.get(W.c).push({ pc: h.pc, f: !!h.f, fx, fy, fa: W.P.a + W.P.pt + h.r, cv: itemCv(it, a), fw: iw(it, a) / (W.m.S * W.m.kx), fh: ih(it, a) / (W.m.S * W.m.ky), fl: !!it.flip, m: W.m });
+          out.held.add(it);
+        });
+        return out;
+      }
+      /* the character drawn with what it holds (its own cache entry; a bigger box when the held asset reaches outside) */
+      function hdLive(c, list) {
+        const rig = RIGS.find((r) => r.id === c.rig);
+        if (!rig) return null;
+        const pose = rgFull(c.pose), cid = (cv) => HD_CVID.get(cv) || (HD_CVID.set(cv, Math.random().toString(36).slice(2, 8)), HD_CVID.get(cv)),
+          key = rgKey(rig, pose, c.flip) + "|hold|" + JSON.stringify(list.map((h) => [h.pc, h.f, +h.fx.toFixed(2), +h.fy.toFixed(2), +h.fa.toFixed(2), +h.fw.toFixed(2), +h.fh.toFixed(2), h.fl, cid(h.cv)]));
+        let cv = chCache.get(key);
+        if (cv) {
+          chCache.delete(key);
+          chCache.set(key, cv);
+          return cv;
+        }
+        const S = rig.size || 1, dx = pose.dx || 0, Hh = RG_H * (RG_HIP - 0.5);
+        let K = rgRoom(rig, pose, rig.size);
+        list.forEach((h) => {
+          const a = hdR(h.fa), cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)),
+            ex = (h.fw * cs + h.fh * sn) / 2 + 10, ey = (h.fw * sn + h.fh * cs) / 2 + 10;
+          K = Math.max(K, (2 * S * (Math.abs(h.fx + dx) + ex)) / RG_W, (2 * (Math.abs(Hh + S * h.fy) + S * ey)) / RG_H);
+        });
+        K = Math.min(4, Math.ceil(K * 4) / 4);
+        RG_HOLD = list;
+        try {
+          cv = rgSnap(rig, pose, rig.size, c.flip, K);
+        } finally {
+          RG_HOLD = null;
+        }
+        chCache.set(key, cv);
+        if (chCache.size > 40) chCache.delete(chCache.keys().next().value);
+        return cv;
+      }
+      /* Properties row: every piece of every character on this frame and layer; the nearest piece is picked first */
+      var hdKey = "";
+      function hdUi() {
+        const s = $("ihold"), it = F() && F().items[sel], f = F();
+        if (!s) return;
+        const ok = it && assets[it.a] && !it.rig;
+        const key = (ok ? sel + "|" + cur + "|" + ac + "|" + it.a + "|" + JSON.stringify(it.hold || 0) : "") + "|" + f.items.filter((o) => o.rig).map((o) => o.rig).join(",");
+        if (key === hdKey && s.options.length) return;
+        hdKey = key;
+        s.innerHTML = "";
+        $("iholdx").disabled = !(ok && it.hold);
+        $("iholdgo").disabled = !ok;
+        s.disabled = !ok;
+        if (!ok) {
+          const o = document.createElement("option");
+          o.textContent = it && it.rig ? "Pick an asset, not a character" : "Pick an asset first";
+          s.appendChild(o);
+          return;
+        }
+        let best = null, bd = Infinity;
+        const seen = {};
+        f.items.forEach((c) => {
+          if (!c.rig || !c.pose) return;
+          const rig = RIGS.find((r) => r.id === c.rig);
+          if (!rig) return;
+          const n = (seen[c.rig] = (seen[c.rig] || 0) + 1) - 1, m = hdMap(c, rig);
+          if (!m) return;
+          const G = rgSkel(rig, m.pose);
+          const pcs = (rig.extra || []).filter((e) => G[e.id]).sort((p, q) => !!q.art - !!p.art);
+          const grp = document.createElement("optgroup");
+          grp.label = rig.n + (n ? " (" + (n + 1) + ")" : "");
+          pcs.forEach((e) => {
+            const o = document.createElement("option");
+            o.value = c.rig + "|" + n + "|" + e.id;
+            o.textContent = (e.art ? "" : "🦴 ") + (typeof pcName === "function" ? pcName(e, rig) : e.name || e.id);
+            const P = hdFrame(rig, m.pose, G, e.id), [mx, my] = hdL2F(P, 0, e.art ? -P.eL / 2 : 0), [X, Y] = hdF2S(m, mx, my), d = Math.hypot(X - it.x, Y - it.y) + (e.art ? 0 : 40);
+            if (d < bd) ((bd = d), (best = o.value));
+            grp.appendChild(o);
+          });
+          if (grp.children.length) s.appendChild(grp);
+        });
+        if (!s.options.length) {
+          const o = document.createElement("option");
+          o.textContent = "No character with pieces on this frame and layer";
+          s.appendChild(o);
+          s.disabled = true;
+          $("iholdgo").disabled = true;
+          return;
+        }
+        const h = it.hold;
+        s.value = h && [...s.options].some((o) => o.value === h.rig + "|" + h.n + "|" + h.pc) ? h.rig + "|" + h.n + "|" + h.pc : best;
+        $("iholdf").checked = !!(h && h.f);
+      }
+      /* hold (v) or let go (v = "") on this frame and every frame after it on this layer that has the asset (the same
+         how-many-th one) and the character; the grip is taken from where the asset is now, on this frame */
+      function hdSet(v) {
+        const f0 = F(), it = f0.items[sel];
+        if (!it || !assets[it.a] || it.rig) return;
+        const L = LAY[ac], k0 = f0.items.filter((o) => o.a === it.a && !o.rig).indexOf(it), done = new Map();
+        let hold = null;
+        if (v) {
+          const [rs, n, pc] = v.split("|"), R0 = RIGS.find((r) => String(r.id) === rs), h0 = { rig: R0 ? R0.id : rs, n: +n, pc, f: $("iholdf").checked };
+          const W = hdWhere(f0, it, h0);
+          if (!W) return void ($("iholdsay").textContent = "That character isn't on this frame.");
+          hold = { ...h0, ...hdGrip(W, it) };
+        }
+        let cnt = 0;
+        tlPush();
+        for (let j = cur; j < L.k.length; j++) {
+          const f = L.k[j];
+          if (!f) continue;
+          if (done.has(f)) {
+            L.k[j] = done.get(f);
+            continue;
+          }
+          const c = f.items.filter((o) => o.a === it.a && !o.rig)[k0];
+          if (!c) continue;
+          if (hold && !hdChar(f, hold)) continue;
+          if (!hold && !c.hold) continue;
+          const nf = { ...f, items: f.items.slice(), texts: (f.texts || []).slice() }, nc = { ...c };
+          if (hold) nc.hold = hold;
+          else delete nc.hold;
+          nf.items[f.items.indexOf(c)] = nc;
+          done.set(f, nf);
+          L.k[j] = nf;
+          cnt++;
+        }
+        $("iholdsay").textContent = v ? "✋ Held on " + cnt + " frame" + (cnt === 1 ? "" : "s") + ". Drag it to change the grip on a frame." : "Let go on " + cnt + " frame" + (cnt === 1 ? "" : "s") + ".";
+        hdKey = "";
+        dirty = true;
+        ui();
+        hdUi();
+      }
+      $("iholdgo").onclick = () => $("ihold").value && hdSet($("ihold").value);
+      $("iholdx").onclick = () => hdSet("");
+      $("iholdf").onchange = () => {
+        const it = F().items[sel];
+        if (it && it.hold && !!it.hold.f !== $("iholdf").checked) hdSet(it.hold.rig + "|" + it.hold.n + "|" + it.hold.pc);
+      };
       $("iall").onclick = () => itAll(0);
       $("iafter").onclick = () => itAll(1);
       /* v12.97 (Flamey: "i can't turn my entire character backwards"): ⇋ Flip in Properties for a picked character
@@ -20882,8 +21107,28 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             }
             x.restore();
           };
+        /* ✋ Hold it: assets held by this character are drawn just under (or over) the piece that holds them */
+        const hdo = RG_HOLD && RG_HOLD.length ? RG_HOLD : null,
+          hdDone = new Set(),
+          hdDraw = (id, fr) =>
+            hdo &&
+            hdo.forEach((h, k) => {
+              if (hdDone.has(k) || (id != null && (h.pc !== id || h.f !== fr))) return;
+              hdDone.add(k);
+              x.save();
+              x.translate(h.fx, h.fy);
+              x.rotate(rad(h.fa));
+              if (h.fl) x.scale(-1, 1);
+              x.drawImage(h.cv, -h.fw / 2, -h.fh / 2, h.fw, h.fh);
+              x.restore();
+            });
         const hide = rig.hide || {},
           part = (e) => {
+            hdDraw(e.id, false);
+            part0(e);
+            hdDraw(e.id, true);
+          },
+          part0 = (e) => {
             const g = G[e.id];
             if (!g || e.invisible || (bonesOff && !e.art && !e.show && !(pose.sh && pose.sh.includes(e.id))) || (pose.hid && pose.hid.includes(e.id))) return;
             const im = e.looks && e.looks.length > 1 ? e.looks[((pose.l && pose.l[e.id]) || 0) % e.looks.length] : e.img;
@@ -20971,6 +21216,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         vis("head", head);
         extras(true);
+        hdDraw(null);
         return G;
       }
       function rgSnap(rig, pose, scale, flip, K) {
@@ -41976,6 +42222,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       Object.assign(I18N_T, {"Layering": ["Capas", "Στρώσεις", "Слои", "Camadas", "Calques", "Ebenen", "Livelli", "Katmanlama", "Warstwy", "Шари", "Lapisan", "Xếp lớp", "Pagpapatong", "الطبقات", "परतें", "重ね順", "레이어 순서", "图层顺序"], "Front": ["Al frente", "Μπροστά", "Вперёд всех", "À frente", "Devant", "Ganz vorne", "In primo piano", "En öne", "Na wierzch", "Наперед", "Paling depan", "Lên trên cùng", "Pinakaharap", "إلى الأمام", "सबसे आगे", "最前面", "맨 앞", "置于顶层"], "Forward": ["Adelante", "Μπροστά ένα", "Вперёд", "Para frente", "Avancer", "Nach vorne", "Avanti", "Öne", "Do przodu", "Вперед", "Maju", "Lên một lớp", "Pasulong", "للأمام", "आगे", "前へ", "앞으로", "上移一层"], "Backward": ["Atrás", "Πίσω ένα", "Назад", "Para trás", "Reculer", "Nach hinten", "Indietro", "Arkaya", "Do tyłu", "Назад", "Mundur", "Xuống một lớp", "Paatras", "للخلف", "पीछे", "後ろへ", "뒤로", "下移一层"], "Back": ["Al fondo", "Πίσω", "Назад всех", "Ao fundo", "Derrière", "Ganz hinten", "In fondo", "En arkaya", "Na spód", "Назад усіх", "Paling belakang", "Xuống dưới cùng", "Pinakalikod", "إلى الخلف", "सबसे पीछे", "最背面", "맨 뒤", "置于底层"], "Move to layer…": ["Mover a la capa…", "Μετακίνηση σε στρώση…", "Перенести на слой…", "Mover para a camada…", "Déplacer vers le calque…", "Auf Ebene verschieben…", "Sposta nel livello…", "Katmana taşı…", "Przenieś na warstwę…", "Перенести на шар…", "Pindah ke lapisan…", "Chuyển sang lớp…", "Ilipat sa layer…", "نقل إلى طبقة…", "परत पर ले जाएँ…", "レイヤーへ移動…", "레이어로 옮기기…", "移到图层…"], "This frame and the ones after": ["Este fotograma y los siguientes", "Αυτό το καρέ και τα επόμενα", "Этот кадр и следующие", "Este quadro e os seguintes", "Cette image et les suivantes", "Dieses Bild und die danach", "Questo fotogramma e i successivi", "Bu kare ve sonrakiler", "Ta klatka i następne", "Цей кадр і наступні", "Bingkai ini dan setelahnya", "Khung này và các khung sau", "Itong frame at ang mga kasunod", "هذا الإطار وما بعده", "यह फ़्रेम और इसके बाद वाले", "このフレームとその後", "이 프레임과 그 뒤", "这一帧及之后的帧"], "Behind assets": ["Detrás de los recursos", "Πίσω από τα στοιχεία", "За ресурсами", "Atrás dos recursos", "Derrière les éléments", "Hinter den Assets", "Dietro le risorse", "Öğelerin arkasında", "Za zasobami", "За ресурсами", "Di belakang aset", "Sau tài nguyên", "Sa likod ng mga asset", "خلف العناصر", "एसेट के पीछे", "素材の後ろ", "에셋 뒤", "在素材后面"], "Piece order on this frame · top of the list is in front": ["Orden de las piezas en este fotograma · lo de arriba va delante", "Σειρά κομματιών σε αυτό το καρέ · το πάνω είναι μπροστά", "Порядок частей в этом кадре · верхняя впереди", "Ordem das peças neste quadro · o de cima fica à frente", "Ordre des pièces sur cette image · le haut de la liste est devant", "Reihenfolge der Teile in diesem Bild · oben ist vorne", "Ordine dei pezzi in questo fotogramma · in alto è davanti", "Bu karedeki parça sırası · listenin üstü öndedir", "Kolejność części w tej klatce · góra listy jest z przodu", "Порядок частин у цьому кадрі · верхня попереду", "Urutan bagian di bingkai ini · atas daftar ada di depan", "Thứ tự các mảnh ở khung này · trên cùng là ở trước", "Ayos ng mga piraso sa frame na ito · ang nasa itaas ay nasa harap", "ترتيب القطع في هذا الإطار · أعلى القائمة في الأمام", "इस फ़्रेम में टुकड़ों का क्रम · सूची में ऊपर वाला आगे है", "このフレームのパーツの順番 · 上が手前", "이 프레임의 조각 순서 · 목록 위쪽이 앞", "这一帧的部件顺序 · 列表上方在前"], "Same as in Rigs": ["Igual que en Esqueletos", "Όπως στους Σκελετούς", "Как в Скелетах", "Igual aos Esqueletos", "Comme dans Squelettes", "Wie in Rigs", "Come in Rig", "Rigs'teki gibi", "Jak w Szkieletach", "Як у Скелетах", "Sama seperti di Rig", "Giống trong Khung xương", "Kapareho sa Rigs", "كما في الهياكل", "रिग्स जैसा", "リグと同じ", "리그와 같게", "与骨骼中相同"], "This character needs at least 2 pieces you can see to change their order.": ["Este personaje necesita al menos 2 piezas visibles para cambiar su orden.", "Αυτός ο χαρακτήρας χρειάζεται τουλάχιστον 2 ορατά κομμάτια για να αλλάξει η σειρά τους.", "Чтобы менять порядок, у персонажа должно быть хотя бы 2 видимые части.", "Este personagem precisa de pelo menos 2 peças visíveis para mudar a ordem.", "Ce personnage a besoin d'au moins 2 pièces visibles pour changer leur ordre.", "Diese Figur braucht mindestens 2 sichtbare Teile, um ihre Reihenfolge zu ändern.", "Questo personaggio ha bisogno di almeno 2 pezzi visibili per cambiarne l'ordine.", "Sırayı değiştirmek için bu karakterin en az 2 görünür parçası olmalı.", "Ta postać potrzebuje co najmniej 2 widocznych części, aby zmienić ich kolejność.", "Щоб змінити порядок, персонажу потрібні щонайменше 2 видимі частини.", "Karakter ini butuh setidaknya 2 bagian yang terlihat untuk mengubah urutannya.", "Nhân vật này cần ít nhất 2 mảnh nhìn thấy được để đổi thứ tự.", "Kailangan ng karakter na ito ng hindi bababa sa 2 nakikitang piraso para mapalitan ang ayos.", "تحتاج هذه الشخصية إلى قطعتين ظاهرتين على الأقل لتغيير ترتيبهما.", "क्रम बदलने के लिए इस किरदार में कम से कम 2 दिखने वाले टुकड़े चाहिए।", "順番を変えるには、見えるパーツが2つ以上必要です。", "순서를 바꾸려면 보이는 조각이 2개 이상 있어야 해요.", "这个角色至少需要 2 个看得见的部件才能调整顺序。"], "In front of everything on this layer": ["Delante de todo en esta capa", "Μπροστά από όλα σε αυτή τη στρώση", "Впереди всего на этом слое", "À frente de tudo nesta camada", "Devant tout sur ce calque", "Vor allem auf dieser Ebene", "Davanti a tutto in questo livello", "Bu katmandaki her şeyin önünde", "Przed wszystkim na tej warstwie", "Попереду всього на цьому шарі", "Di depan semuanya di lapisan ini", "Trước mọi thứ trên lớp này", "Sa harap ng lahat sa layer na ito", "أمام كل شيء في هذه الطبقة", "इस परत पर सबसे आगे", "このレイヤーのいちばん手前", "이 레이어에서 맨 앞", "在本图层的最前面"], "Behind everything on this layer": ["Detrás de todo en esta capa", "Πίσω από όλα σε αυτή τη στρώση", "Позади всего на этом слое", "Atrás de tudo nesta camada", "Derrière tout sur ce calque", "Hinter allem auf dieser Ebene", "Dietro a tutto in questo livello", "Bu katmandaki her şeyin arkasında", "Za wszystkim na tej warstwie", "Позаду всього на цьому шарі", "Di belakang semuanya di lapisan ini", "Sau mọi thứ trên lớp này", "Sa likod ng lahat sa layer na ito", "خلف كل شيء في هذه الطبقة", "इस परत पर सबसे पीछे", "このレイヤーのいちばん奥", "이 레이어에서 맨 뒤", "在本图层的最后面"], "One step forward": ["Un paso adelante", "Ένα βήμα μπροστά", "На шаг вперёд", "Um passo para frente", "Un cran devant", "Einen Schritt nach vorne", "Un passo avanti", "Bir adım öne", "O krok do przodu", "На крок уперед", "Satu langkah maju", "Lên một bậc", "Isang hakbang pasulong", "خطوة للأمام", "एक कदम आगे", "1つ手前へ", "한 칸 앞으로", "上移一步"], "One step back": ["Un paso atrás", "Ένα βήμα πίσω", "На шаг назад", "Um passo para trás", "Un cran derrière", "Einen Schritt nach hinten", "Un passo indietro", "Bir adım arkaya", "O krok do tyłu", "На крок назад", "Satu langkah mundur", "Xuống một bậc", "Isang hakbang paatras", "خطوة للخلف", "एक कदम पीछे", "1つ奥へ", "한 칸 뒤로", "下移一步"], "Put it on another layer": ["Ponerlo en otra capa", "Βάλ' το σε άλλη στρώση", "Перенести на другой слой", "Colocar em outra camada", "Le mettre sur un autre calque", "Auf eine andere Ebene legen", "Mettilo in un altro livello", "Başka bir katmana koy", "Przenieś na inną warstwę", "Перенести на інший шар", "Taruh di lapisan lain", "Đặt sang lớp khác", "Ilagay sa ibang layer", "ضعه في طبقة أخرى", "इसे दूसरी परत पर रखें", "別のレイヤーへ", "다른 레이어로 옮기기", "放到另一个图层"], "In front of every text": ["Delante de todos los textos", "Μπροστά από όλα τα κείμενα", "Впереди всех текстов", "À frente de todos os textos", "Devant tous les textes", "Vor allen Texten", "Davanti a tutti i testi", "Tüm metinlerin önünde", "Przed wszystkimi tekstami", "Попереду всіх текстів", "Di depan semua teks", "Trước mọi chữ", "Sa harap ng lahat ng teksto", "أمام كل النصوص", "हर टेक्स्ट के आगे", "すべての文字の手前", "모든 글자 앞", "在所有文字前面"], "Behind every text": ["Detrás de todos los textos", "Πίσω από όλα τα κείμενα", "Позади всех текстов", "Atrás de todos os textos", "Derrière tous les textes", "Hinter allen Texten", "Dietro a tutti i testi", "Tüm metinlerin arkasında", "Za wszystkimi tekstami", "Позаду всіх текстів", "Di belakang semua teks", "Sau mọi chữ", "Sa likod ng lahat ng teksto", "خلف كل النصوص", "हर टेक्स्ट के पीछे", "すべての文字の奥", "모든 글자 뒤", "在所有文字后面"], "Draw this text behind the assets and characters on its layer": ["Dibujar este texto detrás de los recursos y personajes de su capa", "Σχεδίαση αυτού του κειμένου πίσω από τα στοιχεία και τους χαρακτήρες της στρώσης του", "Рисовать этот текст за ресурсами и персонажами его слоя", "Desenhar este texto atrás dos recursos e personagens da camada", "Dessiner ce texte derrière les éléments et personnages de son calque", "Diesen Text hinter die Assets und Figuren seiner Ebene zeichnen", "Disegna questo testo dietro le risorse e i personaggi del suo livello", "Bu metni katmanındaki öğelerin ve karakterlerin arkasına çiz", "Rysuj ten tekst za zasobami i postaciami na jego warstwie", "Малювати цей текст за ресурсами й персонажами його шару", "Gambar teks ini di belakang aset dan karakter di lapisannya", "Vẽ chữ này sau tài nguyên và nhân vật trên lớp của nó", "Iguhit ang tekstong ito sa likod ng mga asset at karakter sa layer nito", "ارسم هذا النص خلف العناصر والشخصيات في طبقته", "इस टेक्स्ट को इसकी परत के एसेट और किरदारों के पीछे बनाएँ", "この文字をレイヤーの素材やキャラの後ろに描く", "이 글자를 같은 레이어의 에셋과 캐릭터 뒤에 그리기", "把这段文字画在本图层的素材和角色后面"], "In front of every piece": ["Delante de todas las piezas", "Μπροστά από όλα τα κομμάτια", "Впереди всех частей", "À frente de todas as peças", "Devant toutes les pièces", "Vor allen Teilen", "Davanti a tutti i pezzi", "Tüm parçaların önünde", "Przed wszystkimi częściami", "Попереду всіх частин", "Di depan semua bagian", "Trước mọi mảnh", "Sa harap ng lahat ng piraso", "أمام كل القطع", "हर टुकड़े के आगे", "すべてのパーツの手前", "모든 조각 앞", "在所有部件前面"], "Behind every piece": ["Detrás de todas las piezas", "Πίσω από όλα τα κομμάτια", "Позади всех частей", "Atrás de todas as peças", "Derrière toutes les pièces", "Hinter allen Teilen", "Dietro a tutti i pezzi", "Tüm parçaların arkasında", "Za wszystkimi częściami", "Позаду всіх частин", "Di belakang semua bagian", "Sau mọi mảnh", "Sa likod ng lahat ng piraso", "خلف كل القطع", "हर टुकड़े के पीछे", "すべてのパーツの奥", "모든 조각 뒤", "在所有部件后面"], "Forget this frame's order and stack the pieces the way Rigs has them": ["Olvidar el orden de este fotograma y apilar las piezas como en Esqueletos", "Ξέχασε τη σειρά αυτού του καρέ και στοίβαξε τα κομμάτια όπως στους Σκελετούς", "Забыть порядок этого кадра и сложить части как в Скелетах", "Esquecer a ordem deste quadro e empilhar as peças como nos Esqueletos", "Oublier l'ordre de cette image et empiler les pièces comme dans Squelettes", "Die Reihenfolge dieses Bildes vergessen und die Teile wie in Rigs stapeln", "Dimentica l'ordine di questo fotogramma e impila i pezzi come in Rig", "Bu karenin sırasını unut ve parçaları Rigs'teki gibi diz", "Zapomnij kolejność tej klatki i ułóż części jak w Szkieletach", "Забути порядок цього кадру й скласти частини як у Скелетах", "Lupakan urutan bingkai ini dan susun bagian seperti di Rig", "Bỏ thứ tự của khung này và xếp các mảnh như trong Khung xương", "Kalimutan ang ayos ng frame na ito at isalansan ang mga piraso gaya ng sa Rigs", "تجاهل ترتيب هذا الإطار ورتّب القطع كما في الهياكل", "इस फ़्रेम का क्रम भूलकर टुकड़ों को रिग्स जैसा रखें", "このフレームの順番をやめて、リグと同じ重ね方にする", "이 프레임의 순서를 지우고 리그처럼 조각을 쌓기", "忘掉这一帧的顺序，按骨骼中的方式叠放部件"]}); /* 📘 Layering (v9.89) */
       Object.assign(I18N_T, {"Piece layers · top of the list is in front": ["Capas de piezas · lo de arriba va delante", "Στρώσεις κομματιών · το πάνω είναι μπροστά", "Слои частей · верхняя впереди", "Camadas das peças · o de cima fica à frente", "Calques des pièces · le haut de la liste est devant", "Teil-Ebenen · oben ist vorne", "Livelli dei pezzi · in alto è davanti", "Parça katmanları · listenin üstü öndedir", "Warstwy części · góra listy jest z przodu", "Шари частин · верхня попереду", "Lapisan bagian · atas daftar ada di depan", "Lớp các mảnh · trên cùng là ở trước", "Mga layer ng piraso · ang nasa itaas ay nasa harap", "طبقات القطع · أعلى القائمة في الأمام", "टुकड़ों की परतें · सूची में ऊपर वाला आगे है", "パーツのレイヤー · 上が手前", "조각 레이어 · 목록 위쪽이 앞", "部件图层 · 列表上方在前"], "Body": ["Cuerpo", "Σώμα", "Тело", "Corpo", "Corps", "Körper", "Corpo", "Gövde", "Ciało", "Тіло", "Badan", "Thân", "Katawan", "الجسم", "शरीर", "体", "몸", "身体"], "Hide this piece": ["Ocultar esta pieza", "Απόκρυψη αυτού του κομματιού", "Скрыть эту часть", "Esconder esta peça", "Cacher cette pièce", "Dieses Teil ausblenden", "Nascondi questo pezzo", "Bu parçayı gizle", "Ukryj tę część", "Сховати цю частину", "Sembunyikan bagian ini", "Ẩn mảnh này", "Itago ang pirasong ito", "إخفاء هذه القطعة", "यह टुकड़ा छिपाएँ", "このパーツを隠す", "이 조각 숨기기", "隐藏这个部件"], "Show this piece": ["Mostrar esta pieza", "Εμφάνιση αυτού του κομματιού", "Показать эту часть", "Mostrar esta peça", "Montrer cette pièce", "Dieses Teil zeigen", "Mostra questo pezzo", "Bu parçayı göster", "Pokaż tę część", "Показати цю частину", "Tampilkan bagian ini", "Hiện mảnh này", "Ipakita ang pirasong ito", "إظهار هذه القطعة", "यह टुकड़ा दिखाएँ", "このパーツを見せる", "이 조각 보이기", "显示这个部件"]}); /* 📘 Piece layers in Rigs (v9.90) */
       Object.assign(I18N_T, {"Hide this bone": ["Ocultar este hueso", "Απόκρυψη αυτού του οστού", "Скрыть эту кость", "Esconder este osso", "Cacher cet os", "Diesen Knochen ausblenden", "Nascondi questo osso", "Bu kemiği gizle", "Ukryj tę kość", "Сховати цю кістку", "Sembunyikan tulang ini", "Ẩn xương này", "Itago ang butong ito", "إخفاء هذه العظمة", "यह हड्डी छिपाएँ", "この骨を隠す", "이 뼈 숨기기", "隐藏这根骨头"], "Show this bone": ["Mostrar este hueso", "Εμφάνιση αυτού του οστού", "Показать эту кость", "Mostrar este osso", "Montrer cet os", "Diesen Knochen zeigen", "Mostra questo osso", "Bu kemiği göster", "Pokaż tę kość", "Показати цю кістку", "Tampilkan tulang ini", "Hiện xương này", "Ipakita ang butong ito", "إظهار هذه العظمة", "यह हड्डी दिखाएँ", "この骨を見せる", "이 뼈 보이기", "显示这根骨头"]}); /* v13.49 bones in Piece layers */
+      Object.assign(I18N_T, {"Hold it": ["Sostenerlo", "Κράτα το", "Держать", "Segurar", "Le tenir", "Halten", "Tienilo", "Tut", "Trzymaj", "Тримати", "Pegang", "Cầm nó", "Hawakan", "أمسكه", "पकड़ाओ", "持たせる", "들게 하기", "拿着"], "In front of the hand": ["Delante de la mano", "Μπροστά από το χέρι", "Перед рукой", "Na frente da mão", "Devant la main", "Vor der Hand", "Davanti alla mano", "Elin önünde", "Przed dłonią", "Перед рукою", "Di depan tangan", "Phía trước bàn tay", "Sa harap ng kamay", "أمام اليد", "हाथ के आगे", "手の前", "손 앞에", "在手前面"], "Let go": ["Soltar", "Άφησέ το", "Отпустить", "Soltar", "Lâcher", "Loslassen", "Lascia", "Bırak", "Puść", "Відпустити", "Lepaskan", "Thả ra", "Bitawan", "اتركه", "छोड़ दो", "離す", "놓기", "松开"], "Pick an asset, not a character": ["Elige un recurso, no un personaje", "Διάλεξε ένα στοιχείο, όχι χαρακτήρα", "Выбери ассет, а не персонажа", "Escolha um recurso, não um personagem", "Choisis un élément, pas un personnage", "Wähle ein Asset, keine Figur", "Scegli una risorsa, non un personaggio", "Bir öğe seç, karakter değil", "Wybierz zasób, nie postać", "Вибери асет, а не персонажа", "Pilih aset, bukan karakter", "Hãy chọn một tài nguyên, không phải nhân vật", "Pumili ng asset, hindi karakter", "اختر عنصرًا، لا شخصية", "कोई एसेट चुनो, किरदार नहीं", "キャラクターではなくアセットを選んでね", "캐릭터 말고 에셋을 골라요", "选一个素材，不是角色"], "No character with pieces on this frame and layer": ["No hay personaje con piezas en este fotograma y capa", "Δεν υπάρχει χαρακτήρας με κομμάτια σε αυτό το καρέ και επίπεδο", "На этом кадре и слое нет персонажа с частями", "Não há personagem com peças neste quadro e camada", "Aucun personnage avec des pièces sur cette image et ce calque", "Keine Figur mit Teilen auf diesem Bild und dieser Ebene", "Nessun personaggio con pezzi in questo fotogramma e livello", "Bu karede ve katmanda parçalı karakter yok", "Brak postaci z częściami w tej klatce i warstwie", "На цьому кадрі й шарі немає персонажа з частинами", "Tidak ada karakter dengan bagian di frame dan lapisan ini", "Không có nhân vật có mảnh ở khung và lớp này", "Walang karakter na may piyesa sa frame at layer na ito", "لا توجد شخصية لها قطع في هذا الإطار والطبقة", "इस फ़्रेम और लेयर पर टुकड़ों वाला कोई किरदार नहीं", "このフレームとレイヤーにパーツのあるキャラクターがいません", "이 프레임과 레이어에 조각이 있는 캐릭터가 없어요", "这一帧和图层上没有带部件的角色"], "That character isn't on this frame.": ["Ese personaje no está en este fotograma.", "Αυτός ο χαρακτήρας δεν είναι σε αυτό το καρέ.", "Этого персонажа нет на этом кадре.", "Esse personagem não está neste quadro.", "Ce personnage n'est pas sur cette image.", "Diese Figur ist nicht auf diesem Bild.", "Quel personaggio non è in questo fotogramma.", "O karakter bu karede yok.", "Tej postaci nie ma w tej klatce.", "Цього персонажа немає на цьому кадрі.", "Karakter itu tidak ada di frame ini.", "Nhân vật đó không có ở khung này.", "Wala ang karakter na iyon sa frame na ito.", "تلك الشخصية ليست في هذا الإطار.", "वह किरदार इस फ़्रेम पर नहीं है।", "そのキャラクターはこのフレームにいません。", "그 캐릭터는 이 프레임에 없어요.", "那个角色不在这一帧。"], "Which character holds the picked asset, and with which piece": ["Qué personaje sostiene el recurso elegido y con qué pieza", "Ποιος χαρακτήρας κρατά το επιλεγμένο στοιχείο και με ποιο κομμάτι", "Какой персонаж держит выбранный ассет и какой частью", "Qual personagem segura o recurso escolhido e com qual peça", "Quel personnage tient l'élément choisi, et avec quelle pièce", "Welche Figur das gewählte Asset hält, und mit welchem Teil", "Quale personaggio tiene la risorsa scelta e con quale pezzo", "Seçili öğeyi hangi karakter, hangi parçayla tutuyor", "Która postać trzyma wybrany zasób i którą częścią", "Який персонаж тримає вибраний асет і якою частиною", "Karakter mana yang memegang aset terpilih, dan dengan bagian apa", "Nhân vật nào cầm tài nguyên đã chọn, và bằng mảnh nào", "Aling karakter ang may hawak ng napiling asset, at gamit ang aling piyesa", "أي شخصية تمسك العنصر المختار، وبأي قطعة", "चुना एसेट कौन सा किरदार पकड़ता है, और किस टुकड़े से", "選んだアセットをどのキャラクターがどのパーツで持つか", "고른 에셋을 어느 캐릭터가 어느 조각으로 드는지", "哪个角色用哪个部件拿着选中的素材"], "Off: the hand covers it. On: it is drawn over the hand": ["Apagado: la mano lo tapa. Encendido: se dibuja sobre la mano", "Κλειστό: το χέρι το καλύπτει. Ανοιχτό: σχεδιάζεται πάνω από το χέρι", "Выкл.: рука закрывает его. Вкл.: он рисуется поверх руки", "Desligado: a mão cobre. Ligado: é desenhado sobre a mão", "Désactivé : la main le cache. Activé : il est dessiné par-dessus la main", "Aus: die Hand verdeckt es. An: es wird über der Hand gezeichnet", "Spento: la mano lo copre. Acceso: è disegnato sopra la mano", "Kapalı: el onu örter. Açık: elin üstüne çizilir", "Wył.: dłoń go zasłania. Wł.: rysowany jest na dłoni", "Вимк.: рука закриває його. Увімк.: він малюється поверх руки", "Mati: tangan menutupinya. Nyala: digambar di atas tangan", "Tắt: bàn tay che nó. Bật: nó được vẽ đè lên bàn tay", "Off: tinatakpan ito ng kamay. On: iginuguhit ito sa ibabaw ng kamay", "إيقاف: اليد تغطيه. تشغيل: يُرسم فوق اليد", "बंद: हाथ इसे ढकता है। चालू: यह हाथ के ऊपर बनता है", "オフ：手がそれを隠す。オン：手の上に描かれる", "끄기: 손이 가려요. 켜기: 손 위에 그려져요", "关：手挡住它。开：它画在手上面"], "The picked asset stays in that hand on this frame and the frames after it": ["El recurso elegido se queda en esa mano en este fotograma y los siguientes", "Το επιλεγμένο στοιχείο μένει σε αυτό το χέρι σε αυτό και στα επόμενα καρέ", "Выбранный ассет остаётся в этой руке на этом кадре и следующих", "O recurso escolhido fica nessa mão neste quadro e nos seguintes", "L'élément choisi reste dans cette main sur cette image et les suivantes", "Das gewählte Asset bleibt auf diesem und den folgenden Bildern in dieser Hand", "La risorsa scelta resta in quella mano in questo fotogramma e nei successivi", "Seçili öğe bu karede ve sonrakilerde o elde kalır", "Wybrany zasób zostaje w tej dłoni w tej klatce i następnych", "Вибраний асет лишається в цій руці на цьому кадрі й наступних", "Aset terpilih tetap di tangan itu di frame ini dan sesudahnya", "Tài nguyên đã chọn ở trong bàn tay đó ở khung này và các khung sau", "Nananatili ang napiling asset sa kamay na iyon sa frame na ito at sa mga kasunod", "يبقى العنصر المختار في تلك اليد في هذا الإطار وما بعده", "चुना एसेट इस फ़्रेम और आगे के फ़्रेमों में उसी हाथ में रहता है", "選んだアセットはこのフレームとその後のフレームでその手に残る", "고른 에셋이 이 프레임과 다음 프레임들에서 그 손에 있어요", "选中的素材在这一帧和之后的帧都留在那只手里"], "It stops being held, on this frame and the frames after it": ["Deja de sostenerse en este fotograma y los siguientes", "Σταματά να κρατιέται σε αυτό και στα επόμενα καρέ", "Его перестают держать на этом кадре и следующих", "Deixa de ser segurado neste quadro e nos seguintes", "Il n'est plus tenu sur cette image et les suivantes", "Es wird auf diesem und den folgenden Bildern nicht mehr gehalten", "Smette di essere tenuto in questo fotogramma e nei successivi", "Bu karede ve sonrakilerde artık tutulmaz", "Przestaje być trzymany w tej klatce i następnych", "Його перестають тримати на цьому кадрі й наступних", "Berhenti dipegang di frame ini dan sesudahnya", "Nó không còn được cầm ở khung này và các khung sau", "Hindi na ito hawak sa frame na ito at sa mga kasunod", "يتوقف الإمساك به في هذا الإطار وما بعده", "इस फ़्रेम और आगे के फ़्रेमों में इसे पकड़ना बंद", "このフレームとその後のフレームで持つのをやめる", "이 프레임과 다음 프레임들에서 더 이상 들지 않아요", "在这一帧和之后的帧不再拿着它"]}); /* v13.52 ✋ Hold it */
       Object.assign(I18N_T, {"Hide this bone on this frame": ["Ocultar este hueso en este fotograma", "Απόκρυψη αυτού του οστού σε αυτό το καρέ", "Скрыть эту кость на этом кадре", "Esconder este osso neste quadro", "Cacher cet os sur cette image", "Diesen Knochen auf diesem Bild ausblenden", "Nascondi questo osso in questo fotogramma", "Bu kemiği bu karede gizle", "Ukryj tę kość w tej klatce", "Сховати цю кістку на цьому кадрі", "Sembunyikan tulang ini di bingkai ini", "Ẩn xương này ở khung này", "Itago ang butong ito sa frame na ito", "إخفاء هذه العظمة في هذا الإطار", "इस फ़्रेम पर यह हड्डी छिपाएँ", "このフレームでこの骨を隠す", "이 프레임에서 이 뼈 숨기기", "在这一帧隐藏这根骨头"], "Show this bone on this frame": ["Mostrar este hueso en este fotograma", "Εμφάνιση αυτού του οστού σε αυτό το καρέ", "Показать эту кость на этом кадре", "Mostrar este osso neste quadro", "Montrer cet os sur cette image", "Diesen Knochen auf diesem Bild zeigen", "Mostra questo osso in questo fotogramma", "Bu kemiği bu karede göster", "Pokaż tę kość w tej klatce", "Показати цю кістку на цьому кадрі", "Tampilkan tulang ini di bingkai ini", "Hiện xương này ở khung này", "Ipakita ang butong ito sa frame na ito", "إظهار هذه العظمة في هذا الإطار", "इस फ़्रेम पर यह हड्डी दिखाएँ", "このフレームでこの骨を見せる", "이 프레임에서 이 뼈 보이기", "在这一帧显示这根骨头"]});
       Object.assign(I18N_T, {"Piece layers on this frame · top of the list is in front": ["Capas de piezas en este fotograma · lo de arriba va delante", "Στρώσεις κομματιών σε αυτό το καρέ · το πάνω είναι μπροστά", "Слои частей в этом кадре · верхняя впереди", "Camadas das peças neste quadro · o de cima fica à frente", "Calques des pièces sur cette image · le haut de la liste est devant", "Teil-Ebenen in diesem Bild · oben ist vorne", "Livelli dei pezzi in questo fotogramma · in alto è davanti", "Bu karedeki parça katmanları · listenin üstü öndedir", "Warstwy części w tej klatce · góra listy jest z przodu", "Шари частин у цьому кадрі · верхня попереду", "Lapisan bagian di bingkai ini · atas daftar ada di depan", "Lớp các mảnh ở khung này · trên cùng là ở trước", "Mga layer ng piraso sa frame na ito · ang nasa itaas ay nasa harap", "طبقات القطع في هذا الإطار · أعلى القائمة في الأمام", "इस फ़्रेम में टुकड़ों की परतें · सूची में ऊपर वाला आगे है", "このフレームのパーツのレイヤー · 上が手前", "이 프레임의 조각 레이어 · 목록 위쪽이 앞", "这一帧的部件图层 · 列表上方在前"], "Show this piece on this frame": ["Mostrar esta pieza en este fotograma", "Εμφάνιση αυτού του κομματιού σε αυτό το καρέ", "Показать эту часть в этом кадре", "Mostrar esta peça neste quadro", "Montrer cette pièce sur cette image", "Dieses Teil in diesem Bild zeigen", "Mostra questo pezzo in questo fotogramma", "Bu parçayı bu karede göster", "Pokaż tę część w tej klatce", "Показати цю частину в цьому кадрі", "Tampilkan bagian ini di bingkai ini", "Hiện mảnh này ở khung này", "Ipakita ang pirasong ito sa frame na ito", "إظهار هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा दिखाएँ", "このフレームでこのパーツを見せる", "이 프레임에서 이 조각 보이기", "在这一帧显示这个部件"], "Hide this piece on this frame": ["Ocultar esta pieza en este fotograma", "Απόκρυψη αυτού του κομματιού σε αυτό το καρέ", "Скрыть эту часть в этом кадре", "Esconder esta peça neste quadro", "Cacher cette pièce sur cette image", "Dieses Teil in diesem Bild ausblenden", "Nascondi questo pezzo in questo fotogramma", "Bu parçayı bu karede gizle", "Ukryj tę część w tej klatce", "Сховати цю частину в цьому кадрі", "Sembunyikan bagian ini di bingkai ini", "Ẩn mảnh này ở khung này", "Itago ang pirasong ito sa frame na ito", "إخفاء هذه القطعة في هذا الإطار", "इस फ़्रेम में यह टुकड़ा छिपाएँ", "このフレームでこのパーツを隠す", "이 프레임에서 이 조각 숨기기", "在这一帧隐藏这个部件"], "Tap a piece to pick it, then move it with the buttons.": ["Toca una pieza para elegirla y muévela con los botones.", "Πάτησε ένα κομμάτι για να το διαλέξεις και μετακίνησέ το με τα κουμπιά.", "Нажми на часть, чтобы выбрать её, и двигай кнопками.", "Toque numa peça para escolhê-la e mova com os botões.", "Touche une pièce pour la choisir, puis déplace-la avec les boutons.", "Tippe ein Teil an, um es zu wählen, und bewege es mit den Knöpfen.", "Tocca un pezzo per sceglierlo, poi spostalo con i pulsanti.", "Seçmek için bir parçaya dokun, sonra düğmelerle taşı.", "Dotknij części, aby ją wybrać, i przesuń ją przyciskami.", "Торкнися частини, щоб вибрати її, і рухай кнопками.", "Ketuk bagian untuk memilihnya, lalu pindahkan dengan tombol.", "Chạm vào một mảnh để chọn, rồi dời nó bằng các nút.", "I-tap ang piraso para piliin, saka ilipat gamit ang mga button.", "انقر على قطعة لاختيارها ثم حرّكها بالأزرار.", "किसी टुकड़े को चुनने के लिए टैप करें, फिर बटनों से खिसकाएँ।", "パーツをタップして選び、ボタンで動かしてね。", "조각을 눌러 고른 다음 버튼으로 옮기세요.", "点一个部件选中它，再用按钮移动。"], "Forget this frame's order and hidden pieces, and stack them the way Rigs has them": ["Olvidar el orden y las piezas ocultas de este fotograma y apilarlas como en Esqueletos", "Ξέχασε τη σειρά και τα κρυμμένα κομμάτια αυτού του καρέ και στοίβαξέ τα όπως στους Σκελετούς", "Забыть порядок и скрытые части этого кадра и сложить их как в Скелетах", "Esquecer a ordem e as peças escondidas deste quadro e empilhá-las como nos Esqueletos", "Oublier l'ordre et les pièces cachées de cette image et les empiler comme dans Squelettes", "Reihenfolge und ausgeblendete Teile dieses Bildes vergessen und wie in Rigs stapeln", "Dimentica l'ordine e i pezzi nascosti di questo fotogramma e impilali come in Rig", "Bu karenin sırasını ve gizli parçalarını unut, Rigs'teki gibi diz", "Zapomnij kolejność i ukryte części tej klatki i ułóż je jak w Szkieletach", "Забути порядок і сховані частини цього кадру й скласти їх як у Скелетах", "Lupakan urutan dan bagian tersembunyi di bingkai ini, susun seperti di Rig", "Bỏ thứ tự và các mảnh bị ẩn của khung này, xếp như trong Khung xương", "Kalimutan ang ayos at nakatagong piraso ng frame na ito at isalansan gaya ng sa Rigs", "تجاهل ترتيب هذا الإطار وقطعه المخفية ورتّبها كما في الهياكل", "इस फ़्रेम का क्रम और छिपे टुकड़े भूलकर रिग्स जैसा रखें", "このフレームの順番と隠したパーツをやめて、リグと同じにする", "이 프레임의 순서와 숨긴 조각을 지우고 리그처럼 쌓기", "忘掉这一帧的顺序和隐藏的部件，按骨骼中的方式叠放"], "This character has no pieces yet.": ["Este personaje todavía no tiene piezas.", "Αυτός ο χαρακτήρας δεν έχει ακόμα κομμάτια.", "У этого персонажа пока нет частей.", "Este personagem ainda não tem peças.", "Ce personnage n'a pas encore de pièces.", "Diese Figur hat noch keine Teile.", "Questo personaggio non ha ancora pezzi.", "Bu karakterin henüz parçası yok.", "Ta postać nie ma jeszcze części.", "Цей персонаж ще не має частин.", "Karakter ini belum punya bagian.", "Nhân vật này chưa có mảnh nào.", "Wala pang piraso ang karakter na ito.", "ليس لهذه الشخصية قطع بعد.", "इस किरदार में अभी कोई टुकड़ा नहीं है।", "このキャラにはまだパーツがありません。", "이 캐릭터에는 아직 조각이 없어요.", "这个角色还没有部件。"]}); /* 📘 Piece layers in Edit video (v9.91) */
       Object.assign(I18N_T, {"Delete ALL progress": ["Borrar TODO el progreso", "Διαγραφή ΟΛΗΣ της προόδου", "Удалить ВЕСЬ прогресс", "Apagar TODO o progresso", "Effacer TOUTE la progression", "GESAMTEN Fortschritt löschen", "Elimina TUTTI i progressi", "TÜM ilerlemeyi sil", "Usuń CAŁY postęp", "Видалити ВЕСЬ прогрес", "Hapus SEMUA kemajuan", "Xóa TOÀN BỘ tiến trình", "Burahin ang LAHAT ng progreso", "حذف كل التقدم", "सारी प्रगति मिटाएँ", "すべての進み具合を消す", "모든 진행 상황 삭제", "删除全部进度"], "Deletes everything the studio saved in this browser: the project, all videos, assets, characters, files, blocks, extensions, energy, your username and settings. The studio then starts over like the very first time. This can't be undone, so use Export project or the Zipper first if you want to keep anything.": ["Borra todo lo que el estudio guardó en este navegador: el proyecto, todos los videos, recursos, personajes, archivos, bloques, extensiones, energía, tu nombre de usuario y los ajustes. Luego el estudio empieza de nuevo como la primera vez. No se puede deshacer, así que usa Exportar proyecto o el Zipper antes si quieres guardar algo.", "Διαγράφει ό,τι έχει αποθηκεύσει το στούντιο σε αυτόν τον περιηγητή: το έργο, όλα τα βίντεο, στοιχεία, χαρακτήρες, αρχεία, μπλοκ, επεκτάσεις, ενέργεια, το όνομα χρήστη και τις ρυθμίσεις. Μετά το στούντιο ξεκινά από την αρχή σαν την πρώτη φορά. Δεν αναιρείται, οπότε χρησιμοποίησε πρώτα Εξαγωγή έργου ή το Zipper αν θέλεις να κρατήσεις κάτι.", "Удаляет всё, что студия сохранила в этом браузере: проект, все видео, ассеты, персонажей, файлы, блоки, расширения, энергию, имя пользователя и настройки. Потом студия начинается заново, как в первый раз. Это нельзя отменить, поэтому сначала используй Экспорт проекта или Zipper, если хочешь что-то сохранить.", "Apaga tudo o que o estúdio guardou neste navegador: o projeto, todos os vídeos, recursos, personagens, arquivos, blocos, extensões, energia, seu nome de usuário e as configurações. Depois o estúdio começa de novo como na primeira vez. Não dá para desfazer, então use Exportar projeto ou o Zipper antes se quiser guardar algo.", "Efface tout ce que le studio a enregistré dans ce navigateur : le projet, toutes les vidéos, ressources, personnages, fichiers, blocs, extensions, l'énergie, ton nom d'utilisateur et les réglages. Le studio recommence ensuite comme la toute première fois. C'est définitif, alors utilise Exporter le projet ou le Zipper avant si tu veux garder quelque chose.", "Löscht alles, was das Studio in diesem Browser gespeichert hat: das Projekt, alle Videos, Assets, Figuren, Dateien, Blöcke, Erweiterungen, Energie, deinen Benutzernamen und die Einstellungen. Danach fängt das Studio wie beim allerersten Mal neu an. Das lässt sich nicht rückgängig machen, also nutze vorher Projekt exportieren oder den Zipper, wenn du etwas behalten willst.", "Elimina tutto ciò che lo studio ha salvato in questo browser: il progetto, tutti i video, risorse, personaggi, file, blocchi, estensioni, energia, il tuo nome utente e le impostazioni. Poi lo studio ricomincia come la prima volta. Non si può annullare, quindi usa prima Esporta progetto o lo Zipper se vuoi tenere qualcosa.", "Stüdyonun bu tarayıcıda kaydettiği her şeyi siler: proje, tüm videolar, varlıklar, karakterler, dosyalar, bloklar, eklentiler, enerji, kullanıcı adın ve ayarlar. Sonra stüdyo ilk seferdeki gibi baştan başlar. Geri alınamaz, bir şey saklamak istiyorsan önce Projeyi dışa aktar'ı veya Zipper'ı kullan.", "Usuwa wszystko, co studio zapisało w tej przeglądarce: projekt, wszystkie filmy, zasoby, postacie, pliki, bloki, rozszerzenia, energię, nazwę użytkownika i ustawienia. Potem studio zaczyna od nowa jak za pierwszym razem. Nie da się tego cofnąć, więc najpierw użyj Eksportu projektu lub Zippera, jeśli chcesz coś zachować.", "Видаляє все, що студія зберегла в цьому браузері: проєкт, усі відео, ресурси, персонажів, файли, блоки, розширення, енергію, ім'я користувача й налаштування. Потім студія починається заново, як уперше. Це не можна скасувати, тож спершу скористайся Експортом проєкту або Zipper, якщо хочеш щось зберегти.", "Menghapus semua yang disimpan studio di browser ini: proyek, semua video, aset, karakter, file, blok, ekstensi, energi, nama pengguna, dan pengaturan. Lalu studio mulai lagi seperti pertama kali. Ini tidak bisa dibatalkan, jadi pakai Ekspor proyek atau Zipper dulu kalau ingin menyimpan sesuatu.", "Xóa mọi thứ studio đã lưu trong trình duyệt này: dự án, tất cả video, tài nguyên, nhân vật, tệp, khối, tiện ích mở rộng, năng lượng, tên người dùng và cài đặt. Sau đó studio bắt đầu lại như lần đầu tiên. Không thể hoàn tác, nên hãy dùng Xuất dự án hoặc Zipper trước nếu muốn giữ lại gì đó.", "Binubura ang lahat ng na-save ng studio sa browser na ito: ang proyekto, lahat ng video, asset, karakter, file, block, extension, enerhiya, username mo at mga setting. Pagkatapos ay magsisimula ulit ang studio na parang unang beses. Hindi na ito maibabalik, kaya gamitin muna ang I-export ang proyekto o ang Zipper kung may gusto kang itago.", "يحذف كل ما حفظه الاستوديو في هذا المتصفح: المشروع وكل الفيديوهات والأصول والشخصيات والملفات والكتل والإضافات والطاقة واسم المستخدم والإعدادات. ثم يبدأ الاستوديو من جديد كأول مرة. لا يمكن التراجع عن ذلك، لذا استخدم تصدير المشروع أو Zipper أولًا إن أردت الاحتفاظ بشيء.", "स्टूडियो ने इस ब्राउज़र में जो कुछ भी सहेजा है सब मिटा देता है: प्रोजेक्ट, सारे वीडियो, एसेट, किरदार, फ़ाइलें, ब्लॉक, एक्सटेंशन, ऊर्जा, आपका यूज़रनेम और सेटिंग्स। फिर स्टूडियो पहली बार की तरह नए सिरे से शुरू होता है। इसे वापस नहीं किया जा सकता, इसलिए कुछ रखना हो तो पहले प्रोजेक्ट एक्सपोर्ट या Zipper इस्तेमाल करें।", "スタジオがこのブラウザに保存したものをすべて消します：プロジェクト、すべての動画、素材、キャラクター、ファイル、ブロック、拡張機能、エネルギー、ユーザー名、設定。そのあとスタジオは初めてのときのように最初から始まります。元に戻せないので、残したいものがあれば先にプロジェクトの書き出しかZipperを使ってください。", "스튜디오가 이 브라우저에 저장한 모든 것을 지웁니다: 프로젝트, 모든 영상, 에셋, 캐릭터, 파일, 블록, 확장 기능, 에너지, 사용자 이름과 설정. 그런 다음 스튜디오가 처음처럼 다시 시작됩니다. 되돌릴 수 없으니 남기고 싶은 것이 있으면 먼저 프로젝트 내보내기나 Zipper를 사용하세요.", "删除工作室在此浏览器中保存的一切：项目、所有视频、素材、角色、文件、积木、扩展、能量、你的用户名和设置。然后工作室会像第一次那样重新开始。此操作无法撤销，如果想保留什么，请先使用导出项目或 Zipper。"], "Type DELETE to be sure:": ["Escribe DELETE para estar seguro:", "Γράψε DELETE για σιγουριά:", "Напиши DELETE, чтобы подтвердить:", "Digite DELETE para ter certeza:", "Tape DELETE pour confirmer :", "Tippe DELETE zur Sicherheit:", "Scrivi DELETE per conferma:", "Emin olmak için DELETE yaz:", "Wpisz DELETE, aby potwierdzić:", "Напиши DELETE, щоб підтвердити:", "Ketik DELETE untuk memastikan:", "Gõ DELETE để chắc chắn:", "I-type ang DELETE para sigurado:", "اكتب DELETE للتأكيد:", "पक्का करने के लिए DELETE लिखें:", "確認のため DELETE と入力:", "확인하려면 DELETE를 입력하세요:", "输入 DELETE 以确认："], "Delete everything": ["Borrar todo", "Διαγραφή όλων", "Удалить всё", "Apagar tudo", "Tout effacer", "Alles löschen", "Elimina tutto", "Her şeyi sil", "Usuń wszystko", "Видалити все", "Hapus semua", "Xóa tất cả", "Burahin lahat", "حذف كل شيء", "सब मिटाएँ", "すべて消す", "모두 삭제", "全部删除"], "Deleting everything…": ["Borrando todo…", "Διαγραφή όλων…", "Удаляю всё…", "Apagando tudo…", "Effacement de tout…", "Alles wird gelöscht…", "Elimino tutto…", "Her şey siliniyor…", "Usuwam wszystko…", "Видаляю все…", "Menghapus semua…", "Đang xóa tất cả…", "Binubura lahat…", "جارٍ حذف كل شيء…", "सब मिटाया जा रहा है…", "すべて消しています…", "모두 삭제하는 중…", "正在全部删除…"]});
