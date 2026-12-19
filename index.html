@@ -1341,7 +1341,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.50</div>
+      <div id="studiover">Version 13.51</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -40553,6 +40553,27 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
         /* files: everything picked at once; the model file is the .obj / .glb / .gltf, the rest are found by name */
         const base = (n) => String(n).split(/[\\/]/).pop().toLowerCase();
+        /* v13.51 (Flamey: "if a mtl gets loaded, it will automatically paint it the way it should be"): an .mtl (and
+           its pictures) loaded on its own while an .obj is open is added to that model's files and the model opens again
+           with its colours; its turn, paint and drawings stay, and the kept files are updated */
+        async function m3OpenAny(files) {
+          files = [...files];
+          const isModel = (f) => /\.(obj|glb|gltf)$/i.test(f.name);
+          if (!files.some(isModel) && M3.obj && M3.files && M3.files.some((f) => /\.obj$/i.test(f.name)) && files.some((f) => /\.(mtl|png|jpe?g|webp|bmp|tga)$/i.test(f.name))) {
+            const names = new Set(files.map((f) => base(f.name))),
+              merged = M3.files.filter((f) => !names.has(base(f.name))).concat(files);
+            if (M3.fid) {
+              try { m3PaintSave(); } catch (e) {}
+              try { m3Rot(true); } catch (e) {}
+              try { m3DrawSave(true); } catch (e) {}
+              await idbSet("m3:" + M3.fid, merged.map((f) => ({ n: f.name, t: f.type || m3Mime(f.name), b: new Blob([f], { type: f.type || "" }) }))).catch(() => {});
+            }
+            const a = M3.fid && assets.find((x) => x.m3 === M3.fid);
+            await m3Open(merged, M3.fid ? a || { m3: M3.fid, draft: true } : undefined);
+            return;
+          }
+          return m3Open(files);
+        }
         async function m3Open(files, re) {
           files = [...files];
           const model = files.find((f) => /\.(glb|gltf)$/i.test(f.name)) || files.find((f) => /\.obj$/i.test(f.name));
@@ -40955,14 +40976,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         /* wiring */
         $("m3pick").addEventListener("click", () => $("m3file").click());
         $("m3file").addEventListener("change", (e) => {
-          if (e.target.files.length) m3Open(e.target.files);
+          if (e.target.files.length) m3OpenAny(e.target.files);
           e.target.value = "";
         });
         const wrap = $("m3wrap");
         wrap.addEventListener("dragover", (e) => e.preventDefault());
         wrap.addEventListener("drop", (e) => {
           e.preventDefault();
-          if (e.dataTransfer && e.dataTransfer.files.length) m3Open(e.dataTransfer.files);
+          if (e.dataTransfer && e.dataTransfer.files.length) m3OpenAny(e.dataTransfer.files);
         });
         $("m3views").addEventListener("click", (e) => {
           const b = e.target.closest("button[data-v]");
