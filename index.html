@@ -1345,7 +1345,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.62</div>
+      <div id="studiover">Version 13.63</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -41151,6 +41151,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           tl = document.getElementById("cells") && document.getElementById("cells").closest(".pn");
         if (cv) edCols(document.querySelector(".v-edit"), (k) => k.classList.contains("tools") || k.id === "cpp" || k === cv || k === tl, document.getElementById("chpanel"));
         edCols(document.querySelector(".v-camera"), (k) => !k.classList.contains("pn"));
+        /* v13.63 (Flamey: "i have to scroll up to see my character"): Rigs too: left = the bar, the character and its
+           piece buttons; right = every panel (Editor, Poses, Animate, Settings, Piece layers…) in its own scroll */
+        edCols(document.querySelector(".v-rigs"), (k) => !k.classList.contains("pn"));
         const st = document.createElement("style");
         st.textContent =
           ".edcols{display:block}" +
@@ -41162,6 +41165,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           ".edR{flex:0 0 clamp(320px,32%,480px);position:sticky;top:6px;max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain;padding-right:4px}" +
           ".edR>.pn:first-child{margin-top:0}" +
           ".v-camera .edR canvas#camp{width:100%}" +
+          "body .v-rigs .rgscr{width:fit-content;max-width:100%;margin:0 auto 8px}" +
+          "body .v-rigs .rgstage{flex:0 1 auto;width:min(calc(100vw - 120px),calc(max(240px,100vh - 170px) * 4 / 3))}" +
           "}";
         document.head.appendChild(st);
       })();

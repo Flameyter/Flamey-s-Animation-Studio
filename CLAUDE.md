@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.62"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.63"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -273,3 +273,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Dot ratio (v13.60, Flamey: "in rigs, can we pick a dot's ratio?"): Rigs › picked bone › Dot ratio (width : height) (`#rgbratio`, boxes `#rgbrw` / `#rgbrh`, 1–20, greyed out unless the picked bone is a dot) stores `e.rw` / `e.rh` on the dot (both dropped again at 1 : 1). `rgDotK` / `rgDotOval`: the longer side is the dot's size `e.w`; `rgDrawFig` draws it as an ellipse turned with the bone (`g.a`), the Zipper's piece pictures too. Picking and joining still use the round size. `rgKey` includes the fields, so Edit video redraws by itself. Words in `I18N_T`.
 - No outline (v13.61, Flamey: "can dots have outlines turned off?"): Rigs › picked bone › ☐ No outline (`#rgbnol`, next to Dot ratio) sets `e.nol` on the bone (dot, line or ellipse); `rgDrawFig` then skips its dark outline. Saved in the character, in `rgKey`, so Edit video redraws. Bones that can't be dragged were already there: Rigs › ⚙ Settings › Make selected bone non-draggable? (`e.lock`). Words in `I18N_T`.
 - v13.62 (Flamey: "my dot is tilted"): an oval dot was turned by its bone's whole angle (`g.a`), so a dot hanging on a slanted bone came out tilted in Rigs. `rgSkel` now gives every bone `db` = how far it is turned from its Rigs pose (root turn + each bend down the chain); oval dots draw at `db` + their own Dot tilt (`#rgbdt`, -90°…90°, `e.dt`), so they stand straight in Rigs and turn only when the character bends on a frame. Words in `I18N_T`.
+- Rigs layout (v13.63, Flamey: "i have to scroll up to see my character. pls make the panel like edit video"): `edCols(.v-rigs, not .pn)`: left = the bar + stage (`.rgscr`), tip, piece buttons, looks; right = every `.pn` (Editor, Poses, Animate, Settings, Piece layers, …) sticky with its own scroll from 1000 px wide. `#rgc` is `min(100%, (100vh - 170px) × 4/3)` wide so the whole character shows.
