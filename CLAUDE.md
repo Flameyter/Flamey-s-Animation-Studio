@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.65"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.66"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -276,3 +276,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Rigs layout (v13.63, Flamey: "i have to scroll up to see my character. pls make the panel like edit video"): `edCols(.v-rigs, not .pn)`: left = the bar + stage (`.rgscr`), tip, piece buttons, looks; right = every `.pn` (Editor, Poses, Animate, Settings, Piece layers, …) sticky with its own scroll from 1000 px wide. `#rgc` is `min(100%, (100vh - 170px) × 4/3)` wide so the whole character shows.
 - Dark canvas in Rigs (v13.64, Flamey asked): 🌙 / ☀ button `#rgdark` next to Rigs' undo / redo toggles class `rgdark` on `#rgc` (background #26263a, the ground line turns light in `rgRender`), kept in localStorage `oss_rgdark`. Only the Rigs canvas; pictures and videos are not affected. Words in `I18N_T`.
 - Un-stamped projects (v13.65, Flamey: "let us see un-stamped projects" on Upload by link): 🖼 Shared projects and 🌍 Public projects each have ☐ Also show un-stamped ones (`#psall`, `#puball`). Ticked, `ghList(label, all, pre)` also lists OPEN issues with the right title (`🎨 Project:` / `PUB_PRE`) that don't have Flamey's label yet (newest 300 open issues; closed un-labelled ones stay hidden, as Flamey closing one = turned down), newest first; their cards say ⏳ Not stamped by Flamey yet: open it at your own risk (`i._unst`, in `ghCard`). Words in `I18N_T`.
+- 🔗 Match the bone it's joined to (v13.66, Flamey: "make a line match with the one next/connected to it"; he picked the look, not the angle): Rigs › Picked bone `#rgbmatch` (message `#rgbmsay`) copies colour, outline (`nol`) and, from a bone of the same kind (line / dot), thickness `w`. Source = the bone it hangs on if the same kind, else the first same-kind bone hanging on it, else whichever is joined (colour and outline only). Words in `I18N_T`.
