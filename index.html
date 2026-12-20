@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.75</div>
+      <div id="studiover">Version 13.76</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -23502,14 +23502,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return rgm("Piece removed.");
         }
         if (!rgSel || !rgIsFree(rig, rgSel)) return rgm("Tap one of your own bones first (the preset body can be hidden in Editor).");
-        const G = rgSkel(rig, rig.pose), gone = new Set([rgSel]);
-        let ch = true;
-        while (ch) {
-          ch = false;
-          rig.extra.forEach((x) => {
-            if (!x.art && !gone.has(x.id) && gone.has(x.p)) (gone.add(x.id), (ch = true));
-          });
-        }
+        /* v13.76 (Flamey: deleting the useless part also deleted the arm): only the picked bone goes; bones hanging on
+           it stay where they are, now hanging on what it hung on (or the middle) */
+        const G = rgSkel(rig, rig.pose), gone = new Set([rgSel]), dead = rig.extra.find((x) => x.id === rgSel),
+          up = dead && dead.p && rig.extra.some((x) => x.id === dead.p && !x.art) ? dead.p : "torso";
+        rig.extra.forEach((x) => {
+          if (x.art || x.p !== rgSel || !G[x.id]) return;
+          rgPlace(rig, x, G, G[x.id].x, G[x.id].y, G[x.id].a - ((rig.pose.a && rig.pose.a[x.id]) || 0), up);
+        });
         rgPiecesOf(rig).forEach((e) => {
           if (!gone.has(e.p)) return;
           const g = G[e.id], d = rgDirV(g.a), b = rgNearBone(rig, G, g.x + (d[0] * e.len) / 2, g.y + (d[1] * e.len) / 2, gone);
@@ -23519,7 +23519,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         rgSel = null;
         dirty = true;
         rgPartsUi();
-        rgm("Bone deleted. Its pieces now follow the closest bone.");
+        rgm("Bone deleted. Bones on it stay where they are; its pieces now follow the closest bone.");
       };
       $("rgbname").oninput = () => {
         const rig = rg(), e = rig.extra.find((x) => x.id === rgSel && !x.art);
