@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.71</div>
+      <div id="studiover">Version 13.72</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -23583,11 +23583,15 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         e.color = src.color;
         if (src.nol) e.nol = true;
         else delete e.nol;
+        /* v13.72 (Flamey: "lines can't match with dots"): a line and a dot match thickness too; a line is as thick as
+           the dot is across (an oval dot: its narrow side), so the joint looks like one piece */
+        const nar = (x) => (x.shape === "dot" && rgDotOval(x) ? Math.min(...rgDotK(x)) : 1);
         if (src.shape === e.shape) e.w = src.w;
+        else e.w = Math.max(1, Math.round(((+src.w || 6) * nar(src) / nar(e)) * 100) / 100);
         dirty = true;
         rgBonesUi();
         $("rgbcol").value = /^#[0-9a-f]{6}$/i.test(e.color || "") ? e.color : $("rgbcol").value;
-        $("rgbmsay").textContent = "✔ Matched " + rgBoneName(rig, src.id) + (src.shape === e.shape ? "" : " (colour and outline only)");
+        $("rgbmsay").textContent = "✔ Matched " + rgBoneName(rig, src.id) + "";
       };
       $("rgbcol").oninput = () => {
         const rig = rg(), e = rig.extra.find((x) => x.id === rgSel && !x.art);
