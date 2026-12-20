@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.76"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.77"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -287,3 +287,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - 🔩 Unturnable joint (v13.74, Flamey: "add to settings: make joint unturnable? [grey check]"): Rigs › ⚙ Settings › Make selected joint unturnable? (`#rgnoturn`, `.rglock` grey check that turns green, message `#rgnoturnmsg`, in `rgLockUi`; core, not Rigs +) sets `e.nt` on the bone. Dragging it in Rigs (Editor closed) or Edit video never changes its angle (`pose.a`); a ✥ moveable joint still moves the character and a ↔ stretchable one still stretches. Editor still edits the bone itself. Words in `I18N_T`.
 - v13.75 (Flamey: "it says dot 1 hangs on nothing. i want it seperated from the arm, but the dot is connected to the legs"): tapping the joint itself with ✂ Disconnect picked the dot, which hangs on nothing. Now when the tapped bone hangs on nothing but has bones hanging on it, Disconnect asks which one to cut (`rgConn.hub`, names them) and the next tap only hits those (`rgConnHit` skip); that one is cut off and the rest stay on the dot.
 - v13.76 (Flamey: "when i seperate it and delete the useless part, both the arm and useless part get deleted"): Rigs › Bones › 🗑 Delete took every bone hanging on the picked one with it. Now only the picked bone goes; the bones hanging on it stay exactly where they are and hang on what it hung on (or the middle) (`rgPlace`); its picture pieces still go to the closest bone.
+- Shared dot colour (v13.77, Flamey: "make a character share dot color automatically"): Rigs › Picked bone › ☐ All dots share one color (`#rgbdsh`, next to the colour box) sets `rig.dsh` = the shared colour (taken from the picked dot, else the first dot): every dot of the character gets it, changing any dot's colour changes them all (`rgDotShare`), new dots start with it (`rgAddDot`). Lines keep their own colours. Unticked = dots have their own colours again (they keep the shared one until changed). Words in `I18N_T`.
