@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.72</div>
+      <div id="studiover">Version 13.73</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -20541,7 +20541,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       const rg = () => RIGS[ri];
       let rgSheetSet = () => {};
       let rgMoved = false;
-      let rgKeepLast = null, rgKeepStart = false, rgKeepA = null;
+      let rgKeepLast = null, rgKeepStart = false, rgKeepA = null, rgFreeStart = false;
       let PACKS = [];
       let RG_KEEP = false;
       try { RG_KEEP = localStorage.getItem("oss_rgkeep") === "1"; } catch (e) {}
@@ -21578,14 +21578,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (!b) return rgm("✂ Tap right on a bone or dot you drew.");
           if (b.p === "torso" || !(rig.extra || []).some((q) => q.id === b.p)) {
             rgConnSet(null);
-            return rgm("✂ " + b.name + " isn't connected to another bone.");
+            rgSel = b.id;
+            rgPartsUi();
+            return rgm("✂ " + b.name + " already hangs on nothing but the middle of the character" + (rig.blank && b.len > 0 && b.shape !== "dot" ? ". Open 🎛 Editor and drag its white start ring to pull it away." : "."));
           }
           const from = (rig.extra.find((q) => q.id === b.p) || {}).name;
           rgHangOn(rig, b, "torso");
           rgConnSet(null);
           rgSel = b.id;
           rgPartsUi();
-          return rgm("✂ " + b.name + " is disconnected from " + from + ". It stays put now and only moves with the whole character. Use 🔗 to connect it again.");
+          return rgm("✂ " + b.name + " is disconnected from " + from + ". It stays put now and only moves with the whole character" + (rig.blank && b.len > 0 && b.shape !== "dot" ? ". Open 🎛 Editor and drag its white start ring to pull it away" : "") + ". Use 🔗 to connect it again.");
         }
         if (rgConn) {
           e.preventDefault();
@@ -21706,6 +21708,20 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             if (d < 12 && d < bd) ((bd = d), (best = { id: q.id }), (rgKeepStart = true));
           });
         }
+        /* v13.73 (Flamey: "disconnect does nothing"): a line that hangs on nothing but the character's middle (a
+           disconnected arm, or a first bone) can be pulled away by its white start ring in Editor; the whole line
+           moves (same length and direction) and everything hanging on it comes along */
+        rgFreeStart = false;
+        if (!RG_KEEP && document.querySelector(".v-rigs").dataset.sh === "ed") {
+          const r0 = rg(), G0 = rgSkel(r0, r0.pose), f0 = r0.flip ? -1 : 1;
+          if (r0.blank)
+            (r0.extra || []).forEach((q) => {
+              if (q.art || (q.p && q.p !== "torso") || !(q.len > 0) || q.shape === "dot" || q.lock || !G0[q.id]) return;
+              const g0 = G0[q.id], sx = RG_CX + (g0.x + (r0.pose.dx || 0)) * RG_S * f0, sy = RG_CY + g0.y * RG_S, d = Math.hypot(p[0] - sx, p[1] - sy);
+              /* the picked line wins a tie (its start usually sits right on the joint it was cut from) */
+              if (d < 12 && (d < bd || (q.id === rgSel && d <= bd + 6))) ((bd = d), (best = { id: q.id }), (rgFreeStart = true));
+            });
+        }
         if (!best) return;
         if (best.id !== "root") {
           rgSel = best.id;
@@ -21789,6 +21805,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const G = rgSkel(rig, pose),
             g = G[eb.id],
             pa = (pose.a && pose.a[eb.id]) || 0;
+          if (rgFreeStart) {
+            rgPlace(rig, eb, G, rx, ry, g.a - pa);
+            rgMoved = true;
+            return;
+          }
           /* v13.04 (Flamey: "i want to edit the bone"): 📌 Move the joint only = the whole bone slides to where you
              drag (same length and direction) and every piece and bone hanging on it stays exactly where it is on the
              screen, so a joint can be put inside an arm picture without moving the arm. */
@@ -21884,6 +21905,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           rgDrag = null;
           rgKeepLast = null;
           rgKeepStart = false;
+          rgFreeStart = false;
           rgKeepA = null;
         }),
       );
