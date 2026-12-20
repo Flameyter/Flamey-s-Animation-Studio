@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.68"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.69"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -279,3 +279,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - 🔗 Match the bone it's joined to (v13.66, Flamey: "make a line match with the one next/connected to it"; he picked the look, not the angle): Rigs › Picked bone `#rgbmatch` (message `#rgbmsay`) copies colour, outline (`nol`) and, from a bone of the same kind (line / dot), thickness `w`. Source = the bone it hangs on if the same kind, else the first same-kind bone hanging on it, else whichever is joined (colour and outline only). Words in `I18N_T`.
 - Type an angle (v13.67, Flamey: "let me type an angle"): its own `<script>` right after the 3D asset loader script gives every angle slider (range -180…180, -90…90 or 0…360, found every 0.4 s so later ones too) a number box `.angbox` right after it. Typing sets the slider and fires its `input` (and `change` on Enter / leaving the box), so each slider's own code does the work; -180…180 and 0…360 wrap round, -90…90 stops at the ends; the box follows the slider and its disabled state (`r._angShow`). Keys typed in it don't reach the page shortcuts. Words in `I18N_T`.
 - Line angle (v13.68, Flamey: "let me type an angle", "meant for lines"): Rigs › Picked bone › Angle (`#rgbang`, number box, only for line bones) = where the line points on the stage, Scratch-style (0 up, 90 right, 180 down, -90 left; `rgLineAng` = the bone's `g.a`, mirrored when the character is flipped). Typing turns the bone's `rel` by the difference (`rgSetLineAng`), so bones hanging on it follow like an Editor drag; with 📌 Move the joint only, what hangs on it stays put (`rgKeepPlace`). The v13.67 `.angbox` boxes next to every angle slider stay.
+- Thickness number box (v13.69, Flamey: "add a number input for thickness"): Rigs › Picked bone › Thickness / size has a number box `#rgbwn` next to the slider `#rgbw`, kept in step both ways (`rgBonesUi`, both `oninput`s); typing allows 1–1000 (the slider only goes to 260 and then sits at its end). Words in `I18N_T`.
