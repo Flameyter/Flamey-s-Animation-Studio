@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 14.01"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 14.02"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -312,3 +312,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v13.99 (Flamey: "Add remove block"): Special FX `remove effect ID: () L: ()` (`spxdel`, right after `spxadd` in the tray) takes the shape with that ID off the frame the script is on (same frame / layer rules as add effect; empty L = the layer you're on); an ID that isn't there does nothing.
 - v14.00 (Flamey's screenshot: an empty Special FX tray): the Blocks page showed the Special FX, 🔥 and Text to Speech categories even without their extension (only their blocks were hidden), so the tray was empty. `blkUi` now hides any category with no block whose `show` passes, and `exToggle` runs `ptCatSync` for `specialfx` too, so the button appears as soon as it is added.
 - v14.01 (Flamey: "the orb is not there", he made it in Blocks): tapping a block in the workspace only ran Hitbox, Particles and Files command blocks (`tapCmd`), so a tapped Special FX block did nothing. `spfx` is in that list now: tapping `add effect` / `remove effect` runs it at once on the frame you are on and shows its message. Under a hat they still run while playing.
+- v14.02 (Flamey: "i typed 26, but it shows at 46", in Watch video with an intro): the frame was right (Watch video counts the intro's frames too, so video frame 26 is Watch's 46th with a 20-frame intro). Real bug found: while Watch video / an export joins intro + video + outro, `LAY` holds the intro's layers first, so Special FX's L 1 went onto the intro's blank layer. `spxLay(ln)` now counts L within the part the script runs in (`BK_PART`, `IO.flat`); empty L = that part's current layer.
