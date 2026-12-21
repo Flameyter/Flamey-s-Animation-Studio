@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.99</div>
+      <div id="studiover">Version 14.00</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -6934,7 +6934,7 @@
           exSlotsOf(x).forEach((sl) => exMakeSlot(sl, false));
         }
         exSave();
-        if (x.id === "particles" || x.id === "blocks" || x.id === "hitbox" || x.id === "files" || x.id === "tts") ptCatSync();
+        if (x.id === "particles" || x.id === "blocks" || x.id === "hitbox" || x.id === "files" || x.id === "tts" || x.id === "specialfx") ptCatSync();
         exAddonsRender();
         upgPaint();
         exUi();
@@ -10253,6 +10253,7 @@
           b.style.setProperty("--bk", BKCAT[c].c);
           b.append(mk("i", "", BKCAT[c].i), mk("span", "", BKCAT[c].n));
           if ((c === "particles" && !ptOn()) || (c === "hitbox" && !hbOn()) || (c === "files" && !flOn())) b.style.display = "none"; /* only with their extensions */
+          if (!Object.keys(BLK).some((k) => BLK[k].cat === c && (!BLK[k].show || BLK[k].show()))) b.style.display = "none"; /* v14.00: no blocks to show (extension not added) = no empty tray */
           b.onclick = () => {
             bkCat = bkCat === c ? "" : c;
             bkFlyUi();
