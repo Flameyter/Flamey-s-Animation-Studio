@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.82</div>
+      <div id="studiover">Version 13.83</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -4132,7 +4132,7 @@
           x.translate(it.x, it.y);
           x.rotate((it.r * Math.PI) / 180);
           x.imageSmoothingQuality = "high";
-          const src = (HD && HD.by.has(it) && hdLive(it, HD.by.get(it))) || (!(it.rig && it.pose) && vecFor(a, w, h, x)) || itemCv(it, a),
+          const src = (HD && HD.by.has(it) && hdLive(it, HD.by.get(it))) || (!(it.rig && it.pose) && vecFor(a, w, h, x, it)) || itemCv(it, a),
             kk = (src && src._k) || 1; /* a character drawn in a bigger box so stretched parts aren't cut off */
           const fa = it.flip && !it.rig; /* v12.98: a flipped asset (characters flip inside rgSnap) */
           if (fa && !hasQ(it)) x.scale(-1, 1);
@@ -22332,6 +22332,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         p.packs = PACKS.slice();
         p.apacks = assets.map((a) => (a.char ? null : a.pack || null)); /* v13.55 📦 assets in packs */
         p.alnames = assets.map((a) => (a.looks && a.lnm ? a.lnm.slice() : null)); /* v13.82 names of an asset's looks */
+        p.alsvg = assets.map((a) => (a.looks && a.looks.some((c) => c.svg) ? a.looks.map((c) => c.svg || null) : null)); /* v13.83 */
         return p;
       };
       const _loadR = load;
@@ -22351,6 +22352,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               a.looks.push(c);
             }
             a.cv = a.looks[0];
+            const sv = p.alsvg && p.alsvg[i]; /* v13.83 the looks' SVGs */
+            if (Array.isArray(sv) && sv.length === a.looks.length) a.looks.forEach((c, j) => typeof sv[j] === "string" && /<svg/i.test(sv[j]) && (c.svg = sv[j]));
             const nm = p.alnames && p.alnames[i];
             a.lnm = Array.isArray(nm) && nm.length === a.looks.length ? nm.slice() : undefined;
           }
@@ -24164,7 +24167,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         a._vs = { px, cv: c };
         return c;
       }
-      function vecFor(a, w, h, x) {
+      function vecFor(a, w, h, x, it) {
+        /* v13.83: an asset with looks whose look kept its SVG is drawn from that SVG (cached on the look) */
+        if (a && a.looks && a.looks.length > 1) {
+          const L = a.looks[((it && it.look) || 0) % a.looks.length];
+          if (!L || !L.svg) return null;
+          a = L;
+        }
         if (a && a.vsh && !a.svg && !(a.looks && a.looks.length > 1)) {
           let m = 1;
           try {
@@ -24192,6 +24201,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             f && (f.items || []).forEach((it) => {
               const a = assets[it.a];
               if (a && a.svg) ps.push(vecLoad(a, vecPx(iw(it, a), ih(it, a), m)));
+              const L = a && a.looks && a.looks.length > 1 && a.looks[(it.look || 0) % a.looks.length];
+              if (L && L.svg) ps.push(vecLoad(L, vecPx(iw(it, a), ih(it, a), m)));
             }),
           ),
         );
@@ -35584,12 +35595,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           u = typeof svgSharp === "function" ? svgSharp(svg, 1024) : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
         } else u = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([blob]));
         try {
-          return await new Promise((res, rej) => {
+          const q = await new Promise((res, rej) => {
             const q = new Image();
             q.onload = () => res(q);
             q.onerror = rej;
             q.src = u;
           });
+          if (svg && /<svg/i.test(svg)) q._svg = svg;
+          return q;
         } catch (e) {
           return null;
         } finally {
@@ -35602,6 +35615,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const looks = ims.map((q) => {
           const c = mk2(w, h), qw = q.width * k, qh = q.height * k;
           c.getContext("2d").drawImage(q, (w - qw) / 2, (h - qh) / 2, qw, qh);
+          if (q._svg) c.svg = pkLookSvg(q._svg, w, h, (w - qw) / 2, (h - qh) / 2, qw, qh);
           return c;
         });
         const a = { n: an || "Asset", cv: looks[0], w, h, looks, lnm: names.slice() };
@@ -35610,6 +35624,26 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (pk && !PACKS.includes(pk)) PACKS.push(pk);
         dirty = true;
         if (typeof lib === "function") lib();
+      }
+      /* v13.83 (Flamey: "make the looks keep their svg so they stay sharp"): a look's SVG placed in the look's
+         box exactly where its picture sits (an outer svg the size of the box, the drawing inside it) */
+      function pkLookSvg(txt, W, H, x, y, w, h) {
+        try {
+          const d = new DOMParser().parseFromString(txt, "image/svg+xml"), r = d.documentElement;
+          if (!r || r.nodeName.toLowerCase() !== "svg" || d.querySelector("parsererror")) return undefined;
+          if (!r.getAttribute("viewBox")) {
+            const n = (v) => parseFloat(v) || 0, rw = n(r.getAttribute("width")), rh = n(r.getAttribute("height"));
+            if (rw > 0 && rh > 0) r.setAttribute("viewBox", "0 0 " + rw + " " + rh);
+          }
+          const f = (v) => +v.toFixed(3);
+          r.setAttribute("x", f(x));
+          r.setAttribute("y", f(y));
+          r.setAttribute("width", f(w));
+          r.setAttribute("height", f(h));
+          return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">' + new XMLSerializer().serializeToString(r) + "</svg>";
+        } catch (e) {
+          return undefined;
+        }
       }
       const PK_FIRST = ["happy", "neutral", "normal", "default", "idle", "smile"];
       async function pkZipAssets(f, pk) {
@@ -35627,14 +35661,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           for (const [dir, g0] of groups) {
             const dirs = dir.split("/").filter(Boolean), last = (dirs[dirs.length - 1] || "").toLowerCase();
             /* the same name as .png and .svg = one picture (the .png) */
-            const byBase = new Map();
+            const byBase = new Map(), svgOf = new Map(); /* v13.83: the .svg is kept with the look so it stays sharp */
             g0.forEach((x) => {
               const b = x.name.split("/").pop().replace(/\.[a-z0-9]+$/i, ""), had = byBase.get(b);
+              if (/\.svg$/i.test(x.name)) svgOf.set(b, x);
               if (!had || (/\.svg$/i.test(had.name) && !/\.svg$/i.test(x.name))) byBase.set(b, x);
             });
             const g = [...byBase.values()];
             if (last === "assets" || g.length < 2) {
-              for (const x of g) {
+              for (const x0 of g) {
+                const x = svgOf.get(x0.name.split("/").pop().replace(/\.[a-z0-9]+$/i, "")) || x0;
                 const by = await x.bytes();
                 if (await pkAddPic(new Blob([by], { type: /\.svg$/i.test(x.name) ? "image/svg+xml" : "" }), x.name, pk || dirs.filter((d) => d.toLowerCase() !== "assets").pop() || "")) n++;
               }
@@ -35648,6 +35684,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             const looks = [];
             for (const [b, x] of byBase) {
               const im = await pkPicLoad(new Blob([await x.bytes()], { type: /\.svg$/i.test(x.name) ? "image/svg+xml" : "" }), x.name);
+              if (im && !im._svg && svgOf.has(b)) {
+                try {
+                  const t = new TextDecoder().decode(await svgOf.get(b).bytes());
+                  if (/<svg/i.test(t)) im._svg = t;
+                } catch (e) {}
+              }
               if (im) looks.push({ im, nm: (b.slice(pre.length) || b).replace(/^\d+\s+(?=\S)/, "").replace(/[-_]+/g, " ").trim() || b });
             }
             if (!looks.length) continue;
@@ -35867,9 +35909,11 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               let m = safe((a.lnm && a.lnm[j]) || "Look " + (j + 1)), q = 2;
               while (ln.has(m)) m = safe((a.lnm && a.lnm[j]) || "Look " + (j + 1)) + " " + q++;
               ln.add(m);
+              const fn = safe(pk) + "/assets/" + n + "/" + String(j + 1).padStart(2, "0") + " " + m;
+              if (c.svg) files.push({ name: fn + ".svg", data: enc.encode(c.svg) }); /* v13.83 */
               const u = c._u || (c._u = c.toDataURL()), bin = atob(u.split(",")[1]), by = new Uint8Array(bin.length);
               for (let t = 0; t < bin.length; t++) by[t] = bin.charCodeAt(t);
-              files.push({ name: safe(pk) + "/assets/" + n + "/" + String(j + 1).padStart(2, "0") + " " + m + ".png", data: by });
+              files.push({ name: fn + ".png", data: by });
             });
           } else if (a.svg) files.push({ name: safe(pk) + "/assets/" + n + ".svg", data: enc.encode(a.svg) });
           else {
