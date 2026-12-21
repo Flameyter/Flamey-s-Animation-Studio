@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 14.00</div>
+      <div id="studiover">Version 14.01</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -10134,7 +10134,7 @@
           bkSave();
           bkRender();
           /* a tapped Hitbox or Particles command block runs right away (so a hitbox can be deleted without playing) */
-          const tapCmd = tap && group.length === 1 && BLK[group[0].t] && BLK[group[0].t].shape === "cmd" && ["hitbox", "particles", "files"].includes(BLK[group[0].t].cat);
+          const tapCmd = tap && group.length === 1 && BLK[group[0].t] && BLK[group[0].t].shape === "cmd" && ["hitbox", "particles", "files", "spfx"].includes(BLK[group[0].t].cat);
           if (tap && (rep || tapCmd)) {
             const q = body.getBoundingClientRect();
             bkBubble(group[0], ev.clientX - q.left, ev.clientY - q.top + 14);
