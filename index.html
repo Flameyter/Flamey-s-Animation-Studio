@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.89</div>
+      <div id="studiover">Version 13.90</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -21063,6 +21063,22 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       /* inRigs: drawn on the Rigs stage (bones always show there). Everywhere else (Edit video, Watch, exports,
          thumbnails) bones are invisible as soon as the character has at least one piece, so only the skin shows;
          a character that is only bones still shows its bones, so it never disappears. */
+      /* colour helpers for rgDrawFig's same-colour darkening (v13.90) */
+      const RG_CK = {};
+      function rgColKey(c) {
+        if (RG_CK[c] != null) return RG_CK[c];
+        const x = (rgColKey.x = rgColKey.x || document.createElement("canvas").getContext("2d"));
+        x.fillStyle = "#000";
+        x.fillStyle = c || "#000";
+        return (RG_CK[c] = x.fillStyle);
+      }
+      function rgDarker(c, f) {
+        const k = rgColKey(c);
+        let r, g, b, a = 1;
+        if (k[0] === "#") [r, g, b] = [1, 3, 5].map((i) => parseInt(k.slice(i, i + 2), 16));
+        else [r, g, b, a = 1] = k.replace(/[^\d.,]/g, "").split(",").map(Number);
+        return "rgba(" + Math.round(r * f) + "," + Math.round(g * f) + "," + Math.round(b * f) + "," + a + ")";
+      }
       function rgDrawFig(x, rig, pose, inRigs) {
         const bonesOff = !inRigs && (rig.extra || []).some((e) => e.art && !e.face); /* v13.87: a face is not skin, so it doesn't hide the bones */
         const L = rig.look,
@@ -21228,9 +21244,40 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             part0(e);
             hdDraw(e.id, true);
           },
+          /* v13.90 (Flamey): a dot or line with no outline that lies over an earlier bone of the same colour (an arm
+             over the head) is drawn a little darker, so it can still be seen; its own joints don't count */
+          drawn = [],
+          sameCol = (e) => {
+            const col = (pose && pose.dc) || e.color,
+              g = G[e.id];
+            if (!e.nol || !g || !drawn.length) return col;
+            const k = rgColKey(col),
+              r = e.shape === "dot" ? Math.max(2, e.w / 2) * (rgDotOval(e) ? Math.min(...rgDotK(e)) : 1) : e.w / 2,
+              pts = e.shape === "dot" ? [[g.x, g.y]] : [0.3, 0.45, 0.6, 0.75, 0.9, 1].map((t) => [g.x + (g.ex - g.x) * t, g.y + (g.ey - g.y) * t]);
+            const hit = drawn.some((d) => {
+              if (d.k !== k || d.e.p === e.id || e.p === d.e.id) return false;
+              const o = d.g;
+              return pts.some(([px, py]) => {
+                if (d.e.shape === "dot") return Math.hypot(px - o.x, py - o.y) < d.r + r * 0.6;
+                const vx = o.ex - o.x, vy = o.ey - o.y, L2 = vx * vx + vy * vy || 1,
+                  t = Math.max(0, Math.min(1, ((px - o.x) * vx + (py - o.y) * vy) / L2));
+                return Math.hypot(px - o.x - vx * t, py - o.y - vy * t) < d.r + r * 0.6;
+              });
+            });
+            return hit ? rgDarker(col, 0.8) : col;
+          },
           part0 = (e) => {
             const g = G[e.id];
             if (!g || e.invisible || (bonesOff && !e.art && !e.show && !(pose.sh && pose.sh.includes(e.id))) || (pose.hid && pose.hid.includes(e.id))) return;
+            if (e.shape === "dot" || (e.shape !== "image" && e.shape !== "ellipse")) {
+              const c = sameCol(e);
+              part1(e, g, c);
+              drawn.push({ e, g, k: rgColKey((pose && pose.dc) || e.color), r: e.shape === "dot" ? Math.max(2, e.w / 2) * (rgDotOval(e) ? Math.min(...rgDotK(e)) : 1) : e.w / 2 });
+              return;
+            }
+            part1(e, g, null);
+          },
+          part1 = (e, g, dcol) => {
             const im = e.looks && e.looks.length > 1 ? e.looks[((pose.l && pose.l[e.id]) || 0) % e.looks.length] : e.img;
             if (e.shape === "image" && im && im.cv && im.cv.width) {
               x.save();
@@ -21262,7 +21309,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 const [rx, ry] = rgDotK(e);
                 x.ellipse(g.x, g.y, Math.max(1, (e.w / 2) * rx), Math.max(1, (e.w / 2) * ry), rad((g.db || 0) + (+e.dt || 0)), 0, 7);
               } else x.arc(g.x, g.y, Math.max(2, e.w / 2), 0, 7);
-              x.fillStyle = (pose && pose.dc) || e.color;
+              x.fillStyle = dcol || (pose && pose.dc) || e.color;
               x.fill();
               if (!e.nol) {
                 x.lineWidth = ol;
@@ -21283,7 +21330,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               x.restore();
             } else {
               if (!e.nol) seg(g, e.w + ol * 2, L.line);
-              seg(g, e.w, (pose && pose.dc) || e.color);
+              seg(g, e.w, dcol || (pose && pose.dc) || e.color);
             }
           },
           /* a character you built (blank body): no hidden "behind / in front" marks. Bones go under all the skin, and the
