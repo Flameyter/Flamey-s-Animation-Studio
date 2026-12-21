@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.79"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.80"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -290,3 +290,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Shared dot colour (v13.77, Flamey: "make a character share dot color automatically"): Rigs › Picked bone › ☐ All dots share one color (`#rgbdsh`, next to the colour box) sets `rig.dsh` = the shared colour (taken from the picked dot, else the first dot): every dot of the character gets it, changing any dot's colour changes them all (`rgDotShare`), new dots start with it (`rgAddDot`). Lines keep their own colours. Unticked = dots have their own colours again (they keep the shared one until changed). Words in `I18N_T`.
 - v13.78 (Flamey: "Lines too"): ☐ All dots and lines share one color (`#rgbdsh`, `rig.dsh`): `rgDotShare` now colours every non-picture bone (dots, lines, ovals), changing any of them changes them all, and new lines start in it too. Words in `I18N_T`.
 - v13.79 (Flamey: "add this to edit video with just colour"): Edit video › Character panel › Dots and lines color (`#chdsh`, row `#chdshrow`, shown when the picked character has dots or lines, `chBones`): one colour box, no tick box; it calls `rgDotShare`, so it is the same shared colour as Rigs (`rig.dsh`, ticks Rigs' box), for the whole character on every frame. Words in `I18N_T`.
+- v13.80 (Flamey: "Per frame"): Edit video's Dots and lines color (this frame) (`#chdsh`) now colours only the frame you are on: `pose.dc` on the character's pose (set through `lyPoseSet`, one undo step per colour pick, `CHD_IT`), drawn by `rgDrawFig` over every dot / line / oval colour; kept by `rgSeq` / `rgLerp`. ✕ Own colors (`#chdshx`) removes it. Rigs' All dots and lines share one color stays the whole-character colour. Words in `I18N_T`.
