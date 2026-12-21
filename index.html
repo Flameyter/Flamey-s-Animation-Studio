@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 14.02</div>
+      <div id="studiover">Version 14.03</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -4725,6 +4725,7 @@
       function ui() {
         if (typeof frBgUi === "function") frBgUi();
         $("fl").textContent = $("wfl").textContent = $("fxfl").textContent = $("afl").textContent = cur + 1 + " / " + frames.length;
+        if (window.wflText && IO.flat) $("wfl").textContent = wflText(); /* v14.03: Watch video counts the intro, the video and the outro each from 1 */
         $("play").textContent = $("fxplay").textContent = $("camplay").textContent = $("wflag").textContent = $("aplay").textContent = playing ? "❚❚" : "▶";
         const it = F().items[sel];
         szUi(it);
@@ -25167,6 +25168,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const bpf0 = bkPlayFrame,
           bef0 = bkExportFrame;
         /* frame n of what is playing → [part, frame of that part] (the intro and outro count from their own frame 1) */
+        /* v14.03 (Flamey): while Watch video joins intro + video + outro, its counter says "Intro 5 / 34", then the video's own frame (26 / 120), then "Outro 3 / 40" */
+        window.wflText = () => {
+          const F = IO.flat,
+            n = cur + 1;
+          if (n <= F.off) return "Intro " + n + " / " + F.off;
+          if (n > F.off + F.len) return "Outro " + (n - F.off - F.len) + " / " + (frames.length - F.off - F.len);
+          return n - F.off + " / " + F.len;
+        };
         const ioPartOf = (n) => {
           if (IO.part !== "main") return [IO.part, n]; /* playing the intro or outro alone in Edit video */
           if (!IO.flat) return ["main", n];
