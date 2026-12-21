@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.81</div>
+      <div id="studiover">Version 13.82</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1925,7 +1925,7 @@
             ><button id="stm" title="Stretch mode: drag each corner of the picked asset on its own to change its shape">Stretch mode: Off</button>
           </div>
           <div class="row" id="itlooks" hidden>
-            <button id="itlookb">🔁 Next look</button><span class="lbl" id="itlookn"></span>
+            <button id="itlookb">🔁 Next look</button><select id="itlooksel" style="width: auto; flex: 0 1 auto" title="Pick a look for this frame"></select><span class="lbl" id="itlookn"></span>
           </div>
           <div class="row" id="itface" hidden>
             <span class="lbl">Face on the picked asset (changes only this frame)</span>
@@ -22331,6 +22331,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         p.rigI = ri;
         p.packs = PACKS.slice();
         p.apacks = assets.map((a) => (a.char ? null : a.pack || null)); /* v13.55 📦 assets in packs */
+        p.alnames = assets.map((a) => (a.looks && a.lnm ? a.lnm.slice() : null)); /* v13.82 names of an asset's looks */
         return p;
       };
       const _loadR = load;
@@ -22350,6 +22351,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               a.looks.push(c);
             }
             a.cv = a.looks[0];
+            const nm = p.alnames && p.alnames[i];
+            a.lnm = Array.isArray(nm) && nm.length === a.looks.length ? nm.slice() : undefined;
           }
         }
         const list = [], gone = new Set();
@@ -23825,6 +23828,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         dirty = true;
         syncItem();
       };
+      $("itlooksel").onchange = () => {
+        const it = F().items[sel], a = it && assets[it.a];
+        if (!a || !a.looks) return;
+        it.look = +$("itlooksel").value || 0;
+        dirty = true;
+        syncItem();
+      };
       function syncItem() {
         const it = F().items[sel],
           a = it && assets[it.a];
@@ -23832,7 +23842,22 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         {
           const many = !!(a && a.looks && a.looks.length > 1 && !(it.rig && it.pose));
           $("itlooks").hidden = !many;
-          if (many) $("itlookn").textContent = "Look " + (((it.look || 0) % a.looks.length) + 1) + " of " + a.looks.length + " (this frame only)";
+          if (many) {
+            const k = (it.look || 0) % a.looks.length, sl = $("itlooksel"), sig = a.looks.length + "|" + (a.lnm || []).join("|");
+            $("itlookn").textContent = "Look " + (k + 1) + " of " + a.looks.length + " (this frame only)";
+            /* v13.82: a menu of the looks, with their names when they have them (a.lnm) */
+            if (sl._sig !== sig) {
+              sl._sig = sig;
+              sl.innerHTML = "";
+              a.looks.forEach((_, j) => {
+                const o = document.createElement("option");
+                o.value = j;
+                o.textContent = (j + 1) + ". " + ((a.lnm && a.lnm[j]) || "Look " + (j + 1));
+                sl.appendChild(o);
+              });
+            }
+            sl.value = k;
+          }
         }
         if (!a) return;
         const f = it.face ? (it.face.none ? null : it.face) : a.face;
@@ -24012,6 +24037,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         else
           pkGroups().forEach(([pk, idx]) => {
             if (!pk) return idx.forEach((i) => one(RIGS[i]));
+            if (!idx.length) return; /* v13.82: a pack with only assets has no place among the characters */
             const h = document.createElement("button"), op = pkIsOpen(pk);
             h.className = "pkhead";
             h.textContent = (op ? "▾ 📦 " : "▸ 📦 ") + pk + " (" + idx.length + ")";
@@ -35544,15 +35570,99 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         }
       }
       /* every picture in a .zip (a folder named "assets" counts for the pack above it); pk = "" → the zip's own folders */
+      /* v13.82 (Flamey: "Packs is a asset and character manager, so when you import this, you get a asset with
+         looks"): pictures that share a folder in a zip become ONE asset whose looks are those pictures, named after
+         the files (their shared start, like "light-face-", taken off). The same picture as .png and .svg counts once
+         (the .png). Pictures right in an "assets" folder (what ⬇ Save pack writes) stay separate assets; an
+         "assets/<name>/" folder is one asset with looks again. A look called happy / neutral / normal / default /
+         idle goes first, so the asset shows it. */
+      async function pkPicLoad(blob, name) {
+        const ext = ((name.match(/\.([a-z0-9]+)$/i) || [])[1] || "").toLowerCase();
+        let svg, u;
+        if (ext === "svg") {
+          svg = await blob.text();
+          u = typeof svgSharp === "function" ? svgSharp(svg, 1024) : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        } else u = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([blob]));
+        try {
+          return await new Promise((res, rej) => {
+            const q = new Image();
+            q.onload = () => res(q);
+            q.onerror = rej;
+            q.src = u;
+          });
+        } catch (e) {
+          return null;
+        } finally {
+          if (!svg) URL.revokeObjectURL(u);
+        }
+      }
+      function pkLooksAsset(ims, names, an, pk) {
+        const W = Math.max(...ims.map((q) => q.width)), H = Math.max(...ims.map((q) => q.height)),
+          k = Math.min(1, 260 / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+        const looks = ims.map((q) => {
+          const c = mk2(w, h), qw = q.width * k, qh = q.height * k;
+          c.getContext("2d").drawImage(q, (w - qw) / 2, (h - qh) / 2, qw, qh);
+          return c;
+        });
+        const a = { n: an || "Asset", cv: looks[0], w, h, looks, lnm: names.slice() };
+        if (pk) a.pack = pk;
+        assets.push(a);
+        if (pk && !PACKS.includes(pk)) PACKS.push(pk);
+        dirty = true;
+        if (typeof lib === "function") lib();
+      }
+      const PK_FIRST = ["happy", "neutral", "normal", "default", "idle", "smile"];
       async function pkZipAssets(f, pk) {
         let n = 0;
         try {
-          const L = readZip(await f.arrayBuffer()).filter((x) => !x.dir && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(x.name));
+          const L = readZip(await f.arrayBuffer()).filter((x) => !x.dir && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(x.name) && !/(^|\/)(__MACOSX|\.)/.test(x.name));
           L.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+          const zn = f.name.replace(/\.zip$/i, "").trim(), groups = new Map();
           for (const x of L) {
-            const dirs = x.name.split("/").slice(0, -1).filter((d) => d && d.toLowerCase() !== "assets");
-            const by = await x.bytes();
-            if (await pkAddPic(new Blob([by], { type: /\.svg$/i.test(x.name) ? "image/svg+xml" : "" }), x.name, pk || dirs.pop() || "")) n++;
+            const parts = x.name.split("/"), dir = parts.slice(0, -1).join("/");
+            const g = groups.get(dir) || [];
+            g.push(x);
+            groups.set(dir, g);
+          }
+          for (const [dir, g0] of groups) {
+            const dirs = dir.split("/").filter(Boolean), last = (dirs[dirs.length - 1] || "").toLowerCase();
+            /* the same name as .png and .svg = one picture (the .png) */
+            const byBase = new Map();
+            g0.forEach((x) => {
+              const b = x.name.split("/").pop().replace(/\.[a-z0-9]+$/i, ""), had = byBase.get(b);
+              if (!had || (/\.svg$/i.test(had.name) && !/\.svg$/i.test(x.name))) byBase.set(b, x);
+            });
+            const g = [...byBase.values()];
+            if (last === "assets" || g.length < 2) {
+              for (const x of g) {
+                const by = await x.bytes();
+                if (await pkAddPic(new Blob([by], { type: /\.svg$/i.test(x.name) ? "image/svg+xml" : "" }), x.name, pk || dirs.filter((d) => d.toLowerCase() !== "assets").pop() || "")) n++;
+              }
+              continue;
+            }
+            /* one asset with looks */
+            let bases = [...byBase.keys()];
+            let pre = bases[0];
+            bases.forEach((b) => { while (pre && !b.startsWith(pre)) pre = pre.slice(0, -1); });
+            pre = pre.replace(/[^-_ .]*$/, ""); /* cut only at a - _ space or dot */
+            const looks = [];
+            for (const [b, x] of byBase) {
+              const im = await pkPicLoad(new Blob([await x.bytes()], { type: /\.svg$/i.test(x.name) ? "image/svg+xml" : "" }), x.name);
+              if (im) looks.push({ im, nm: (b.slice(pre.length) || b).replace(/^\d+\s+(?=\S)/, "").replace(/[-_]+/g, " ").trim() || b });
+            }
+            if (!looks.length) continue;
+            const fi = looks.findIndex((q) => PK_FIRST.includes(q.nm.toLowerCase()));
+            if (fi > 0) looks.unshift(looks.splice(fi, 1)[0]);
+            const inAssets = dirs.length >= 2 && dirs[dirs.length - 2].toLowerCase() === "assets";
+            const an = inAssets || dirs.length ? dirs[dirs.length - 1] : pre.replace(/[-_ .]+$/, "").replace(/[-_]+/g, " ").trim() || zn || "Asset";
+            const ppk = pk || (inAssets ? dirs.slice(0, -2).pop() : dirs.slice(0, -1).pop()) || "";
+            if (looks.length === 1) {
+              const by = await byBase.values().next().value.bytes();
+              if (await pkAddPic(new Blob([by]), [...byBase.values()][0].name, ppk)) n++;
+            } else {
+              pkLooksAsset(looks.map((q) => q.im), looks.map((q) => q.nm), an, ppk);
+              n++;
+            }
           }
         } catch (e) {}
         if (n) pkChanged();
@@ -35750,7 +35860,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           let n = safe(a.n || "Asset"), k = 2;
           while (au.has(n)) n = safe(a.n || "Asset") + " " + k++;
           au.add(n);
-          if (a.svg) files.push({ name: safe(pk) + "/assets/" + n + ".svg", data: enc.encode(a.svg) });
+          if (a.looks && a.looks.length > 1) {
+            /* v13.82: an asset with looks = a folder of its looks, which 📥 Load a pack reads back as one asset */
+            const ln = new Set();
+            a.looks.forEach((c, j) => {
+              let m = safe((a.lnm && a.lnm[j]) || "Look " + (j + 1)), q = 2;
+              while (ln.has(m)) m = safe((a.lnm && a.lnm[j]) || "Look " + (j + 1)) + " " + q++;
+              ln.add(m);
+              const u = c._u || (c._u = c.toDataURL()), bin = atob(u.split(",")[1]), by = new Uint8Array(bin.length);
+              for (let t = 0; t < bin.length; t++) by[t] = bin.charCodeAt(t);
+              files.push({ name: safe(pk) + "/assets/" + n + "/" + String(j + 1).padStart(2, "0") + " " + m + ".png", data: by });
+            });
+          } else if (a.svg) files.push({ name: safe(pk) + "/assets/" + n + ".svg", data: enc.encode(a.svg) });
           else {
             const u = a.u || (a.u = a.cv.toDataURL()), bin = atob(u.split(",")[1]), by = new Uint8Array(bin.length);
             for (let j = 0; j < bin.length; j++) by[j] = bin.charCodeAt(j);
@@ -35774,8 +35895,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (!f) return;
         const zp = f.name.replace(/\.zip$/i, "").trim() || "Pack";
         await chLoad([f], zp);
-        const n = await pkZipAssets(f, zp);
-        pkSay(($("rgmsg") ? $("rgmsg").textContent : "") + (n ? " 🖼 " + n + " asset" + (n === 1 ? "" : "s") + " too." : ""));
+        const a0 = assets.length, n = await pkZipAssets(f, zp), lk = assets.slice(a0).filter((a) => a.looks && a.looks.length > 1);
+        const said = $("rgmsg") ? $("rgmsg").textContent : "", noCh = /^No characters found/.test(said);
+        pkSay((noCh && n ? "" : said + " ") + (n ? "🖼 " + n + " asset" + (n === 1 ? "" : "s") + " into the pack “" + zp + "”" + (lk.length ? " (" + lk.map((a) => "“" + a.n + "” with " + a.looks.length + " looks").join(", ") + ")" : "") + "." : ""));
       };
       $("pkchload").onchange = async (e) => {
         const fs = [...e.target.files];
@@ -35789,8 +35911,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const fs = [...e.target.files];
         e.target.value = "";
         let n = 0;
+        const a0 = assets.length;
         for (const f of fs) n += /\.zip$/i.test(f.name) ? await pkZipAssets(f, "") : (await pkAddPic(f, f.name, "")) ? 1 : 0;
-        pkSay(n ? "🖼 Added " + n + " asset" + (n === 1 ? "" : "s") + ". Drag them into a pack." : "No pictures found.");
+        const lk = assets.slice(a0).filter((a) => a.looks && a.looks.length > 1);
+        pkSay(n ? "🖼 Added " + n + " asset" + (n === 1 ? "" : "s") + (lk.length ? " (" + lk.map((a) => "“" + a.n + "” with " + a.looks.length + " looks").join(", ") + ")" : "") + ". Drag them into a pack." : "No pictures found.");
       };
       $("rgpkgo").onclick = () => go("packs");
       {
