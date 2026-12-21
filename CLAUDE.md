@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.80"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.81"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -291,3 +291,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v13.78 (Flamey: "Lines too"): ☐ All dots and lines share one color (`#rgbdsh`, `rig.dsh`): `rgDotShare` now colours every non-picture bone (dots, lines, ovals), changing any of them changes them all, and new lines start in it too. Words in `I18N_T`.
 - v13.79 (Flamey: "add this to edit video with just colour"): Edit video › Character panel › Dots and lines color (`#chdsh`, row `#chdshrow`, shown when the picked character has dots or lines, `chBones`): one colour box, no tick box; it calls `rgDotShare`, so it is the same shared colour as Rigs (`rig.dsh`, ticks Rigs' box), for the whole character on every frame. Words in `I18N_T`.
 - v13.80 (Flamey: "Per frame"): Edit video's Dots and lines color (this frame) (`#chdsh`) now colours only the frame you are on: `pose.dc` on the character's pose (set through `lyPoseSet`, one undo step per colour pick, `CHD_IT`), drawn by `rgDrawFig` over every dot / line / oval colour; kept by `rgSeq` / `rgLerp`. ✕ Own colors (`#chdshx`) removes it. Rigs' All dots and lines share one color stays the whole-character colour. Words in `I18N_T`.
+- v13.81 (Flamey: "later frames (copied)"): ☐ And the frames after (`#chdshall`, localStorage `oss_chdall`) next to Edit video's Dots and lines color: the colour (and ✕ Own colors) then goes on this frame and every later frame of the layer that still has the same character (`chdFrames`, `lyMatch`, one undo step; `CHD_LIST` = the copied items a colour drag keeps changing). Frames copied after colouring already carry `pose.dc`. Words in `I18N_T`.
