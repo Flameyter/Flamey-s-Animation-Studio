@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.84</div>
+      <div id="studiover">Version 13.85</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -4103,6 +4103,15 @@
         }
         return o;
       }
+      /* v13.85: how much bigger to draw a character with SVG pieces so it is sharp at the size shown (half steps, 1 to 4) */
+      function chQ(w, x) {
+        let m = 1;
+        try {
+          const t = x.getTransform();
+          m = Math.hypot(t.a, t.b) || 1;
+        } catch (e) {}
+        return Math.max(1, Math.min(4, Math.ceil(((w * m) / RG_W) * 2) / 2));
+      }
       function drawFrame(x, f, al) {
         x.globalAlpha = al;
         if (f.layer) x.drawImage(f.layer, 0, 0);
@@ -4132,7 +4141,7 @@
           x.translate(it.x, it.y);
           x.rotate((it.r * Math.PI) / 180);
           x.imageSmoothingQuality = "high";
-          const src = (HD && HD.by.has(it) && hdLive(it, HD.by.get(it))) || (!(it.rig && it.pose) && vecFor(a, w, h, x, it)) || itemCv(it, a),
+          const src = (HD && HD.by.has(it) && hdLive(it, HD.by.get(it))) || (!(it.rig && it.pose) && vecFor(a, w, h, x, it)) || itemCv(it, a, it.rig ? chQ(w, x) : 1),
             kk = (src && src._k) || 1; /* a character drawn in a bigger box so stretched parts aren't cut off */
           const fa = it.flip && !it.rig; /* v12.98: a flipped asset (characters flip inside rgSnap) */
           if (fa && !hasQ(it)) x.scale(-1, 1);
@@ -21215,7 +21224,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 x.translate(-ax, eL / 2);
                 if (efx) x.scale(-1, 1);
               }
-              x.drawImage(im.cv, -e.w / 2, -eL, e.w, eL);
+              x.drawImage((im.svg && rgSvgCv(im, e.w, eL, x)) || im.cv, -e.w / 2, -eL, e.w, eL);
               x.restore();
             } else if (e.shape === "dot") {
               x.beginPath();
@@ -21285,11 +21294,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         hdDraw(null);
         return G;
       }
-      function rgSnap(rig, pose, scale, flip, K) {
+      function rgSnap(rig, pose, scale, flip, K, Q) {
         K = K || 1;
-        const c = mk2(Math.round(RG_W * K), Math.round(RG_H * K)),
+        Q = Q || 1; /* v13.85: drawn Q times bigger (a character with SVG pieces shown big), same _k */
+        const c = mk2(Math.round(RG_W * K * Q), Math.round(RG_H * K * Q)),
           x = c.getContext("2d");
         c._k = K;
+        if (Q !== 1) x.scale(Q, Q);
         x.translate((RG_W * K) / 2, (RG_H * K) / 2 + RG_H * (RG_HIP - 0.5));
         x.scale((flip == null ? rig.flip : flip) ? -scale : scale, scale);
         x.translate(pose.dx || 0, 0);
@@ -21297,6 +21308,27 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         return c;
       }
       const rgImgId = (o) => (o ? o.id || (o.id = Math.random().toString(36).slice(2, 8)) : 0);
+      /* v13.85: a piece picture / look that came from an SVG keeps it (o.svg) and is drawn from it at the size shown */
+      const rgSvgKeep = (from, to) => (from && typeof from.svg === "string" && from.svg ? ((to.svg = from.svg), to) : to);
+      const rgHasSvg = (rig) => (rig.extra || []).some((e) => (e.img && e.img.svg) || (e.looks && e.looks.some((l) => l && l.svg)));
+      let RG_SVGN = 0; /* goes up when a sharper SVG picture is ready, so characters are drawn again */
+      function rgSvgCv(im, w, h, x) {
+        let m = 1;
+        try {
+          const t = x.getTransform();
+          m = Math.hypot(t.a, t.b) || 1;
+        } catch (e) {}
+        const px = vecPx(w, h, m);
+        if ((!im._v || im._v.px < px) && !(im._vl >= px))
+          vecLoad(im, px).then(() => {
+            RG_SVGN++;
+            try {
+              dirty = true;
+              ui();
+            } catch (e) {}
+          });
+        return im._v && im._v.cv && im._v.cv.width ? im._v.cv : null;
+      }
       const rgKey = (rig, pose, flip) => JSON.stringify([rig.id, rig.look, rig.view, flip == null ? rig.flip : flip, rig.size, rig.blank, rig.mix, rgImgId(rig.head), (rig.extra || []).map((e) => ({ ...e, img: rgImgId(e.img), looks: e.looks ? e.looks.map(rgImgId) : 0 })), rig.hide, pose]);
       function rgAsset(rig, pose, label) {
         const key = rgKey(rig, pose),
@@ -22324,7 +22356,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         p.rigs = RIGS.map((r) => ({
           ...r,
           head: r.head ? { u: r.head.u || (r.head.u = r.head.cv.toDataURL()) } : null,
-          extra: (r.extra || []).map((e) => ({ ...e, img: e.img ? { u: e.img.u || (e.img.u = e.img.cv.toDataURL()) } : null, looks: e.looks ? e.looks.map((l) => ({ u: l.u || (l.u = l.cv.toDataURL()) })) : undefined })),
+          extra: (r.extra || []).map((e) => ({ ...e, img: e.img ? rgSvgKeep(e.img, { u: e.img.u || (e.img.u = e.img.cv.toDataURL()) }) : null, looks: e.looks ? e.looks.map((l) => rgSvgKeep(l, { u: l.u || (l.u = l.cv.toDataURL()) })) : undefined })),
         }));
         p.alooks = assets.map((a) => (a.looks ? a.looks.map((c) => c._u || (c._u = c.toDataURL())) : null));
         p.faces = assets.map((a) => a.face || null);
@@ -22369,10 +22401,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (r.head && r.head.u) rr.head = { u: r.head.u, cv: await img2cv(r.head.u) };
           rr.extra = [];
           for (const e of r.extra || []) {
-            const ne = { ...e, img: e.img && e.img.u ? { u: e.img.u, cv: await img2cv(e.img.u) } : null };
+            const ne = { ...e, img: e.img && e.img.u ? rgSvgKeep(e.img, { u: e.img.u, cv: await img2cv(e.img.u) }) : null };
             if (e.looks && e.looks.length) {
               ne.looks = [];
-              for (const l of e.looks) ne.looks.push({ u: l.u, cv: await img2cv(l.u) });
+              for (const l of e.looks) ne.looks.push(rgSvgKeep(l, { u: l.u, cv: await img2cv(l.u) }));
               ne.img = ne.looks[0];
             }
             rr.extra.push(ne);
@@ -23013,7 +23045,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             b.title = "😊 " + a.n + " (" + a.looks.length + " looks): add as a face";
             b.classList.add("rgfacebtn");
             b.onclick = () => rgAddFace(a);
-          } else b.onclick = () => rgAddPiece(a.n, a.cv, a.looks);
+          } else b.onclick = () => rgAddPiece(a.n, a.cv, a.looks, a.svg);
           g.appendChild(b);
         });
         if (!n) g.textContent = "No drawings yet. Draw some in Make assets with the button below, or just use the shapes above.";
@@ -23326,7 +23358,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         e.stay = !e.stay;
         rgm(e.stay ? "📌 " + e.name + " stays on its bone when you drag it." : e.name + " sticks to the bone you drop it on again.");
       });
-      function rgAddPiece(name, src, looks) {
+      function rgAddPiece(name, src, looks, svg) {
         if (rgLookFor) return rgAddLook(name, src, looks);
         const rig = rg(), c = rgCopyCv(src), sc = Math.min(100 / c.height, 160 / c.width),
           w = Math.max(8, Math.round(c.width * sc)), h = Math.max(8, Math.round(c.height * sc)),
@@ -23342,12 +23374,14 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const near = sel || rgNearBone(rig, G, cx, cy, new Set(["torso"])) || { id: "torso" };
         rig.extra = rig.extra || [];
         const piece = { from: [name], id: "x" + Math.random().toString(36).slice(2, 8), name, p: near.id, at: 0, ox: 0, rel: 0, len: h, w, color: "#ffffff", shape: "image", front: true, img: { cv: c, u: c.toDataURL() }, art: true };
+        if (svg && !(looks && looks.length > 1)) piece.img.svg = svg; /* v13.85 kept sharp */
         rig.extra.push(piece);
         rig.pose.a[piece.id] = 0;
         if (looks && looks.length > 1) {
           piece.looks = looks.map((lc) => {
-            const cc = rgCopyCv(lc);
-            return { cv: cc, u: cc.toDataURL() };
+            const cc = rgCopyCv(lc), o = { cv: cc, u: cc.toDataURL() };
+            if (lc.svg) o.svg = lc.svg; /* v13.85: a face's look keeps its SVG */
+            return o;
           });
           piece.img = piece.looks[0];
         }
@@ -24148,16 +24182,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return 1;
         }
       }
-      function rgLive(rig, it) {
-        const pose = rgFull(it.pose),
-          key = rgKey(rig, pose, it.flip);
+      function rgLive(rig, it, Q) {
+        const pose = rgFull(it.pose);
+        Q = Q > 1 && rgHasSvg(rig) ? Q : 1;
+        const key = rgKey(rig, pose, it.flip) + (Q > 1 || rgHasSvg(rig) ? "|q" + Q + "|" + RG_SVGN : "");
         let c = chCache.get(key);
         if (c) {
           chCache.delete(key);
           chCache.set(key, c);
           return c;
         }
-        c = rgSnap(rig, pose, rig.size, it.flip, rgRoom(rig, pose, rig.size));
+        const K = rgRoom(rig, pose, rig.size);
+        c = rgSnap(rig, pose, rig.size, it.flip, K, Math.min(Q, 4096 / (RG_W * K), 4096 / (RG_H * K)));
         chCache.set(key, c);
         if (chCache.size > 40) chCache.delete(chCache.keys().next().value);
         return c;
@@ -24243,6 +24279,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               if (a && a.svg) ps.push(vecLoad(a, vecPx(iw(it, a), ih(it, a), m)));
               const L = a && a.looks && a.looks.length > 1 && a.looks[(it.look || 0) % a.looks.length];
               if (L && L.svg) ps.push(vecLoad(L, vecPx(iw(it, a), ih(it, a), m)));
+              /* v13.85: SVG pieces of a character, at the size its picture will be drawn */
+              const rig = it.rig && it.pose && RIGS.find((r) => r.id === it.rig);
+              if (rig && rgHasSvg(rig)) {
+                const q = Math.max(1, Math.min(4, Math.ceil(((iw(it, a) * m) / RG_W) * 2) / 2)) * (rig.size || 1);
+                rig.extra.forEach((e) => [e.img, ...(e.looks || [])].forEach((o) => o && o.svg && ps.push(vecLoad(o, vecPx(e.w, e.len, q)).then(() => RG_SVGN++))));
+              }
             }),
           ),
         );
@@ -24267,10 +24309,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           return undefined;
         }
       }
-      function itemCv(it, a) {
+      function itemCv(it, a, Q) {
         if (it.rig && it.pose) {
           const rig = RIGS.find((r) => r.id === it.rig);
-          if (rig) return rgLive(rig, it);
+          if (rig) return rgLive(rig, it, Q);
         }
         return a.looks && a.looks.length > 1 ? a.looks[(it.look || 0) % a.looks.length] : a.cv;
       }
@@ -27582,7 +27624,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function flxRigJson(r) {
         return JSON.parse(
           JSON.stringify(r, (k, v) => {
-            if (v && typeof v === "object" && v.cv && v.cv.getContext) return { u: v.u || v.cv.toDataURL() };
+            if (k === "_v" || k === "_vp" || k === "_vl") return undefined; /* v13.85: sharp SVG copies are not saved */
+            if (v && typeof v === "object" && v.cv && v.cv.getContext) return rgSvgKeep(v, { u: v.u || v.cv.toDataURL() });
             if (v && v.getContext) return undefined;
             return v;
           }),
@@ -29970,10 +30013,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         if (r.head && r.head.u) rr.head = { u: r.head.u, cv: await img2cv(r.head.u) };
         rr.extra = [];
         for (const e of r.extra || []) {
-          const ne = { ...e, img: e.img && e.img.u ? { u: e.img.u, cv: await img2cv(e.img.u) } : null };
+          const ne = { ...e, img: e.img && e.img.u ? rgSvgKeep(e.img, { u: e.img.u, cv: await img2cv(e.img.u) }) : null };
           if (e.looks && e.looks.length) {
             ne.looks = [];
-            for (const l of e.looks) if (l && l.u) ne.looks.push({ u: l.u, cv: await img2cv(l.u) });
+            for (const l of e.looks) if (l && l.u) ne.looks.push(rgSvgKeep(l, { u: l.u, cv: await img2cv(l.u) }));
             if (ne.looks.length) ne.img = ne.looks[0];
             else delete ne.looks;
           }
@@ -35408,10 +35451,10 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               else e[k] = ne[k];
             }
           });
-          if (ne.img && ne.img.u) e.img = { u: ne.img.u, cv: await img2cv(ne.img.u) };
+          if (ne.img && ne.img.u) e.img = rgSvgKeep(ne.img, { u: ne.img.u, cv: await img2cv(ne.img.u) });
           if (ne.looks && ne.looks.length) {
             e.looks = [];
-            for (const l of ne.looks) if (l && l.u) e.looks.push({ u: l.u, cv: await img2cv(l.u) });
+            for (const l of ne.looks) if (l && l.u) e.looks.push(rgSvgKeep(l, { u: l.u, cv: await img2cv(l.u) }));
             if (e.looks.length) e.img = e.looks[0];
             else delete e.looks;
           }
