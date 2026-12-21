@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.98</div>
+      <div id="studiover">Version 13.99</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -41379,6 +41379,18 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const id = String(v[6] == null ? "" : v[6]).trim() || "1";
           spxAdd(L, i, { k, x: bkNum(v[1]) || 0, y: bkNum(v[2]) || 0, an: bkNum(v[4]) || 0, c: spxCol(v[5]), id });
           return "🪄 " + k.replace(":", " ") + " on frame " + (i + 1) + ", layer " + (li + 1) + " (ID " + id + ")";
+        } },
+        spxdel: { cat: "spfx", shape: "cmd", col: "#54d3de", tpl: "remove effect ID: %1 L: %2", a: [["num", 1], ["num", ""]], show: spxOn, run: (v) => {
+          const ln = String(v[1] == null ? "" : v[1]).trim(),
+            li = ln === "" ? ac : Math.round(bkNum(ln)) - 1;
+          if (!LAY[li]) throw new Error("there is no layer " + ln + " (1 = the bottom layer, there are " + LAY.length + ")");
+          const i = spxFrame(),
+            f = LAY[li].k[i],
+            id = String(v[0] == null ? "" : v[0]).trim() || "1";
+          if (!f || !(f.spx || []).some((o) => o.id === id)) return "";
+          f.spx = f.spx.filter((o) => o.id !== id);
+          dirty = true;
+          return "🪄 removed ID " + id + " from frame " + (i + 1) + ", layer " + (li + 1);
         } },
         ...spxColBlk("spxred", "red", "FF0000"),
         ...spxColBlk("spxorange", "orange", "FF8000"),
