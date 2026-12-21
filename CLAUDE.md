@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.88"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.89"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -299,3 +299,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v13.86 (Flamey: "make assets looks keep their svg too"): Make assets' Save asset (`savea`) with several looks gives each look made only of shapes (no bitmap, no pictures) its shapes as `vsh` on its look canvas (same shared box as the crops), like a one-look drawing's `a.vsh`. `vecFor` draws such a look with `vshFor` at the size shown; saved as `p.alvsh`. On characters (faces): `rgSvgKeep` copies `vsh` too, `rgHasSvg` counts it, `rgSvgCv` draws it with `vshFor` (no waiting), `flxRigJson` drops the `_vs` cache; a single shapes-only asset added as a piece keeps its `vsh` too (`rgAddPiece(…, a)`). Not an .svg file: the shapes themselves.
 - v13.87 (Flamey's screenshot: a built character's arm was gone in Edit video, "attacked by a dog", fine in Rigs): a picture piece makes the video hide every bone without ☑ Show in video (`bonesOff` in `rgDrawFig`, `lyBonesOff`), and a face added in v13.84 counted as such a piece. Now a face (`e.face`) doesn't count, so a dot-and-line character with a face shows all its bones in the video.
 - v13.88 (Flamey: "how do i label it as a face"): Rigs › Pieces › 😊 It's a face (`#rgpface`, next to 📌 Stays on its bone, lit while on) toggles `e.face` on the picked piece, so a face added any other way can be labelled too (then it no longer hides the bones in the video, v13.87). Words in `I18N_T`.
+- ✎ Rename assets (v13.89, Flamey asked): a ✎ in the top-left corner of each asset card in Edit video's list and in 📦 Packs (asset cards; its pointer events don't start a drag) asks for a new name (`askText`) and calls `asRename(i)`: only `a.n` changes (frames use the number, so nothing else moves), then the lists redraw and it saves. Words in `I18N_T`.
