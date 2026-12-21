@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.85</div>
+      <div id="studiover">Version 13.86</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -12986,6 +12986,14 @@
             vsh = { sh: JSON.parse(JSON.stringify(LK[0].sh)), x: ax / 2 - 320, y: ay / 2 - 240, w: (bx - ax) / 2, h: (by - ay) / 2 };
           } catch (e) {}
         }
+        /* v13.86: with several looks, each look made only of shapes keeps them on its own canvas (c.vsh, same box) */
+        if (crops.length > 1)
+          LK.forEach((l, i) => {
+            if (!l.bm && l.sh.length && l.sh.every((q) => q.t !== "img"))
+              try {
+                crops[i].vsh = { sh: JSON.parse(JSON.stringify(l.sh)), x: ax / 2 - 320, y: ay / 2 - 240, w: (bx - ax) / 2, h: (by - ay) / 2 };
+              } catch (e) {}
+          });
         assets.push({ n: nm, cv: t.cv, w: bw * s, h: bh * s, looks: crops.length > 1 ? crops : undefined, vsh });
         F().items.push({ a: assets.length - 1, x: 320, y: 180, sc: 1, r: 0 });
         addBp(nm, t.cv, LK);
@@ -21224,7 +21232,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
                 x.translate(-ax, eL / 2);
                 if (efx) x.scale(-1, 1);
               }
-              x.drawImage((im.svg && rgSvgCv(im, e.w, eL, x)) || im.cv, -e.w / 2, -eL, e.w, eL);
+              x.drawImage(((im.svg || im.vsh) && rgSvgCv(im, e.w, eL, x)) || im.cv, -e.w / 2, -eL, e.w, eL);
               x.restore();
             } else if (e.shape === "dot") {
               x.beginPath();
@@ -21309,8 +21317,12 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       const rgImgId = (o) => (o ? o.id || (o.id = Math.random().toString(36).slice(2, 8)) : 0);
       /* v13.85: a piece picture / look that came from an SVG keeps it (o.svg) and is drawn from it at the size shown */
-      const rgSvgKeep = (from, to) => (from && typeof from.svg === "string" && from.svg ? ((to.svg = from.svg), to) : to);
-      const rgHasSvg = (rig) => (rig.extra || []).some((e) => (e.img && e.img.svg) || (e.looks && e.looks.some((l) => l && l.svg)));
+      const rgSvgKeep = (from, to) => {
+        if (from && typeof from.svg === "string" && from.svg) to.svg = from.svg;
+        if (from && from.vsh && Array.isArray(from.vsh.sh)) to.vsh = from.vsh; /* v13.86 Make assets shapes */
+        return to;
+      };
+      const rgHasSvg = (rig) => (rig.extra || []).some((e) => (e.img && (e.img.svg || e.img.vsh)) || (e.looks && e.looks.some((l) => l && (l.svg || l.vsh))));
       let RG_SVGN = 0; /* goes up when a sharper SVG picture is ready, so characters are drawn again */
       function rgSvgCv(im, w, h, x) {
         let m = 1;
@@ -21319,6 +21331,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           m = Math.hypot(t.a, t.b) || 1;
         } catch (e) {}
         const px = vecPx(w, h, m);
+        if (!im.svg) return im.vsh ? vshFor(im, px) : null; /* v13.86 drawn again from its shapes */
         if ((!im._v || im._v.px < px) && !(im._vl >= px))
           vecLoad(im, px).then(() => {
             RG_SVGN++;
@@ -22366,6 +22379,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         p.apacks = assets.map((a) => (a.char ? null : a.pack || null)); /* v13.55 📦 assets in packs */
         p.alnames = assets.map((a) => (a.looks && a.lnm ? a.lnm.slice() : null)); /* v13.82 names of an asset's looks */
         p.alsvg = assets.map((a) => (a.looks && a.looks.some((c) => c.svg) ? a.looks.map((c) => c.svg || null) : null)); /* v13.83 */
+        p.alvsh = assets.map((a) => (a.looks && a.looks.some((c) => c.vsh) ? a.looks.map((c) => c.vsh || null) : null)); /* v13.86 */
         return p;
       };
       const _loadR = load;
@@ -22387,6 +22401,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             a.cv = a.looks[0];
             const sv = p.alsvg && p.alsvg[i]; /* v13.83 the looks' SVGs */
             if (Array.isArray(sv) && sv.length === a.looks.length) a.looks.forEach((c, j) => typeof sv[j] === "string" && /<svg/i.test(sv[j]) && (c.svg = sv[j]));
+            const vs = p.alvsh && p.alvsh[i]; /* v13.86 the looks' shapes */
+            if (Array.isArray(vs) && vs.length === a.looks.length) a.looks.forEach((c, j) => vs[j] && Array.isArray(vs[j].sh) && (c.vsh = vs[j]));
             const nm = p.alnames && p.alnames[i];
             a.lnm = Array.isArray(nm) && nm.length === a.looks.length ? nm.slice() : undefined;
           }
@@ -23045,7 +23061,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             b.title = "😊 " + a.n + " (" + a.looks.length + " looks): add as a face";
             b.classList.add("rgfacebtn");
             b.onclick = () => rgAddFace(a);
-          } else b.onclick = () => rgAddPiece(a.n, a.cv, a.looks, a.svg);
+          } else b.onclick = () => rgAddPiece(a.n, a.cv, a.looks, a);
           g.appendChild(b);
         });
         if (!n) g.textContent = "No drawings yet. Draw some in Make assets with the button below, or just use the shapes above.";
@@ -23374,13 +23390,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const near = sel || rgNearBone(rig, G, cx, cy, new Set(["torso"])) || { id: "torso" };
         rig.extra = rig.extra || [];
         const piece = { from: [name], id: "x" + Math.random().toString(36).slice(2, 8), name, p: near.id, at: 0, ox: 0, rel: 0, len: h, w, color: "#ffffff", shape: "image", front: true, img: { cv: c, u: c.toDataURL() }, art: true };
-        if (svg && !(looks && looks.length > 1)) piece.img.svg = svg; /* v13.85 kept sharp */
+        if (svg && !(looks && looks.length > 1)) rgSvgKeep(svg, piece.img); /* v13.85 kept sharp (an asset's svg / shapes) */
         rig.extra.push(piece);
         rig.pose.a[piece.id] = 0;
         if (looks && looks.length > 1) {
           piece.looks = looks.map((lc) => {
             const cc = rgCopyCv(lc), o = { cv: cc, u: cc.toDataURL() };
-            if (lc.svg) o.svg = lc.svg; /* v13.85: a face's look keeps its SVG */
+            rgSvgKeep(lc, o); /* v13.85: a face's look keeps its SVG (v13.86: or its Make assets shapes) */
             return o;
           });
           piece.img = piece.looks[0];
@@ -24247,8 +24263,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         /* v13.83: an asset with looks whose look kept its SVG is drawn from that SVG (cached on the look) */
         if (a && a.looks && a.looks.length > 1) {
           const L = a.looks[((it && it.look) || 0) % a.looks.length];
-          if (!L || !L.svg) return null;
+          if (!L || !(L.svg || L.vsh)) return null;
           a = L;
+          if (!L.svg) {
+            let m = 1;
+            try {
+              const t = x.getTransform();
+              m = Math.hypot(t.a, t.b) || 1;
+            } catch (e) {}
+            return vshFor(L, vecPx(w, h, m));
+          }
         }
         if (a && a.vsh && !a.svg && !(a.looks && a.looks.length > 1)) {
           let m = 1;
@@ -27624,7 +27648,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       function flxRigJson(r) {
         return JSON.parse(
           JSON.stringify(r, (k, v) => {
-            if (k === "_v" || k === "_vp" || k === "_vl") return undefined; /* v13.85: sharp SVG copies are not saved */
+            if (k === "_v" || k === "_vp" || k === "_vl" || k === "_vs") return undefined; /* v13.85: sharp SVG copies are not saved */
             if (v && typeof v === "object" && v.cv && v.cv.getContext) return rgSvgKeep(v, { u: v.u || v.cv.toDataURL() });
             if (v && v.getContext) return undefined;
             return v;
