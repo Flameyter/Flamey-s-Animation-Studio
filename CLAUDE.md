@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.95"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.96"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -306,3 +306,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - v13.93 (Flamey: "98.4375%"): the same-colour darkening is now 98.4375% brightness (`rgDarker(col, 0.984375)`).
 - v13.94 (Flamey: 98.4375% "too light", "96.875%"): the same-colour darkening is now 96.875% brightness (`rgDarker(col, 0.96875)`).
 - v13.95 (Flamey: "no 90%"): the same-colour darkening is now 90% brightness (`rgDarker(col, 0.9)`).
+- v13.96 (Flamey: "if it's a face, it should be moveable"): a face sits on its bone's blue dot, and in Rigs › Pieces the dot always won, so pressing the face bent the bone. Now a face piece (`e.face`) under the finger wins over the dot (`faceHit` in the Pieces pointerdown) unless that bone is already picked (`rgSel`): drag = move the face, a quick tap = pick the bone under it, then dragging the dot bends the bone.

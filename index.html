@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.95</div>
+      <div id="studiover">Version 13.96</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -21788,7 +21788,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               rx = ((p[0] - RG_CX) / RG_S) * fl1 - (rg1.pose.dx || 0), ry = (p[1] - RG_CY) / RG_S, G1 = rgSkel(rg1, rg1.pose);
             /* Pieces too: pressing a bone's blue dot picks that bone and bends it, like in Bones (Flamey couldn't move
                bones in Pieces); it wins over the skin under it, since the dot is what you see on top */
-            if (dotH) {
+            /* v13.96 (Flamey: "if it's a face, it should be moveable"): a face sits on its bone's dot, so pressing the face
+               used to bend the bone. Now the face wins (a quick tap still picks the bone under it), unless that bone
+               is already picked: then the dot wins, so the bone can still be bent */
+            const faceHit = dotH && dotH.id !== rgSel && rgPiecesOf(rg1).reverse().find((q) => {
+              const g = G1[q.id];
+              if (!q.face || !g) return false;
+              const dr = rgDirV(g.a), pr = rgPerV(g.a), al = (rx - g.x) * dr[0] + (ry - g.y) * dr[1], pe = (rx - g.x) * pr[0] + (ry - g.y) * pr[1];
+              return al >= 0 && al <= q.len && Math.abs(pe) <= q.w / 2;
+            });
+            if (dotH && !faceHit) {
               rgSel = dotH.id;
               rgBonesUi();
               const lk = (rg1.extra || []).find((q) => q.id === dotH.id);
