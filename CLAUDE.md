@@ -10,7 +10,7 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - Flamey's itch.io: shown as **Flamey**, account flameyter (https://flameyter.itch.io).
 
 ## Version
-- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.91"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
+- The version is shown at the bottom of the main menu (`#studiover`, "Version 13.92"). It started at 5.7. Add 0.1 for a big round of new things and 0.01 for a round of fixes, and update it when pushing a round.
 
 ## Checking your work
 - Syntax: pull the inline scripts out into one file and run `node --check` on it.
@@ -302,3 +302,4 @@ One big HTML file (`Flamey_s_Official_Animation_Studio_extensions.html`, ~1.6 MB
 - ✎ Rename assets (v13.89, Flamey asked): a ✎ in the top-left corner of each asset card in Edit video's list and in 📦 Packs (asset cards; its pointer events don't start a drag) asks for a new name (`askText`) and calls `asRename(i)`: only `a.n` changes (frames use the number, so nothing else moves), then the lists redraw and it saves. Words in `I18N_T`.
 - Same-colour darkening (v13.90, Flamey: arm, hand and head all one colour with no outline, can't see the arm when it's over the head; his pick: "make the arm a little bit dark when the arm is touching a color the same as skin"): in `rgDrawFig`, a dot or line bone with No outline (`e.nol`) that lies over a bone drawn before it with the same colour (`rgColKey`, after `pose.dc`) is drawn at 80% brightness (`rgDarker`); a line counts from 30% of its length on, and its parent / children don't count (so its own joints never darken it). `sameCol` / `drawn` / `part1` (the old drawing body). Everywhere the character is drawn (Rigs, video, exports).
 - v13.91 (Flamey: "too dark", "87.5%"): the same-colour darkening is now 87.5% brightness (`rgDarker(col, 0.875)`), a lighter shade than 80%.
+- v13.92 (Flamey: "0.9375 (93.75%)"): the same-colour darkening is now 93.75% brightness (`rgDarker(col, 0.9375)`).
