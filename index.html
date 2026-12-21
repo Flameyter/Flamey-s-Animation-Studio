@@ -1347,7 +1347,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.86</div>
+      <div id="studiover">Version 13.87</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -21042,7 +21042,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
          thumbnails) bones are invisible as soon as the character has at least one piece, so only the skin shows;
          a character that is only bones still shows its bones, so it never disappears. */
       function rgDrawFig(x, rig, pose, inRigs) {
-        const bonesOff = !inRigs && (rig.extra || []).some((e) => e.art);
+        const bonesOff = !inRigs && (rig.extra || []).some((e) => e.art && !e.face); /* v13.87: a face is not skin, so it doesn't hide the bones */
         const L = rig.look,
           G = rgSkel(rig, pose),
           side = (pose.view || rig.view) === "side",
@@ -25736,7 +25736,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
 
       /* ---- pieces on characters ---- */
-      const lyBonesOff = (rig) => (rig.extra || []).some((e) => e.art);
+      const lyBonesOff = (rig) => (rig.extra || []).some((e) => e.art && !e.face);
       /* the pieces as they stack in Rigs, back to front ("@body" = the old cartoon body) */
       function lyBase(rig) {
         const ex = rig.extra || [];
