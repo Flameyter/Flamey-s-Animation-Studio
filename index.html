@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 13.96</div>
+      <div id="studiover">Version 13.97</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -20648,6 +20648,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       };
       /* ===== Turn and flip one piece on one frame (Flamey: "turn a piece / make it face the other way INDEPENDENTLY").
          Stored on the pose: pr = {pieceId: degrees}, pf = {pieceId: "h" | "v" | "hv"}; drawn about the piece's middle. */
+      /* v13.97: faces moved per frame glide between frames too */
+      function pcLerpFo(p, q, t) {
+        if (!p && !q) return undefined;
+        const o = {};
+        new Set([...Object.keys(p || {}), ...Object.keys(q || {})]).forEach((k) => {
+          const a = (p && p[k]) || [0, 0], b = (q && q[k]) || [0, 0];
+          o[k] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        });
+        return o;
+      }
       function pcLerp(p, q, t) {
         if (!p && !q) return undefined;
         const o = {};
@@ -20708,7 +20718,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       $("pctrr").onclick = () => pcSet((p, id) => (p.pr[id] = pcWrap((p.pr[id] || 0) + 15)));
       $("pcfh").onclick = () => pcSet((p, id) => (p.pf[id] = (p.pf[id] || "").includes("h") ? (p.pf[id] || "").replace("h", "") : "h" + (p.pf[id] || "")));
       $("pcfv").onclick = () => pcSet((p, id) => (p.pf[id] = (p.pf[id] || "").includes("v") ? (p.pf[id] || "").replace("v", "") : (p.pf[id] || "") + "v"));
-      $("pcrst").onclick = () => pcSet((p, id) => (delete p.pr[id], delete p.pf[id]));
+      $("pcrst").onclick = () => pcSet((p, id) => (delete p.pr[id], delete p.pf[id], p.fo && (delete p.fo[id], Object.keys(p.fo).length || delete p.fo)));
       /* v10.86 (Flamey: ⇋ kept flipping the 2nd Arms): the piece picked in Layering's list (LYPC) used to win over
          this menu, so picking another piece here snapped back. Picking here now picks it in the Layering list too. */
       $("pctsel").onchange = () => {
@@ -21283,6 +21293,9 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               x.save();
               x.translate(g.x, g.y);
               x.rotate(rad(g.a));
+              /* v13.97: a face moved on this frame in Edit video (pose.fo = {piece: [x, y]} in its bone's own turned space) */
+              const fo = pose.fo && pose.fo[e.id];
+              if (fo) x.translate(fo[0] || 0, fo[1] || 0);
               /* a flipped piece (⇋ / ⇅ Flip in Rigs › Pieces): mirrored about its own middle */
               const eL = g.len || e.len, /* longer or shorter when its bone is stretched (Rigs +) */
                 pt = (pose.pr && pose.pr[e.id]) || 0, /* this frame's own turn and flip of the piece (Edit video) */
@@ -22364,7 +22377,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             const e = t * t * (3 - 2 * t),
               a = {};
             for (const k in { ...p.a, ...q.a }) a[k] = (p.a[k] || 0) + ((q.a[k] || 0) - (p.a[k] || 0)) * e;
-            return { a, rot: (p.rot || 0) + ((q.rot || 0) - (p.rot || 0)) * e, dx: (p.dx || 0) + ((q.dx || 0) - (p.dx || 0)) * e, dy: (p.dy || 0) + ((q.dy || 0) - (p.dy || 0)) * e, eyes: t < 0.5 ? p.eyes : q.eyes, mouth: t < 0.5 ? p.mouth : q.mouth, view: p.view, l: t < 0.5 ? p.l : q.l, z: t < 0.5 ? p.z : q.z, hid: t < 0.5 ? p.hid : q.hid, sh: t < 0.5 ? p.sh : q.sh, dc: t < 0.5 ? p.dc : q.dc, s: rpLerpS(p.s, q.s, e), pr: pcLerp(p.pr, q.pr, e), pf: t < 0.5 ? p.pf : q.pf };
+            return { a, rot: (p.rot || 0) + ((q.rot || 0) - (p.rot || 0)) * e, dx: (p.dx || 0) + ((q.dx || 0) - (p.dx || 0)) * e, dy: (p.dy || 0) + ((q.dy || 0) - (p.dy || 0)) * e, eyes: t < 0.5 ? p.eyes : q.eyes, mouth: t < 0.5 ? p.mouth : q.mouth, view: p.view, l: t < 0.5 ? p.l : q.l, z: t < 0.5 ? p.z : q.z, hid: t < 0.5 ? p.hid : q.hid, sh: t < 0.5 ? p.sh : q.sh, dc: t < 0.5 ? p.dc : q.dc, s: rpLerpS(p.s, q.s, e), pr: pcLerp(p.pr, q.pr, e), pf: t < 0.5 ? p.pf : q.pf, fo: pcLerpFo(p.fo, q.fo, e) };
           },
           pairs = loop ? n : n - 1;
         for (let i = 0; i < pairs; i++) for (let s = 0; s <= steps; s++) out.push(s === 0 ? list[i] : lerp(list[i], list[(i + 1) % n], s / (steps + 1)));
@@ -24430,7 +24443,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         const e = t * t * (3 - 2 * t),
           a = {};
         for (const k in { ...p.a, ...q.a }) a[k] = (p.a[k] || 0) + ((q.a[k] || 0) - (p.a[k] || 0)) * e;
-        return { a, rot: (p.rot || 0) + ((q.rot || 0) - (p.rot || 0)) * e, dx: (p.dx || 0) + ((q.dx || 0) - (p.dx || 0)) * e, dy: (p.dy || 0) + ((q.dy || 0) - (p.dy || 0)) * e, eyes: t < 0.5 ? p.eyes : q.eyes, mouth: t < 0.5 ? p.mouth : q.mouth, view: t < 0.5 ? p.view : q.view, l: t < 0.5 ? p.l : q.l, z: t < 0.5 ? p.z : q.z, hid: t < 0.5 ? p.hid : q.hid, sh: t < 0.5 ? p.sh : q.sh, dc: t < 0.5 ? p.dc : q.dc, s: rpLerpS(p.s, q.s, e), pr: pcLerp(p.pr, q.pr, e), pf: t < 0.5 ? p.pf : q.pf };
+        return { a, rot: (p.rot || 0) + ((q.rot || 0) - (p.rot || 0)) * e, dx: (p.dx || 0) + ((q.dx || 0) - (p.dx || 0)) * e, dy: (p.dy || 0) + ((q.dy || 0) - (p.dy || 0)) * e, eyes: t < 0.5 ? p.eyes : q.eyes, mouth: t < 0.5 ? p.mouth : q.mouth, view: t < 0.5 ? p.view : q.view, l: t < 0.5 ? p.l : q.l, z: t < 0.5 ? p.z : q.z, hid: t < 0.5 ? p.hid : q.hid, sh: t < 0.5 ? p.sh : q.sh, dc: t < 0.5 ? p.dc : q.dc, s: rpLerpS(p.s, q.s, e), pr: pcLerp(p.pr, q.pr, e), pf: t < 0.5 ? p.pf : q.pf, fo: pcLerpFo(p.fo, q.fo, e) };
       }
       const poseLerp = (p, q, t) => (!p.pose || !q.pose ? p.pose : rgLerp(rgFull(p.pose), rgFull(q.pose), t));
       /* a spot on the stage that no other character is standing on */
@@ -24481,6 +24494,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             return [(fl * ((lx * RG_W) / w)) / k - dx, ((ly * RG_H) / h - oy) / k];
           },
         };
+      }
+      /* the top face piece under the stage point p (Edit video), counting where it was moved on this frame */
+      function chFaceAt(it, H, p) {
+        const r = H.M.from(p[0], p[1]), pose = rgFull(it.pose), G = rgSkel(H.rig, pose);
+        return (H.rig.extra || []).slice().reverse().find((q) => {
+          const g = G[q.id];
+          if (!q.face || q.shape !== "image" || q.invisible || !g || (pose.hid && pose.hid.includes(q.id))) return false;
+          const fo = (pose.fo && pose.fo[q.id]) || [0, 0], dr = rgDirV(g.a), pr = rgPerV(g.a),
+            lx = (r[0] - g.x) * pr[0] + (r[1] - g.y) * pr[1] - fo[0], ly = -((r[0] - g.x) * dr[0] + (r[1] - g.y) * dr[1]) - fo[1];
+          return ly <= 0 && ly >= -(g.len || q.len) && Math.abs(lx) <= q.w / 2;
+        });
       }
       function chHandles(it) {
         const a = assets[it.a],
@@ -24534,6 +24558,16 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             const d = Math.hypot(p[0] - h.p[0], p[1] - h.p[1]);
             if (d < bd) ((bd = d), (best = h));
           });
+          /* v13.97 (Flamey: "make faces moveable in edit video too"): pressing a face (e.face) drags it on this frame
+             (pose.fo), like Rigs' Pieces; it wins over the bone dot under it unless that dot is the picked point
+             (CH_PICK), and a quick tap picks that dot */
+          const face = chFaceAt(it, H, p);
+          if (face && (!best || best.id !== CH_PICK)) {
+            e.stopPropagation();
+            chDrag = { face: face.id, it, a: H.a, rig: H.rig, bone: best && best.id, p0: p, last: H.M.from(p[0], p[1]), moved: false };
+            if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+            return;
+          }
           if (!best) return;
           e.stopPropagation();
           it.pose = rgCopy(rgFull(it.pose)); /* its own copy, so other frames don't change */
@@ -24561,6 +24595,22 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         (e) => {
           if (!chDrag) return;
           e.stopPropagation();
+          if (chDrag.face) {
+            const D = chDrag, p = pos(e);
+            if (!D.moved) {
+              if (Math.hypot(p[0] - D.p0[0], p[1] - D.p0[1]) < hpx(cv) * 0.4) return;
+              D.moved = true;
+              lyPoseSet(D.it, [cur], () => {}); /* one undo step, this frame's own copy */
+              D.it = chSel() || D.it;
+            }
+            const it = D.it, r = chGeom(it, D.a, D.rig).from(p[0], p[1]), g = rgSkel(D.rig, rgFull(it.pose))[D.face];
+            if (!g) return;
+            const dx = r[0] - D.last[0], dy = r[1] - D.last[1], dr = rgDirV(g.a), pr = rgPerV(g.a), o = ((it.pose.fo || {})[D.face] || [0, 0]);
+            D.last = r;
+            it.pose = { ...it.pose, fo: { ...(it.pose.fo || {}), [D.face]: [Math.round((o[0] + dx * pr[0] + dy * pr[1]) * 10) / 10, Math.round((o[1] - dx * dr[0] - dy * dr[1]) * 10) / 10] } };
+            dirty = true;
+            return;
+          }
           const { it, id, a, rig } = chDrag,
             p = pos(e),
             rb = rpOn() && (rig.extra || []).find((q) => q.id === id);
@@ -24587,6 +24637,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           (e) => {
             if (!chDrag) return;
             e.stopPropagation();
+            if (chDrag.face && !chDrag.moved && chDrag.bone) CH_PICK = chDrag.bone;
             chDrag = null;
             dirty = true;
             syncChar(); /* so ↺ Unstretch lights up right after stretching */
@@ -24688,7 +24739,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
             if (!it) return;
             const pr = RGP[b.dataset.chp],
               p0 = pr.poses[0];
-            it.pose = { rot: 0, dx: 0, dy: 0, ...rgCopy(p0), a: { ...PA(), ...p0.a }, view: pr.view, eyes: p0.eyes || it.pose.eyes, mouth: p0.mouth || it.pose.mouth, l: it.pose.l ? { ...it.pose.l } : undefined, z: it.pose.z ? it.pose.z.slice() : undefined, hid: it.pose.hid ? it.pose.hid.slice() : undefined, sh: it.pose.sh ? it.pose.sh.slice() : undefined, s: it.pose.s ? { ...it.pose.s } : undefined, pr: it.pose.pr ? { ...it.pose.pr } : undefined, pf: it.pose.pf ? { ...it.pose.pf } : undefined };
+            it.pose = { rot: 0, dx: 0, dy: 0, ...rgCopy(p0), a: { ...PA(), ...p0.a }, view: pr.view, eyes: p0.eyes || it.pose.eyes, mouth: p0.mouth || it.pose.mouth, l: it.pose.l ? { ...it.pose.l } : undefined, z: it.pose.z ? it.pose.z.slice() : undefined, hid: it.pose.hid ? it.pose.hid.slice() : undefined, sh: it.pose.sh ? it.pose.sh.slice() : undefined, s: it.pose.s ? { ...it.pose.s } : undefined, pr: it.pose.pr ? { ...it.pose.pr } : undefined, pf: it.pose.pf ? { ...it.pose.pf } : undefined, fo: it.pose.fo ? rgCopy(it.pose.fo) : undefined };
             dirty = true;
           }),
       );
