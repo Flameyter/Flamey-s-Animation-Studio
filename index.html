@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 14.04</div>
+      <div id="studiover">Version 14.05</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -7753,11 +7753,17 @@
           return String(w[0]).toLowerCase() === part && Math.round(bkNum(w[1])) === n;
         }
         /* v14.04: when frame is () in the [Video / Intro / Outro / a video ▾]: the frame counts from 1 in that part */
-        if (h.t === "whenframe") {
+        if (h.t === "whenframe" || h.t === "whenfromto") {
           const w = await bkVals(h),
-            k = String(w[1] == null ? "" : w[1]).trim(),
+            ft = h.t === "whenfromto",
+            k = String(w[ft ? 2 : 1] == null ? "" : w[ft ? 2 : 1]).trim(),
             kl = k.toLowerCase();
-          if (Math.round(bkNum(w[0])) !== n) return false;
+          if (ft) {
+            let lo = Math.round(bkNum(w[0])),
+              hi = Math.round(bkNum(w[1]));
+            if (lo > hi) [lo, hi] = [hi, lo]; /* “from 9 to 3” counts as 3 to 9 */
+            if (n < lo || n > hi) return false;
+          } else if (Math.round(bkNum(w[0])) !== n) return false;
           if (kl === "intro" || kl === "outro") return part === kl;
           if (part !== "main") return false;
           return !k || kl === "video" || (typeof svIs === "function" && svIs(k));
@@ -9447,7 +9453,7 @@
         } },
         whenframe: { cat: "watch", shape: "hat", tpl: "when frame is %1 in the %2", a: [["num", 1], ["menu", "video", () => bkPartMenu()]], run: () => "" },
         /* when from frame () to (): fires on every frame from the first number to the second, both included */
-        whenfromto: { cat: "watch", shape: "hat", tpl: "when from frame %1 to %2", a: [["num", 1], ["num", 5]], run: () => "" },
+        whenfromto: { cat: "watch", shape: "hat", tpl: "when from frame %1 to %2 in the %3", a: [["num", 1], ["num", 5], ["menu", "video", () => bkPartMenu()]], run: () => "" },
         /* when on video [▾] for frame (): Separate Videos (Flamey, issue #7). Fires on that frame while the picked video is the one in the menu. */
         whenvid: { cat: "operators", shape: "hat", tpl: "when on video %1 for frame %2", a: [["menu", "", () => svMenu(), "pick a video"], ["num", 1]], show: () => svOn(), run: () => "" },
         /* when on [intro ▾] for frame (): Intros & Outros (v10.94, Flamey asked). Fires on that frame of the intro or outro (frame 1 = its own first frame). */
