@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 14.03</div>
+      <div id="studiover">Version 14.04</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -7735,6 +7735,13 @@
       }
       /* the hats that fire while frames play: “when frame is” and “when from frame to” */
       const bkFrameHat = (b) => !!b && (b.t === "whenframe" || b.t === "whenfromto" || b.t === "whencond" || b.t === "whenvid" || b.t === "whenio");
+      /* the menu of `when frame is () in the [▾]`: the video, the intro and outro (Intros & Outros), every video (Separate Videos) */
+      const bkPartMenu = () => {
+        const m = [["video", "Video"]];
+        if (ioOn()) m.push(["intro", "Intro"], ["outro", "Outro"]);
+        if (svOn() && SV.vids.length > 1) svMenu().forEach(([id, n]) => m.push([id, "🎬 " + n]));
+        return m;
+      };
       let BK_PART = "main"; /* which part the frame hats are firing for: main, intro or outro (Intros & Outros) */
       let bkWas = new WeakMap(); /* for each when <> hat: was its slot true the last time it was checked? */
       async function bkHit(h, n) {
@@ -7745,6 +7752,16 @@
           const w = await bkVals(h);
           return String(w[0]).toLowerCase() === part && Math.round(bkNum(w[1])) === n;
         }
+        /* v14.04: when frame is () in the [Video / Intro / Outro / a video ▾]: the frame counts from 1 in that part */
+        if (h.t === "whenframe") {
+          const w = await bkVals(h),
+            k = String(w[1] == null ? "" : w[1]).trim(),
+            kl = k.toLowerCase();
+          if (Math.round(bkNum(w[0])) !== n) return false;
+          if (kl === "intro" || kl === "outro") return part === kl;
+          if (part !== "main") return false;
+          return !k || kl === "video" || (typeof svIs === "function" && svIs(k));
+        }
         if (part !== "main") return false;
         const v = await bkVals(h);
         if (h.t === "whencond") {
@@ -7754,7 +7771,6 @@
           bkWas.set(h, now);
           return now && !was;
         }
-        if (h.t === "whenframe") return Math.round(bkNum(v[0])) === n;
         if (h.t === "whenvid") return svIs(v[0]) && Math.round(bkNum(v[1])) === n;
         let lo = Math.round(bkNum(v[0])),
           hi = Math.round(bkNum(v[1]));
@@ -9429,7 +9445,7 @@
           }
           return "";
         } },
-        whenframe: { cat: "watch", shape: "hat", tpl: "when frame is %1", a: [["num", 1]], run: () => "" },
+        whenframe: { cat: "watch", shape: "hat", tpl: "when frame is %1 in the %2", a: [["num", 1], ["menu", "video", () => bkPartMenu()]], run: () => "" },
         /* when from frame () to (): fires on every frame from the first number to the second, both included */
         whenfromto: { cat: "watch", shape: "hat", tpl: "when from frame %1 to %2", a: [["num", 1], ["num", 5]], run: () => "" },
         /* when on video [▾] for frame (): Separate Videos (Flamey, issue #7). Fires on that frame while the picked video is the one in the menu. */
