@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 14.09</div>
+      <div id="studiover">Version 14.10</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -1488,7 +1488,8 @@
         </div>
         <div class="row">
           <label class="sl">Size <b id="bbzv">100%</b><input type="range" id="bbz" min="40" max="250" value="100" /></label
-          ><label class="sl">Width <b id="bbwv"></b><input type="range" id="bbw" min="60" max="900" value="260" /></label>
+          ><label class="sl">Width <b id="bbwv"></b><input type="range" id="bbw" min="60" max="900" value="260" /></label
+          ><label class="sl">Height <b id="bbhv">–</b><input type="range" id="bbh" min="0" max="600" value="0" /></label>
         </div>
         <div class="row">
           <label class="sl">Typing speed (letters a second) <b id="bbspv">Off</b><input type="range" id="bbsp" min="0" max="40" value="0" /></label
@@ -37165,7 +37166,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           tw = Math.max(...lines.map((l) => c.measureText(l).width), fs * 0.6);
         c.restore();
         const lh = fs * 1.22;
-        return { S, k, fs, pad, lines, lh, W: tw + pad * 2, H: lines.length * lh + pad * 2 };
+        /* v14.10: bb.h = a taller bubble than its words need (the words stay in the middle) */
+        return { S, k, fs, pad, lines, lh, W: tw + pad * 2, H: Math.max(lines.length * lh + pad * 2, (t.bb.h || 0) * (t.k || 1) * (t.bb.z || 1)) };
       }
       /* the body's half sizes for each shape (round, cloud and spiky are bigger than the words' box) */
       function bbBody(S, W, H) {
@@ -37412,13 +37414,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         x.textBaseline = "middle";
         x.fillStyle = S.txt || "#111";
         let left = an ? an.n : Infinity;
-        if (left === Infinity) M.lines.forEach((l, i) => x.fillText(l, 0, -M.H / 2 + M.pad + M.lh * (i + 0.5)));
+        if (left === Infinity) M.lines.forEach((l, i) => x.fillText(l, 0, (-M.lines.length * M.lh) / 2 + M.lh * (i + 0.5)));
         else {
           /* typing: each line keeps its place, its letters come one by one */
           x.textAlign = "left";
           M.lines.forEach((l, i) => {
             if (left <= 0) return;
-            x.fillText(left >= l.length ? l : l.slice(0, left), -x.measureText(l).width / 2, -M.H / 2 + M.pad + M.lh * (i + 0.5));
+            x.fillText(left >= l.length ? l : l.slice(0, left), -x.measureText(l).width / 2, (-M.lines.length * M.lh) / 2 + M.lh * (i + 0.5));
             left -= l.length;
           });
         }
@@ -37607,6 +37609,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           $("bbzv").textContent = $("bbz").value + "%";
           $("bbw").value = t.bb.w || S.w || 240;
           $("bbwv").textContent = $("bbw").value;
+          $("bbh").value = t.bb.h || 0;
+          $("bbhv").textContent = t.bb.h ? t.bb.h : "–";
           $("bbsp").value = t.bb.tw || 0;
           $("bbspv").textContent = bbSpText(t.bb.tw || 0);
           $("bbpop").checked = !!t.bb.pop;
@@ -37668,15 +37672,17 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         x.strokeStyle = "#4c97ff";
         x.lineWidth = hp * 0.18;
         x.strokeRect(b.x0 - 6, b.y0 - 6, b.w + 12, b.h + 12);
-        /* v14.09 (Flamey: change the width like an asset): a white handle on each side of the box */
+        /* v14.09 / v14.10 (Flamey: change it like an asset): white handles on the sides (width), top and bottom
+           (height) and yellow ones on the corners (size) */
         x.setLineDash([]);
-        x.fillStyle = "#ffffff";
-        x.strokeStyle = "#4c97ff";
         x.lineWidth = hp * 0.15;
+        x.strokeStyle = "#4c97ff";
         const hs = hp * 0.75;
-        bbSides(b).forEach((sx) => {
-          x.fillRect(sx - hs / 2, b.y0 + b.h / 2 - hs * 0.8, hs, hs * 1.6);
-          x.strokeRect(sx - hs / 2, b.y0 + b.h / 2 - hs * 0.8, hs, hs * 1.6);
+        bbHandles(b).forEach((q) => {
+          const [w, h] = q.k === "w" ? [hs, hs * 1.6] : q.k === "h" ? [hs * 1.6, hs] : [hs, hs];
+          x.fillStyle = q.k === "c" ? "#ffd400" : "#ffffff";
+          x.fillRect(q.x - w / 2, q.y - h / 2, w, h);
+          x.strokeRect(q.x - w / 2, q.y - h / 2, w, h);
         });
         x.restore();
         if (bbStyle(t.bb.st).tail && bbStyle(t.bb.st).kind !== "box") {
@@ -37691,20 +37697,24 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           x.restore();
         }
       }
-      /* the x of the two width handles, in the bubble's own (turned) space */
-      const bbSides = (b) => [b.x0 - 6, b.x0 + b.w + 6];
+      /* the handles, in the bubble's own (turned) space: w = width (sides), h = height (top, bottom), c = size (corners) */
+      function bbHandles(b) {
+        const L = b.x0 - 6, R = b.x0 + b.w + 6, T = b.y0 - 6, B = b.y0 + b.h + 6, mx = (L + R) / 2, my = (T + B) / 2;
+        return [
+          { k: "w", x: L, y: my }, { k: "w", x: R, y: my }, { k: "h", x: mx, y: T }, { k: "h", x: mx, y: B },
+          { k: "c", x: L, y: T, cur: "nwse" }, { k: "c", x: R, y: B, cur: "nwse" }, { k: "c", x: R, y: T, cur: "nesw" }, { k: "c", x: L, y: B, cur: "nesw" },
+        ];
+      }
       /* a point on the stage in the bubble's own space */
       function bbLocal(t, p) {
         const a = ((t.r || 0) * Math.PI) / 180, dx = p[0] - t.x, dy = p[1] - t.y;
         return [dx * Math.cos(a) + dy * Math.sin(a), -dx * Math.sin(a) + dy * Math.cos(a)];
       }
-      /* which width handle (0 left, 1 right) is under p, or -1 */
-      function bbSideAt(t, p) {
+      /* the handle under p (corners first), or null */
+      function bbHandleAt(t, p) {
         const c = $("bbc"), x = c.getContext("2d"), hp = hpx(c), b = txtBox(x, t), l = bbLocal(t, p);
-        if (Math.abs(l[1] - (b.y0 + b.h / 2)) > hp * 1.1) return -1;
-        const S = bbSides(b);
-        for (let i = 0; i < 2; i++) if (Math.abs(l[0] - S[i]) < hp * 0.7) return i;
-        return -1;
+        const H = bbHandles(b).sort((a, z) => (a.k === "c" ? 0 : 1) - (z.k === "c" ? 0 : 1));
+        return H.find((q) => Math.abs(l[0] - q.x) < hp * 0.8 && Math.abs(l[1] - q.y) < hp * 0.8) || null;
       }
       (function bbLoop() {
         if (view === "bubed") bbRender();
@@ -37724,7 +37734,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           const tp = bbTipAt(pk);
           if (Math.hypot(p[0] - tp[0], p[1] - tp[1]) < hp * 0.9) ((hit = pk), (mode = "tail"));
         }
-        if (!hit && pk && bbSideAt(pk, p) >= 0) ((hit = pk), (mode = "width"));
+        const hd = !hit && pk ? bbHandleAt(pk, p) : null;
+        if (hd) ((hit = pk), (mode = hd.k === "w" ? "width" : hd.k === "h" ? "height" : "size"));
         if (!hit) for (let i = here.length - 1; i >= 0; i--) if (txtHit(x, here[i], p[0], p[1])) ((hit = here[i]), (i = -1));
         if (!hit) {
           BBP = null;
@@ -37737,11 +37748,40 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         c.setPointerCapture(e.pointerId);
         bbPush(true);
         bbDrag = { mode, last: p, id: hit.bb.id, js: bbFramesOf(hit.bb.id, $("bball").checked) };
+        if (mode === "size") ((bbDrag.z0 = hit.bb.z || 1), (bbDrag.d0 = Math.max(1, Math.hypot(...bbLocal(hit, p)))));
       });
       $("bbc").addEventListener("pointermove", (e) => {
         if (!bbDrag) {
           const pk = view === "bubed" && !playing ? bbPicked() : null;
-          $("bbc").style.cursor = pk && bbSideAt(pk, bbPos(e)) >= 0 ? "ew-resize" : "";
+          const hd = pk && bbHandleAt(pk, bbPos(e));
+          $("bbc").style.cursor = !hd ? "" : hd.k === "w" ? "ew-resize" : hd.k === "h" ? "ns-resize" : hd.cur + "-resize";
+          return;
+        }
+        if (bbDrag.mode === "height") {
+          /* like the width: twice the distance from the middle; shorter than the words need = fits the words again */
+          const t = bbPicked();
+          if (!t) return;
+          const M = bbMeasure($("bbc").getContext("2d"), t), kz = (t.k || 1) * (t.bb.z || 1),
+            need = (M.lines.length * M.lh + M.pad * 2) / kz,
+            l = bbLocal(t, bbPos(e));
+          let h = Math.round(Math.min(600, (Math.abs(l[1]) * 2 - 12) / kz));
+          if (h <= need + 1) h = 0;
+          if (h === (t.bb.h || 0)) return;
+          bbChange(bbDrag.id, bbDrag.js, (n) => (h ? (n.bb.h = h) : delete n.bb.h));
+          $("bbh").value = h;
+          $("bbhv").textContent = h || "–";
+          return;
+        }
+        if (bbDrag.mode === "size") {
+          /* the corners grow or shrink the whole bubble evenly (Size), from its middle */
+          const t = bbPicked();
+          if (!t) return;
+          const d = Math.hypot(...bbLocal(t, bbPos(e))),
+            pc = Math.round(Math.max(40, Math.min(250, ((bbDrag.z0 * d) / bbDrag.d0) * 100)));
+          if (pc === Math.round((t.bb.z || 1) * 100)) return;
+          bbChange(bbDrag.id, bbDrag.js, (n) => (n.bb.z = pc / 100));
+          $("bbz").value = pc;
+          $("bbzv").textContent = pc + "%";
           return;
         }
         if (bbDrag.mode === "width") {
@@ -37847,6 +37887,13 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
         bbPush();
         const w = +$("bbw").value;
         bbChange(t.bb.id, bbFramesOf(t.bb.id, $("bball").checked), (n) => (n.bb.w = w));
+      };
+      $("bbh").oninput = () => {
+        const t = bbPicked(), h = +$("bbh").value;
+        $("bbhv").textContent = h || "–";
+        if (!t) return;
+        bbPush();
+        bbChange(t.bb.id, bbFramesOf(t.bb.id, $("bball").checked), (n) => (h ? (n.bb.h = h) : delete n.bb.h));
       };
       const bbRange = () => {
         const n = bbL().k.length;
