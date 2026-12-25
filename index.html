@@ -1349,7 +1349,7 @@
       <div id="rmsg" class="lbl" style="margin-top: 14px">Your work saves automatically.</div>
       <button id="newp" style="margin-top: 6px">Start a new project</button>
       <!-- the studio's version: +0.1 for a big round of new things, +0.01 for a round of fixes -->
-      <div id="studiover">Version 14.13</div>
+      <div id="studiover">Version 14.14</div>
       <div id="appget" class="row" style="justify-content: center; margin-top: 6px"><button id="appinst" class="g">💻 Install the app</button><a id="appdl" class="golink" href="https://github.com/Flameyter/Flamey-s-Animation-Studio/releases/latest" target="_blank" rel="noopener noreferrer">⬇ The app for Windows, Mac and Linux</a></div>
       <div class="row" style="justify-content: center; margin-top: 6px"><button id="bugbtn">🐞 Report a bug</button></div>
     </div>
@@ -21966,7 +21966,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               const g = G1[q.id];
               if (!q.face || !g) return false;
               const dr = rgDirV(g.a), pr = rgPerV(g.a), al = (rx - g.x) * dr[0] + (ry - g.y) * dr[1], pe = (rx - g.x) * pr[0] + (ry - g.y) * pr[1];
-              return al >= 0 && al <= q.len && Math.abs(pe) <= q.w / 2;
+              /* v14.14: only on its drawn pixels, and only over its own bone's dot (another bone's dot, an arm or hand, wins) */
+              return dotH.id === q.p && al >= 0 && al <= q.len && Math.abs(pe) <= q.w / 2 && rgFaceOn(q, rg1.pose, pe, al, q.len);
             });
             if (dotH && !faceHit) {
               rgSel = dotH.id;
@@ -21981,7 +21982,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
               const g = G1[q.id];
               if (!g) return false;
               const dr = rgDirV(g.a), pr = rgPerV(g.a), al = (rx - g.x) * dr[0] + (ry - g.y) * dr[1], pe = (rx - g.x) * pr[0] + (ry - g.y) * pr[1];
-              return al >= 0 && al <= q.len && Math.abs(pe) <= q.w / 2;
+              return al >= 0 && al <= q.len && Math.abs(pe) <= q.w / 2 && (!q.face || rgFaceOn(q, rg1.pose, pe, al, q.len));
             });
             if (hit) {
               /* press on skin: drag it. A quick tap on a bone dot under it picks that bone instead. */
@@ -23173,6 +23174,41 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
       }
       const rgDirV = (a) => [Math.sin(rad(a)), -Math.cos(rad(a))],
         rgPerV = (a) => [Math.cos(rad(a)), Math.sin(rad(a))];
+      /* v14.14 (Flamey: "i cant drag the lighty's arm without dragging the lighty's face"): a face only counts where its
+         look is really drawn (within a few px), not its whole box, which can reach over an arm or hand.
+         lx = across the piece (its own turned space), ly = up from its bottom (0 … len); a 64 × 64 see-through map per picture */
+      const RG_FMAP = new WeakMap();
+      function rgFaceOn(e, pose, lx, ly, len) {
+        const im = e.looks && e.looks.length > 1 ? e.looks[((pose.l && pose.l[e.id]) || 0) % e.looks.length] : e.img,
+          cv = im && im.cv;
+        if (!cv || !cv.width || !e.w || !len) return true;
+        let m = RG_FMAP.get(cv);
+        if (!m) {
+          const c = document.createElement("canvas");
+          c.width = c.height = 64;
+          const x = c.getContext("2d", { willReadFrequently: true });
+          try {
+            x.drawImage(cv, 0, 0, 64, 64);
+            const d = x.getImageData(0, 0, 64, 64).data;
+            m = new Uint8Array(4096);
+            for (let i = 0; i < 4096; i++) m[i] = d[i * 4 + 3] > 24 ? 1 : 0;
+          } catch (er) {
+            m = null;
+          }
+          RG_FMAP.set(cv, m || "x");
+        }
+        if (!m || m === "x") return true;
+        const pf = (pose.pf && pose.pf[e.id]) || "",
+          fx = !!e.fx !== pf.includes("h"),
+          fy = !!e.fy !== pf.includes("v");
+        let u = (lx + e.w / 2) / e.w, v = 1 - ly / len;
+        if (fx) u = 1 - u;
+        if (fy) v = 1 - v;
+        const cx = Math.floor(u * 64), cy = Math.floor(v * 64),
+          r = Math.max(1, Math.ceil((5 / Math.max(e.w, len)) * 64)); /* about 5 px to spare */
+        for (let j = cy - r; j <= cy + r; j++) for (let i = cx - r; i <= cx + r; i++) if (i >= 0 && j >= 0 && i < 64 && j < 64 && m[j * 64 + i]) return true;
+        return false;
+      }
       /* write a piece's spot (where its bottom-middle is, and which way it points) as numbers relative to a bone */
       function rgPlace(rig, e, G, wx, wy, ang, pid) {
         const g = G[pid || e.p];
@@ -24661,7 +24697,7 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
           if (!q.face || q.shape !== "image" || q.invisible || !g || (pose.hid && pose.hid.includes(q.id))) return false;
           const fo = (pose.fo && pose.fo[q.id]) || [0, 0], dr = rgDirV(g.a), pr = rgPerV(g.a),
             lx = (r[0] - g.x) * pr[0] + (r[1] - g.y) * pr[1] - fo[0], ly = -((r[0] - g.x) * dr[0] + (r[1] - g.y) * dr[1]) - fo[1];
-          return ly <= 0 && ly >= -(g.len || q.len) && Math.abs(lx) <= q.w / 2;
+          return ly <= 0 && ly >= -(g.len || q.len) && Math.abs(lx) <= q.w / 2 && rgFaceOn(q, pose, lx, -ly, g.len || q.len);
         });
       }
       function chHandles(it) {
@@ -24720,7 +24756,8 @@ camSlide("cama", (v, R) => camSet({ x: R.x, y: R.y, w: R.w, h: R.h, a: v }));
              (pose.fo), like Rigs' Pieces; it wins over the bone dot under it unless that dot is the picked point
              (CH_PICK), and a quick tap picks that dot */
           const face = chFaceAt(it, H, p);
-          if (face && (!best || best.id !== CH_PICK)) {
+          /* v14.14: another bone's dot (an arm or hand on top of the face's box) always wins over the face */
+          if (face && (!best || (best.id !== CH_PICK && best.id === face.p))) {
             e.stopPropagation();
             chDrag = { face: face.id, it, a: H.a, rig: H.rig, bone: best && best.id, p0: p, last: H.M.from(p[0], p[1]), moved: false };
             if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
